@@ -1,7 +1,8 @@
 import { Alert } from 'react-native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { getMunicipality } from '@cultuvilla/shared/services/municipalityService';
+import { getVillageMemberRole } from '@cultuvilla/shared/services/villageMemberService';
 import {
   cancelOrgPresenceRequest,
   removeOrgPresence,
@@ -42,6 +43,7 @@ jest.mock('@cultuvilla/shared/services/orgPresenceService', () => {
   );
 });
 jest.mock('@cultuvilla/shared/services/organizationService');
+jest.mock('@cultuvilla/shared/services/villageMemberService');
 jest.mock('@cultuvilla/shared/services/cuotaService', () => {
   const { fakeService } = jest.requireActual<typeof import('../../../../test/fakeModule')>('../../../../test/fakeModule');
   const { mockWatcher } = jest.requireActual<typeof import('../../../../test/watchers')>('../../../../test/watchers');
@@ -81,20 +83,22 @@ describe('GroupVillagesSettings', () => {
     expect(r.queryByTestId('group-village-leave-home')).toBeNull();
   });
 
-  it('leaves a pueblo only after confirming', () => {
+  it('leaves a pueblo only after confirming', async () => {
     const alert = jest.spyOn(Alert, 'alert');
     const r = render(<GroupVillagesSettings org={ORG} uid="u1" />);
     fireEvent.press(r.getByTestId('group-village-leave-m2'));
     expect(removeOrgPresence).not.toHaveBeenCalled();
     const buttons = alert.mock.calls[0]?.[2] ?? [];
-    buttons.find((b) => b.text === 'organization.villages.leave')?.onPress?.();
+    act(() => buttons.find((b) => b.text === 'organization.villages.leave')?.onPress?.());
     expect(removeOrgPresence).toHaveBeenCalledWith('o1', 'm2');
+    await act(async () => {});
   });
 
-  it('withdraws a pending request', () => {
+  it('withdraws a pending request', async () => {
     const r = render(<GroupVillagesSettings org={ORG} uid="u1" />);
     fireEvent.press(r.getByTestId('group-village-cancel-m3'));
     expect(cancelOrgPresenceRequest).toHaveBeenCalledWith('o1', 'm3');
+    await act(async () => {});
   });
 
   it('asks a pueblo that has a community', async () => {
@@ -110,6 +114,7 @@ describe('GroupVillagesSettings', () => {
         requestedBy: 'u1',
       }),
     );
+    await act(async () => {});
   });
 
   it('explains instead of asking a pueblo with no Equipo to answer', async () => {
@@ -117,7 +122,7 @@ describe('GroupVillagesSettings', () => {
     jest.mocked(getMunicipality).mockResolvedValue({ id: 'm9', name: 'Ledesma', communityActive: false } as never);
     const r = render(<GroupVillagesSettings org={ORG} uid="u1" />);
     fireEvent.press(r.getByTestId('group-village-add'));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('organization.villages.notActive:Ledesma'));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('organization.villages.notActiveTitle:Ledesma', 'organization.villages.notActive'));
     expect(requestOrgPresence).not.toHaveBeenCalled();
   });
 });
@@ -142,8 +147,30 @@ describe('OrgVillagesRow', () => {
     expect(router.push).toHaveBeenCalledWith('/perena');
   });
 
+  it("lets the Equipo of another pueblo take the group out of it, after confirming", async () => {
+    jest.mocked(getVillageMemberRole).mockImplementation(async (vid) => (vid === 'm2' ? 'admin' : null));
+    const alert = jest.spyOn(Alert, 'alert');
+    const r = render(<OrgVillagesRow org={ORG} viewerUid="u2" />);
+    fireEvent.press(await r.findByTestId('org-villages-remove-m2'));
+    expect(removeOrgPresence).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0]?.[2] ?? [];
+    act(() => buttons.find((b) => b.text === 'organization.villages.leave')?.onPress?.());
+    expect(removeOrgPresence).toHaveBeenCalledWith('o1', 'm2');
+    await act(async () => {});
+  });
+
+  it('offers no removal to anyone who is not that pueblo\'s Equipo', async () => {
+    jest.mocked(getVillageMemberRole).mockResolvedValue('user');
+    const r = render(<OrgVillagesRow org={ORG} viewerUid="u2" />);
+    await waitFor(() => expect(getVillageMemberRole).toHaveBeenCalledWith('m2', 'u2'));
+    expect(r.queryByTestId('org-villages-remove-m2')).toBeNull();
+    const signedOut = render(<OrgVillagesRow org={ORG} />);
+    expect(signedOut.queryByTestId('org-villages-remove-m2')).toBeNull();
+    await act(async () => {});
+  });
+
   it('says nothing for a group in its home alone', () => {
-    const r = render(<OrgVillagesRow org={{ municipalityId: 'home', municipalityIds: ['home'] }} />);
+    const r = render(<OrgVillagesRow org={{ id: 'o1', name: 'x', municipalityId: 'home', municipalityIds: ['home'] }} />);
     expect(r.queryByTestId('org-villages-row')).toBeNull();
   });
 });

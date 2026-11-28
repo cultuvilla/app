@@ -79,8 +79,9 @@ export const respondToOrgPresenceRequest = defineCallable<
       if (villageSnap.get('communityActive') !== true) {
         throw new HttpsError('failed-precondition', 'Ese pueblo ya no está en marcha en Cultuvilla.');
       }
-      // arrayUnion keeps the home, which approval or the backfill put there.
-      tx.update(orgRef, { municipalityIds: FieldValue.arrayUnion(municipalityId) });
+      // The home goes in too: a group approved before municipalityIds existed may
+      // not list it yet, and must not end up listed only in the other pueblo.
+      tx.update(orgRef, { municipalityIds: FieldValue.arrayUnion(org.municipalityId, municipalityId) });
     }
     tx.delete(requestRef);
     return org.name;

@@ -389,6 +389,7 @@
   "org-join-sheet": "unit-tested: components/feature/__tests__/OrgJoinRequests.test.tsx",
   "org-villages-*": "unit-tested: components/feature/groups/__tests__/GroupVillages.test.tsx",
   "org-villages-home": "unit-tested: components/feature/groups/__tests__/GroupVillages.test.tsx",
+  "org-villages-remove-*": "unit-tested: components/feature/groups/__tests__/GroupVillages.test.tsx",
   "org-villages-row": "unit-tested: components/feature/groups/__tests__/GroupVillages.test.tsx",
   "person-photo-zoom": "unit-tested: components/feature/profile/__tests__/PersonProfileView.test.tsx",
   "persona-socio-add": "unit-tested: components/feature/groups/__tests__/MyPersonasSocios.test.tsx",
