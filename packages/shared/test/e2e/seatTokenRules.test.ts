@@ -109,9 +109,10 @@ describe('firestore.rules — registration group fields', () => {
     );
   });
 
-  it('the seat holder can still check themselves in', async () => {
+  // Check-in records that the organizer saw you at the door.
+  it('the seat holder cannot check themselves in', async () => {
     const alice = asUser(getEnv(), 'alice');
-    await assertSucceeds(
+    await assertFails(
       updateDoc(doc(alice, `events/${E}/registrations/r1`), { checkedInAt: new Date() }),
     );
   });

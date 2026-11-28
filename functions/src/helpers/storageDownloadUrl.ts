@@ -21,3 +21,24 @@ export function storageObjectPathFromDownloadUrl(url: string): string | null {
   if (!encoded) return null;
   return decodeURIComponent(encoded);
 }
+
+/**
+ * Whether `url` is an https Firebase download URL for an object in `bucket`
+ * under the folder `prefix` (which ends in `/`). A `..` segment is refused:
+ * Storage would read it literally, but a reader resolving the path would not.
+ */
+export function isDownloadUrlUnder(url: string, bucket: string, prefix: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:' || parsed.hostname !== 'firebasestorage.googleapis.com') {
+    return false;
+  }
+  if (!parsed.pathname.startsWith(`/v0/b/${bucket}/o/`)) return false;
+  const path = storageObjectPathFromDownloadUrl(url);
+  if (!path || !path.startsWith(prefix) || path.length === prefix.length) return false;
+  return !path.split('/').includes('..');
+}
