@@ -658,7 +658,7 @@ pnpm wrapped:preview --municipality=digSmD1NFyaOJCPQ99cC \
 
 It bundles its entry with **the deploy's own esbuild options** (`functions/esbuild.shared.mjs`),
 so a preview that renders proves the deployed bundle renders: fonts inlined,
-Satori's layout engine bundled, `sharp` external. Keep those options shared —
+`sharp` and `satori` external (satori's text shaper reads its `hb.wasm` from its own folder at load, so bundled it takes every function down). Keep those options shared —
 a preview built differently would prove nothing. Reads use the same ADC as the
 mirror (`~/.config/cultuvilla/adc.json`).
 
