@@ -172,3 +172,28 @@ describe('storage.rules — /news/{postId}/images/{imageId}', () => {
     await assertSucceeds(deleteObject(ref(alice, 'news/n1/images/pic.png')));
   });
 });
+
+describe('storage.rules — /organizations/{orgId}/receipts/{uploaderUid}/{imageId}', () => {
+  // A receipt is private: only its uploader reads the object, the admins open
+  // it by the download URL on the group's receipts doc.
+  const own = 'organizations/o1/receipts/alice/bizum.png';
+
+  it('the uploader writes and reads their receipt; nobody else does', async () => {
+    const alice = env.authenticatedContext('alice').storage();
+    await assertSucceeds(uploadBytes(ref(alice, own), PNG, { contentType: 'image/png' }));
+    await assertSucceeds(getBytes(ref(alice, own)));
+    await assertFails(getBytes(ref(env.authenticatedContext('bob').storage(), own)));
+    await assertFails(getBytes(ref(env.unauthenticatedContext().storage(), own)));
+  });
+
+  it('never under someone else’s uid, never overwritten, only an image', async () => {
+    const alice = env.authenticatedContext('alice').storage();
+    await assertFails(uploadBytes(ref(env.authenticatedContext('bob').storage(), own), PNG, { contentType: 'image/png' }));
+    await assertFails(uploadBytes(ref(alice, 'organizations/o1/receipts/alice/notes.txt'), PNG, { contentType: 'text/plain' }));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await uploadBytes(ref(ctx.storage(), own), PNG, { contentType: 'image/png' });
+    });
+    await assertFails(uploadBytes(ref(alice, own), PNG, { contentType: 'image/png' }));
+    await assertFails(deleteObject(ref(alice, own)));
+  });
+});

@@ -555,10 +555,17 @@ service cloud.firestore {
           && d.updatedBy == request.auth.uid
           && d.updatedAt == request.time;
     }
+    // A member the junta lets collect cuotas in cash (cuotaCollectors/{uid}).
+    function isCuotaCollector(orgId) {
+      return isOrgMember(orgId)
+        && exists(/databases/$(database)/documents/organizations/$(orgId)/cuotaCollectors/$(request.auth.uid));
+    }
+    // source, heldBy and hasReceipt are absent on entries from binaries before
+    // self-reporting, which the junta wrote with no custody and no receipt.
     function isValidCuotaPayment(d) {
       return d.keys().hasOnly([
               'socioId', 'periodKey', 'kind', 'reversesId', 'amountCents', 'method', 'paidOn',
-              'note', 'recordedBy', 'recordedAt',
+              'note', 'recordedBy', 'recordedAt', 'source', 'heldBy', 'hasReceipt',
             ])
           && d.keys().hasAll([
               'socioId', 'periodKey', 'kind', 'reversesId', 'amountCents', 'method', 'paidOn',
@@ -571,7 +578,10 @@ service cloud.firestore {
           && isDayKey(d.paidOn)
           && isNullOrShortString(d.note, 500)
           && d.recordedBy == request.auth.uid
-          && d.recordedAt == request.time;
+          && d.recordedAt == request.time
+          && d.get('source', 'junta') in ['junta', 'socio', 'cobrador']
+          && (d.get('heldBy', null) == null || d.get('heldBy', null) == request.auth.uid)
+          && d.get('hasReceipt', false) is bool;
     }
 
     // ── Group tasks (tasks, taskTemplates) ──────────────────────────────────
@@ -2091,7 +2101,9 @@ service cloud.firestore {
           || (isAuthenticated()
               && (resource.data.uid == request.auth.uid
                   || resource.data.responsibleUid == request.auth.uid))
-          || (isOrgMember(orgId) && orgSociosListVisible(orgId));
+          || (isOrgMember(orgId) && orgSociosListVisible(orgId))
+          // A collector picks who is paying; contact data stays in socioPrivate.
+          || isCuotaCollector(orgId);
         allow create: if isAuthenticated()
           && isValidSocioCreate(request.resource.data)
           && orgHasSocioRoster(orgId)
@@ -2215,7 +2227,7 @@ service cloud.firestore {
 
       // A socio's tier, exemption or custom amount, keyed by socio id.
       match /cuotaAssignments/{socioId} {
-        allow read: if isOrgAdmin(orgId) || isMySocioRow(orgId, socioId);
+        allow read: if isOrgAdmin(orgId) || isMySocioRow(orgId, socioId) || isCuotaCollector(orgId);
         allow create, update: if isOrgAdmin(orgId)
           && exists(/databases/$(database)/documents/organizations/$(orgId)/socios/$(socioId))
           && isValidCuotaAssignment(request.resource.data);
@@ -2226,20 +2238,96 @@ service cloud.firestore {
       // mistake is cancelled by a reversal at `rev_<paymentId>` that copies the
       // payment — the fixed id means a payment can be reversed only once.
       match /cuotaPayments/{paymentId} {
-        allow read: if isOrgAdmin(orgId) || isMySocioRow(orgId, resource.data.socioId);
-        allow create: if isOrgAdmin(orgId)
-          && isValidCuotaPayment(request.resource.data)
+        allow read: if isOrgAdmin(orgId)
+          || (isAuthenticated() && resource.data.get('heldBy', null) == request.auth.uid)
+          || isMySocioRow(orgId, resource.data.socioId)
+          || isCuotaCollector(orgId);
+        allow create: if isValidCuotaPayment(request.resource.data)
           && exists(/databases/$(database)/documents/organizations/$(orgId)/socios/$(request.resource.data.socioId))
           && (
-               (request.resource.data.kind == 'payment' && request.resource.data.reversesId == null)
-               || (request.resource.data.kind == 'reversal'
-                 && request.resource.data.reversesId is string
-                 && paymentId == 'rev_' + request.resource.data.reversesId
-                 && get(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(request.resource.data.reversesId)).data.kind == 'payment'
-                 && get(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(request.resource.data.reversesId)).data.socioId == request.resource.data.socioId
-                 && get(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(request.resource.data.reversesId)).data.periodKey == request.resource.data.periodKey
-                 && get(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(request.resource.data.reversesId)).data.amountCents == request.resource.data.amountCents)
+               // The junta: payments (cash it took in hand may be in its
+               // custody) and reversals.
+               (isOrgAdmin(orgId)
+                 && request.resource.data.get('source', 'junta') == 'junta'
+                 && (
+                      (request.resource.data.kind == 'payment' && request.resource.data.reversesId == null)
+                      || (request.resource.data.kind == 'reversal'
+                        && request.resource.data.reversesId is string
+                        && request.resource.data.get('heldBy', null) == null
+                        && paymentId == 'rev_' + request.resource.data.reversesId
+                        && get(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(request.resource.data.reversesId)).data.kind == 'payment'
+                        && get(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(request.resource.data.reversesId)).data.socioId == request.resource.data.socioId
+                        && get(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(request.resource.data.reversesId)).data.periodKey == request.resource.data.periodKey
+                        && get(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(request.resource.data.reversesId)).data.amountCents == request.resource.data.amountCents)
+                    ))
+               // "He pagado": a member on an active row they are or answer
+               // for. It counts at once; only an admin reverses it.
+               || (request.resource.data.kind == 'payment'
+                 && request.resource.data.reversesId == null
+                 && request.resource.data.get('source', 'junta') == 'socio'
+                 && request.resource.data.get('heldBy', null) == null
+                 && isOrgMember(orgId)
+                 && isMySocioRow(orgId, request.resource.data.socioId)
+                 && socioRow(orgId, request.resource.data.socioId).bajaAt == null)
+               // "He cobrado": cash a collector took in hand stays in their custody.
+               || (request.resource.data.kind == 'payment'
+                 && request.resource.data.reversesId == null
+                 && request.resource.data.get('source', 'junta') == 'cobrador'
+                 && request.resource.data.method == 'efectivo'
+                 && request.resource.data.get('heldBy', null) == request.auth.uid
+                 && request.resource.data.get('hasReceipt', false) == false
+                 && isCuotaCollector(orgId))
              );
+        allow update, delete: if false;
+      }
+
+      // Who besides the junta may collect cuotas in cash. An admin enables and
+      // stops them; a member reads their own doc to know they may.
+      match /cuotaCollectors/{collectorUid} {
+        allow read: if isOrgAdmin(orgId) || (isAuthenticated() && request.auth.uid == collectorUid);
+        allow create, update: if isOrgAdmin(orgId)
+          && orgHasSocioRoster(orgId)
+          && exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(collectorUid))
+          && request.resource.data.keys().hasOnly(['enabledBy', 'enabledAt'])
+          && request.resource.data.enabledBy == request.auth.uid
+          && request.resource.data.enabledAt == request.time;
+        allow delete: if isOrgAdmin(orgId);
+      }
+
+      // An admin's tick on a payment: cash ingresado, or a reported payment
+      // seen in the bank. Not money, so an admin may undo it (delete). heldBy
+      // copies the payment's, so a collector reads the ticks on their cash.
+      match /cuotaPaymentChecks/{paymentId} {
+        allow read: if isOrgAdmin(orgId)
+          || (isAuthenticated() && resource.data.heldBy == request.auth.uid);
+        allow create: if isOrgAdmin(orgId)
+          && request.resource.data.keys().hasOnly(['heldBy', 'checkedBy', 'checkedAt'])
+          && request.resource.data.keys().hasAll(['heldBy', 'checkedBy', 'checkedAt'])
+          && get(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(paymentId)).data.kind == 'payment'
+          && request.resource.data.heldBy == get(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(paymentId)).data.get('heldBy', null)
+          && request.resource.data.checkedBy == request.auth.uid
+          && request.resource.data.checkedAt == request.time;
+        allow update: if false;
+        allow delete: if isOrgAdmin(orgId);
+      }
+
+      // A receipt photo's download URL, keyed by the entry it backs. Private to
+      // the admins and its uploader (decided 2026-11-28, user), so it never
+      // sits on the payment that socios and collectors read. Kept as long as
+      // the entry: never edited or deleted by a client.
+      match /receipts/{receiptId} {
+        allow read: if isOrgAdmin(orgId)
+          || (isAuthenticated() && resource.data.uploadedBy == request.auth.uid);
+        allow create: if isAuthenticated()
+          && request.resource.data.keys().hasOnly(['url', 'uploadedBy', 'uploadedAt'])
+          && request.resource.data.keys().hasAll(['url', 'uploadedBy', 'uploadedAt'])
+          && request.resource.data.url is string
+          && request.resource.data.url.size() <= 2000
+          && request.resource.data.uploadedBy == request.auth.uid
+          && request.resource.data.uploadedAt == request.time
+          // Lands in the batch that writes the payment it backs.
+          && getAfter(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(receiptId)).data.recordedBy == request.auth.uid
+          && getAfter(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(receiptId)).data.get('hasReceipt', false) == true;
         allow update, delete: if false;
       }
 
