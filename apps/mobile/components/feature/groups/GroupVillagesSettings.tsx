@@ -51,7 +51,10 @@ export function GroupVillagesSettings({ org, uid }: { org: GroupVillagesOrg; uid
     }
     const village = await getMunicipality(municipalityId).catch(() => null);
     if (!village?.communityActive) {
-      showAlert(t('organization.villages.notActive', { village: village?.name ?? '' }));
+      showAlert(
+        t('organization.villages.notActive'),
+        t('organization.villages.notActiveTitle', { village: village?.name ?? '' }),
+      );
       return;
     }
     run(`ask-${municipalityId}`, () =>
