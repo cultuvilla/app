@@ -150,6 +150,8 @@ describe('the pueblos a group is in', () => {
     expect(canBeInSeveralVillages('otros')).toBe(true);
     expect(canBeInSeveralVillages('ayuntamiento')).toBe(false);
     expect(canBeInSeveralVillages('comisión')).toBe(false);
+  });
+});
 
 describe('orgHubRow', () => {
   it('gives peñas their own row and puts every other type under Grupos', () => {
