@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   renderAuthEmailHtml,
+  renderAuthOtpEmailHtml,
   renderAuthEmailText,
   AUTH_EMAIL_SUBJECT_PREFIX,
 } from '../../auth/authEmailTemplate';
@@ -38,5 +39,17 @@ describe('authEmailTemplate', () => {
     const maliciousUrl = 'https://evil.example/?x=<script>&y="quoted"';
     const text = renderAuthEmailText({ actionUrl: maliciousUrl });
     expect(text).toContain(maliciousUrl);
+  });
+});
+
+// The rendered HTML is what reaches an inbox: pinned byte for byte, so a change
+// to the shared email layout cannot alter it without a reviewed snapshot diff.
+describe('auth email HTML is pinned byte for byte', () => {
+  it('link email', () => {
+    expect(renderAuthEmailHtml({ actionUrl: 'https://villa-events.web.app/finish?oobCode=abc&x="1"' })).toMatchSnapshot();
+  });
+
+  it('code email', () => {
+    expect(renderAuthOtpEmailHtml({ code: '123456' })).toMatchSnapshot();
   });
 });
