@@ -31,7 +31,7 @@ onFlowComplete:
         true: ${output.value == 'true'}
       commands:
         - runFlow:
-            file: ../subflows/login.yaml
+            file: ../subflows/switch-user.yaml
             env:
               EMAIL: ${ADMIN_EMAIL}
               PASSWORD: ${PASSWORD}
@@ -222,7 +222,7 @@ onFlowComplete:
       notVisible: '.*25,00.*vence el.*'
     commands:
       - runFlow:
-          file: ../subflows/login.yaml
+          file: ../subflows/switch-user.yaml
           env:
             EMAIL: ${ADMIN_EMAIL}
             PASSWORD: ${PASSWORD}
@@ -496,7 +496,7 @@ onFlowComplete:
 
 # ── The member sees the payment under their own cuota. ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${USER_EMAIL}
       PASSWORD: ${PASSWORD}
@@ -525,7 +525,7 @@ onFlowComplete:
     env:
       DOC_PATH: 'organizations/${ORG_ID}/socioPrivate/${output.userSocioId}'
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${ADMIN_EMAIL}
       PASSWORD: ${PASSWORD}
@@ -553,7 +553,7 @@ onFlowComplete:
       EXPECT: 'true'
 - assertTrue: ${output.ok == 'true'}
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${USER_EMAIL}
       PASSWORD: ${PASSWORD}
@@ -589,7 +589,7 @@ onFlowComplete:
 
 # ── Back as it was: no contact requirement. ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${ADMIN_EMAIL}
       PASSWORD: ${PASSWORD}

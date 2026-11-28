@@ -4,7 +4,8 @@
 # third user then asks to join the approved one and its founder admits them from
 # the group's page. Flow 74 edits the approved group.
 #
-# Each actor switch is the login subflow, whose `clearState` is the sign-out.
+# The first actor signs in through the login subflow; each later switch is
+# switch-user, which signs the previous one out for real.
 appId: com.cultuvilla.app.dev
 env:
   PASSWORD: e2e-cultuvilla-pw
@@ -169,7 +170,7 @@ env:
 
 # ── The village admin approves one and rejects the other. ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: e2e-admin@cultuvilla.test
       PASSWORD: ${PASSWORD}
@@ -216,7 +217,7 @@ env:
 
 # ── A third user joins the approved group. ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: e2e-joiner@cultuvilla.test
       PASSWORD: ${PASSWORD}
@@ -242,7 +243,7 @@ env:
 - assertTrue: ${output.ok == 'true'}
 # ── The founder admits them from the group's page. ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: e2e-user@cultuvilla.test
       PASSWORD: ${PASSWORD}

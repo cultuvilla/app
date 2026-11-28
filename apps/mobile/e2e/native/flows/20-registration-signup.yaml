@@ -433,7 +433,7 @@ env:
 
 # ── A villager reads the roster ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${VILLAGER_EMAIL}
       PASSWORD: ${PASSWORD}
