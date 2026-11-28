@@ -4,6 +4,7 @@ import {
   JOIN_SEGMENT,
   NEW_WORD_SEGMENT,
   SEAT_CLAIM_SEGMENT,
+  VIEW_BEACON_SEGMENT,
   VILLAGE_SECTIONS,
   WORD_SEGMENT,
   WRAPPED_SEGMENT,
@@ -28,6 +29,12 @@ export type PublicSection = (typeof PUBLIC_SECTIONS)[number];
 export const LEGAL_PAGES = ['privacidad', 'terminos', 'eliminar-cuenta'] as const;
 export type LegalPage = (typeof LEGAL_PAGES)[number];
 
+/** What the view beacon counts: every entity page, and a word. */
+export type ViewKind = UrlEntityKind | 'vocabularyTerm';
+
+const VIEW_KINDS = new Set<string>([...Object.keys(ENTITY_SEGMENT), 'vocabularyTerm']);
+const isViewKind = (value: string): value is ViewKind => VIEW_KINDS.has(value);
+
 export type WebRoute =
   | { type: 'home' }
   | { type: 'download' }
@@ -45,6 +52,8 @@ export type WebRoute =
   | { type: 'invite'; villageSlug: string; ref: string; id: string }
   | { type: 'word'; villageSlug: string; termSlug: string }
   | { type: 'wrapped'; villageSlug: string; year: number }
+  /** The view beacon an entity page loads: counts one shared-link visit. */
+  | { type: 'view'; kind: ViewKind; municipalityId: string; id: string }
   /** A screen that exists only in the app: forms, account, member/admin views. */
   | { type: 'appOnly' }
   | { type: 'notFound' };
@@ -85,6 +94,11 @@ export function matchRoute(pathname: string): WebRoute {
   if (first === 'legal') {
     return segments.length === 2 && second && includes(LEGAL_PAGES, second)
       ? { type: 'legal', page: second }
+      : NOT_FOUND;
+  }
+  if (first === VIEW_BEACON_SEGMENT) {
+    return segments.length === 4 && second && isViewKind(second) && third && fourth
+      ? { type: 'view', kind: second, municipalityId: third, id: fourth }
       : NOT_FOUND;
   }
   // Every other reserved root is an app screen (account, inbox, forms…), so a

@@ -174,12 +174,12 @@ describe('E2E native Firebase config override', () => {
 });
 
 describe('universal link paths', () => {
-  it('claims every path except sign-in, since URLs start with the pueblo slug', () => {
+  it('claims every path except sign-in and the view beacon, since URLs start with the pueblo slug', () => {
     for (const env of ['dev', 'beta', 'prod'] as const) {
       const path = join(__dirname, '..', '..', '..', 'web', 'well-known', env, 'apple-app-site-association');
       const aasa = JSON.parse(readFileSync(path, 'utf8'));
       for (const detail of aasa.applinks.details) {
-        expect(detail.paths).toEqual(['NOT /entrar', 'NOT /entrar/*', '*']);
+        expect(detail.paths).toEqual(['NOT /entrar', 'NOT /entrar/*', 'NOT /_v/*', '*']);
       }
     }
   });

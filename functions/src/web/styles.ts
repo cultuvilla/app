@@ -14,6 +14,7 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--surface);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:var(--accent)}
 img{max-width:100%;height:auto;display:block}
+.beacon{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
 header.site{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
 header.site .brand{display:flex;align-items:center;gap:8px;color:var(--primary);font-weight:700;font-size:20px;text-decoration:none}
