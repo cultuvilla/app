@@ -861,7 +861,7 @@
       "tier": {
         "adult": "General",
         "socio": "Socio",
-        "child": "Infantil"
+        "child": "Niños"
       },
       "signupNote": "Cada persona paga su precio: la app lo aplica al apuntarla.",
       "rosterTotals": "Cobrado {paid} · Falta {unpaid}"
