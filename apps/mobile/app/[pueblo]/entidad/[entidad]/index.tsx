@@ -28,7 +28,7 @@ import {
   isOrgMember,
   addOrgMember,
   getOrgMembers,
-  removeOrgMember,
+  leaveOrg,
 } from '@cultuvilla/shared/services/orgMemberService';
 import {
   cancelOrgJoinRequest,
@@ -175,7 +175,7 @@ export default function OrgDetailScreen() {
       t('organization.leave.title'),
       t(isOpen ? 'organization.leave.body' : 'organization.leave.bodyApproval', { name: org.name }),
       () => {
-        removeOrgMember(org.id, user.uid)
+        leaveOrg(org.id, user.uid)
           .then(refresh)
           .catch(() => showAlert(t('organization.leave.error')));
       },

@@ -20,6 +20,8 @@ import { httpsCallable } from 'firebase/functions';
 import {
   setOrgMemberRole,
   getOrgAdminIds,
+  removeOrgMember,
+  leaveOrg,
 } from '../../src/services/orgMemberService';
 import { fakeCallable, fakeDocSnapshot, fakeQuerySnapshot } from '../helpers/sdkFakes';
 
@@ -34,6 +36,23 @@ describe('orgMemberService roles', () => {
     await setOrgMemberRole('org1', 'u1', 'admin');
     expect(httpsCallable).toHaveBeenCalledWith(expect.anything(), 'changeOrgMemberRole');
     expect(call).toHaveBeenCalledWith({ orgId: 'org1', targetUserId: 'u1', role: 'admin' });
+  });
+
+  it('removeOrgMember goes through the audited callable, never a client delete', async () => {
+    const { deleteDoc } = await import('firebase/firestore');
+    const call = vi.fn().mockResolvedValue({ data: { ok: true } });
+    vi.mocked(httpsCallable).mockReturnValue(fakeCallable(call));
+    await removeOrgMember('org1', 'u2');
+    expect(httpsCallable).toHaveBeenCalledWith(expect.anything(), 'changeOrgMemberRole');
+    expect(call).toHaveBeenCalledWith({ orgId: 'org1', targetUserId: 'u2', remove: true });
+    expect(deleteDoc).not.toHaveBeenCalled();
+  });
+
+  it('leaveOrg deletes your own member doc', async () => {
+    const { deleteDoc } = await import('firebase/firestore');
+    await leaveOrg('org1', 'u1');
+    expect(deleteDoc).toHaveBeenCalledTimes(1);
+    expect(httpsCallable).not.toHaveBeenCalled();
   });
 });
 
