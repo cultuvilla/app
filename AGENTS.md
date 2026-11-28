@@ -46,7 +46,7 @@ If a rule here makes the repo worse for a specific change, break the rule and up
 Components, pages, and hooks **must not** import from `firebase/firestore`, `firebase/storage`, `firebase/functions`, or `firebase/auth` directly. All Firebase access goes through a service in [packages/shared/src/services/](packages/shared/src/services/). See [_services-map.md](packages/shared/src/services/_services-map.md) for the catalogue.
 
 - Need `GeoPoint`, `Timestamp`, or the `User` type? Import from `@cultuvilla/shared/firebase` (the shared package re-exports them).
-- The auth boundary, [apps/mobile/lib/auth/AuthContext.tsx](apps/mobile/lib/auth/AuthContext.tsx) (sign-in/out, listeners), is the one screen-side owner of Firebase. Only the bootstrap (`lib/firebaseInit.ts`, `lib/appCheck.ts`, `app.config.ts`) and native analytics (`lib/observability/analytics.ts`, which has no seam twin) share its exemption. Everything else routes through services.
+- The auth boundary, [apps/mobile/lib/auth/AuthContext.tsx](apps/mobile/lib/auth/AuthContext.tsx) (sign-in/out, listeners), is the one screen-side owner of Firebase. Only the bootstrap (`lib/firebaseInit.ts`, `lib/appCheck.ts`, `app.config.ts`) and native analytics and crash reporting (`lib/observability/analytics.ts`, `lib/observability/crashlytics.ts`, which have no seam twin) share its exemption. Everything else routes through services.
 - **Services import Firebase from the SDK seam** ([packages/shared/src/firebase/sdk/](packages/shared/src/firebase/sdk/README.md)), never `firebase/*`. On device the seam resolves to `@react-native-firebase/*` — the persistent offline cache, and the native Auth session the other SDKs authenticate with; Node tests resolve it to the JS SDK against the emulators. A lint rule forbids direct imports, and `sdkParity.test.ts` fails when a name the code imports is missing from a `.native.ts` twin. Compare error codes with `firebaseErrorCode()` — the two SDKs prefix them differently.
 
 All four workspaces are ESLint-gated by `pnpm lint` in CI: [packages/shared](packages/shared/eslint.config.mjs), [functions](functions/eslint.config.mjs), and, with invariant rules only, [apps/mobile](apps/mobile/eslint.config.mjs) and [apps/studio](apps/studio/eslint.config.mjs). In the apps a raw SDK import (type imports included) fails anywhere but the files above, and so does reaching the seam or `refs/*` instead of a service (`sdk/errors` aside); the few files that still do are an explicit allowlist in the config, pinned by [appLintRules.test.ts](packages/shared/test/eslint/appLintRules.test.ts). Don't widen it — add a service instead.
@@ -71,7 +71,7 @@ This is the result of the migration recorded in [docs/decisions/open-feed-archit
 
 ### Request types (solicitudes)
 
-Three user-initiated requests exist. They surface in the **Buzón** (mobile):
+Four user-initiated requests exist. They surface in the **Buzón** (mobile):
 *Necesita tu acción* lists what you can resolve, scoped to what you administer,
 and the activity feed shows the requests you've sent while they're pending.
 Requests are created from in-context screens; outcomes arrive as notifications.
@@ -81,6 +81,7 @@ Requests are created from in-context screens; outcomes arrive as notifications.
 | Organizer (be the pueblo's **Embajador**) | `organizerRequests/` | any user | super admin (`respondToOrganizerRequest` callable) |
 | Organization (create peña/asociación/ayuntamiento) | `organizations/` (status `pending`) | village member | village admin (own village) or super admin (`approveOrganization` callable; `rejectOrganization` stays a client write) |
 | Join a group | `organizations/{orgId}/joinRequests/{uid}` | any user | org admin, admin of its village, or super admin (`respondToOrgJoinRequest` callable) |
+| List a group in another pueblo | `organizations/{orgId}/presenceRequests/{municipalityId}` | group admin | admin of the pueblo asked, or super admin (`respondToOrgPresenceRequest` callable) |
 
 Every Embajador request and every `/embajadores` web lead (`ambassadorLeads/`) is
 posted to the founders' *Cultuvilla Overview* Telegram group by
@@ -720,8 +721,8 @@ device — to verify a change, read its logs, reproduce a bug. `pnpm app:start` 
 `:8081`, or the next free port of 8091, 8101 … 8171 ([scripts/metro-port.sh](scripts/metro-port.sh);
 `METRO_PORT` overrides it; other apps on the machine own 8082, 8083 and their series). Every
 script that starts Metro goes through that script, never a bare `expo start`. If the user's
-Metro is already up (`ss -ltn`), use theirs; `scripts/avd-dev.sh reverse|open` need
-`METRO_PORT` set when yours landed off 8081. Run it in the
+Metro is already up (`ss -ltn`), use theirs; `scripts/avd-dev.sh reverse|open` find the
+port of the Metro running from their own checkout (`METRO_PORT` overrides). Run it in the
 background (`scripts/avd-dev.sh metro`, or `pnpm app:start`), and stop it when you
 are done: it is an indefinite server, so a Metro you leave running holds the port
 the user's next session needs.
