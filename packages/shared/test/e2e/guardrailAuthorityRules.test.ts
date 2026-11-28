@@ -9,6 +9,7 @@ import { assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { doc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { useRulesTestEnv } from '../helpers/rulesTestEnv';
 import { asUser, seed } from '../helpers/roles';
+import { buildPlaceData } from '../../src/models/municipality/MunicipalityDataModel';
 
 const getEnv = useRulesTestEnv();
 
@@ -293,15 +294,10 @@ describe('firestore.rules — authority-field locks', () => {
     beforeEach(async () => {
       await seedMember(VILLAGE, MEMBER, 'user');
       await seed(getEnv(), async (ctx) => {
-        await setDoc(doc(ctx.firestore(), `municipalities/${VILLAGE}/places/pl-1`), {
-          name: 'La Fuente',
-          proposedBy: MEMBER,
-          status: 'active',
-          commentCount: 0,
-          readCount: 0,
-          burialCount: 0,
-          createdAt: new Date(),
-        });
+        await setDoc(
+          doc(ctx.firestore(), `municipalities/${VILLAGE}/places/pl-1`),
+          buildPlaceData({ name: 'La Fuente', kind: 'otros', municipalityId: VILLAGE, proposedBy: MEMBER }),
+        );
       });
     });
 
