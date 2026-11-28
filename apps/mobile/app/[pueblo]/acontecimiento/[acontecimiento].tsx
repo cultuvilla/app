@@ -85,6 +85,7 @@ function HistoryEntryDetailScreen() {
       fallbackIcon={ENTITY_FALLBACK_ICON.historyEntry}
       actions={actions}
       title={entry?.title}
+      viewCount={entry && can('edit', 'historyEntry', entry) ? entry.readCount : null}
     >
       {entry ? (
         <>
