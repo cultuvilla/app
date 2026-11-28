@@ -1034,6 +1034,16 @@ service cloud.firestore {
     // were sized and seated against the old value, so lowering it would strand
     // over-sized groups and raising it would leave existing ones short — and
     // neither the client nor rules can re-seat them.
+    // endBoundary is the Explora feed key (endDate ?? startDate). Checked only
+    // when a date or the key itself moves, so an event stored with a stale key
+    // can still take an unrelated edit (a cover, a status).
+    function isDerivedEndBoundaryChange(before, after) {
+      return !after.diff(before).affectedKeys().hasAny(['startDate', 'endDate', 'endBoundary'])
+          || after.get('endBoundary', null) == (after.get('endDate', null) == null
+                                                  ? after.get('startDate', null)
+                                                  : after.get('endDate', null));
+    }
+
     function isFrozenGroupSizeChange(before, after) {
       return before.get('totalCount', 0) == 0
           || after.get('signupGroupSize', 1) == before.get('signupGroupSize', 1);
@@ -1239,7 +1249,11 @@ service cloud.firestore {
           && isStringOrNull(d.villageCoverImage)
           && isLatLngOrNull(d.villageCoordinates)
           && d.commentCount == 0
-          && d.readCount == 0;
+          && d.readCount == 0
+          // Sign-up counters are function-owned (registerToEvent and friends).
+          // Optional on create: binaries before them never sent the keys.
+          && d.get('confirmedCount', 0) == 0
+          && d.get('totalCount', 0) == 0;
     }
 
     function isValidEntityKind(v) {
@@ -2511,7 +2525,14 @@ service cloud.firestore {
       )
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.municipalityId == resource.data.municipalityId
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['commentCount', 'readCount', 'villageSlug', 'series'])
+        // confirmedCount/totalCount are function-owned, and the sign-up
+        // freezes below read totalCount — a client resetting it to 0 would
+        // unfreeze signupGroupSize and signupFields on its next write.
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+             'commentCount', 'readCount', 'villageSlug', 'series',
+             'confirmedCount', 'totalCount',
+           ])
+        && isDerivedEndBoundaryChange(resource.data, request.resource.data)
         && isAdditiveSignupFieldsChange(resource.data, request.resource.data)
         && isFrozenGroupSizeChange(resource.data, request.resource.data)
         && isValidVisibilityChange(resource.data, request.resource.data)
@@ -2657,6 +2678,10 @@ service cloud.firestore {
             || request.resource.data.userId == null
             || request.resource.data.userId == request.auth.uid
             || isAppAdmin())
+        // createdBy is a pointer claimEventSeat and the account-deletion
+        // cascade trust; rewritten, it hands a persona into another family.
+        && (isAppAdmin()
+            || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdBy', 'createdAt']))
         && isPublicUnlessDependent(request.resource.data);
       allow delete: if isAuthenticated()
         && (
