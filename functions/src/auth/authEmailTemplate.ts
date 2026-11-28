@@ -1,13 +1,13 @@
 /**
  * Branded HTML/text templates for auth emails, sent via Resend instead of
  * Firebase's unbrandable built-in mail
- * (docs/plans/ideas/branded-auth-email-delivery.md). Hand-written table-based
+ * (docs/decisions/otp-email-signin.md). Hand-written table-based
  * HTML with inline styles — no react-email/JSX, no external CSS/JS/images, so
  * it survives Gmail/Outlook/Apple Mail's markup stripping.
  *
  * Two templates live here: the link template (`renderAuthEmailHtml`/`Text`,
  * used only by the re-authentication step in changeEmail — see
- * docs/plans/ongoing/otp-email-signin.md for why sign-in moved off links) and
+ * docs/decisions/otp-email-signin.md for why sign-in moved off links) and
  * the OTP code template (`renderAuthOtpEmailHtml`/`Text`, used for sign-in).
  *
  * Link-template copy is deliberately generic: the server can't know whether
