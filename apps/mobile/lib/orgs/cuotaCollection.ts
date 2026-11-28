@@ -1,4 +1,5 @@
 import type { CuotaPaymentMethod, SocioCuotaStatus } from '@cultuvilla/shared/models/organization';
+import { foldForSearch } from '@cultuvilla/shared/utils';
 
 /** The chips over the treasurer's list; "vencida" is the overdue part of "pending". */
 export type CollectionFilter = 'pending' | 'vencida' | 'paid' | 'exempt';
@@ -41,21 +42,12 @@ export function summarizeCollection(statuses: readonly SocioCuotaStatus[]): Coll
   return { collectedCents, totalCents, payers, paid };
 }
 
-/** Lowercase, accents stripped: "Álvaro" matches "alv". */
-export function foldSearch(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim();
-}
-
 /** A name contains the query, or the query is the socio's number. */
 export function matchesSocio(query: string, name: string, socioNumber: number | null): boolean {
-  const q = foldSearch(query);
+  const q = foldForSearch(query);
   if (!q) return true;
   if (socioNumber !== null && q === String(socioNumber)) return true;
-  return foldSearch(name).includes(q);
+  return foldForSearch(name).includes(q);
 }
 
 /** What the cash desk has taken since it opened: one count, and the money per method. */
