@@ -721,8 +721,8 @@ device — to verify a change, read its logs, reproduce a bug. `pnpm app:start` 
 `:8081`, or the next free port of 8091, 8101 … 8171 ([scripts/metro-port.sh](scripts/metro-port.sh);
 `METRO_PORT` overrides it; other apps on the machine own 8082, 8083 and their series). Every
 script that starts Metro goes through that script, never a bare `expo start`. If the user's
-Metro is already up (`ss -ltn`), use theirs; `scripts/avd-dev.sh reverse|open` need
-`METRO_PORT` set when yours landed off 8081. Run it in the
+Metro is already up (`ss -ltn`), use theirs; `scripts/avd-dev.sh reverse|open` find the
+port of the Metro running from their own checkout (`METRO_PORT` overrides). Run it in the
 background (`scripts/avd-dev.sh metro`, or `pnpm app:start`), and stop it when you
 are done: it is an indefinite server, so a Metro you leave running holds the port
 the user's next session needs.

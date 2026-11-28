@@ -43,8 +43,8 @@ The wrapper `scripts/avd-dev.sh` already encodes this. Reach for it before reinv
 
 ```bash
 scripts/avd-dev.sh boot       # launch Cultuvilla_Big AVD, wait for boot_completed
-scripts/avd-dev.sh reverse    # adb reverse tcp:8081 → device sees Metro
 scripts/avd-dev.sh metro &    # start Metro in apps/mobile (background)
+scripts/avd-dev.sh reverse    # adb reverse this checkout's Metro port → device sees it
 scripts/avd-dev.sh open       # force-stop + deep-link the dev client at Metro
 scripts/avd-dev.sh denies     # stream [firestore-deny*] lines from logcat
 ```
@@ -53,9 +53,9 @@ A full "capture boot-time firestore denials" loop:
 
 ```bash
 scripts/avd-dev.sh boot
-scripts/avd-dev.sh reverse
 scripts/avd-dev.sh metro >/tmp/metro.log 2>&1 &
 until grep -q "Waiting on http" /tmp/metro.log; do sleep 1; done
+scripts/avd-dev.sh reverse
 scripts/avd-dev.sh open
 # Ask the human to sign in if needed (the app's auth gate is the only thing
 # that triggers the boot-time Firestore reads we wrapped in
@@ -116,8 +116,8 @@ toggle USB debugging or *Revoke USB debugging authorizations*.
 | Subcommand | What it does |
 |---|---|
 | `boot [<avd>]`   | Launch AVD (default `Cultuvilla_Big`), wait for `getprop sys.boot_completed = 1`. |
-| `reverse`        | `adb reverse` of Metro's port (8081, or `METRO_PORT`). Re-run after every emulator boot. |
-| `open`           | Force-stop, then deep-link `cultuvilla://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081`. The dev-launcher activity reads the URL and loads the bundle. |
+| `reverse`        | `adb reverse` of the port this checkout's Metro listens on (found on the 8081, 8091 … 8171 series by the listener's cwd; `METRO_PORT` overrides). No Metro from this checkout fails, never falls back to 8081. Re-run after every emulator boot. |
+| `open`           | Force-stop, then deep-link `exp+cultuvilla://expo-development-client/?url=http%3A%2F%2Flocalhost%3A<port>`, the port found as for `reverse`. The dev-launcher activity reads the URL and loads the bundle. |
 | `metro`          | `cd apps/mobile && pnpm start` with `ADB_PATH` pre-set. Run with `&` or in a separate pane. |
 | `shot [<out>]`   | `adb exec-out screencap -p > out.png`. Default `/tmp/avd.png`. |
 | `logs [<sec>]`   | Tail logcat for the app PID, filtered to `ReactNativeJS\|firestore-deny\|FirebaseError\|chromium.*ERROR`. |
