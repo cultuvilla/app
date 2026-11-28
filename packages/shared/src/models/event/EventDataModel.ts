@@ -357,6 +357,19 @@ export function startOfMadridDay(now: Date): Date {
   throw new Error(`startOfMadridDay: no Madrid midnight found for ${key}`);
 }
 
+/**
+ * The instants a calendar year starts and ends in Europe/Madrid: `from` is
+ * 1 January's midnight there, `to` the next year's. For a range query on
+ * `startDate`, which events are authored in that wall clock.
+ */
+export function madridYearBounds(year: string): { from: Date; to: Date } {
+  const y = Number(year);
+  return {
+    from: startOfMadridDay(new Date(Date.UTC(y, 0, 1, 12))),
+    to: startOfMadridDay(new Date(Date.UTC(y + 1, 0, 1, 12))),
+  };
+}
+
 /** True once `now` is a later Europe/Madrid calendar day than `start`. */
 export function isStartDayOver(start: Date, now: Date): boolean {
   return madridDayKey(now) > madridDayKey(start);

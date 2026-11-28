@@ -25,7 +25,7 @@ import {
 } from '../../components/feature/EventTasksEditor';
 import { useMyGroups } from '../../lib/orgs/useMyGroups';
 import { createGroupTasks } from '@cultuvilla/shared/services/groupTaskService';
-import { yearlyEventTask } from '@cultuvilla/shared/models/organization';
+import { hasSocioRoster, yearlyEventTask } from '@cultuvilla/shared/models/organization';
 import { useAuth } from '../../lib/auth/useAuth';
 import { useT } from '../../lib/i18n';
 import { useCallable } from '../../lib/useCallable';
@@ -263,6 +263,10 @@ export default function NewEventScreen() {
     maxAttendees,
     telephoneRequired,
     requiresPayment,
+    adultPrice,
+    childPrice,
+    childUpToAge,
+    socioPrice,
     signupGroupSize,
     birthYearLimited,
     minBirthYear,
@@ -305,7 +309,16 @@ export default function NewEventScreen() {
 
   // The pueblo's fiesta editions: an event dated inside one is offered its programme.
   const fiestas = useVillageFiestas(municipalityId);
-  const derived = deriveEventDraft(draft, loadedEvent, fiestas.status === 'ready' ? fiestas.editions : null);
+  // The groups the user belongs to: any member writes an organizing group's
+  // tasks (create only); an admin may make it the event's price group.
+  const { groups: myGroups } = useMyGroups(user?.uid ?? null);
+  const adminOrgIds = myGroups.filter((g) => g.role === 'admin').map((g) => g.org.id);
+  const derived = deriveEventDraft(
+    draft,
+    loadedEvent,
+    fiestas.status === 'ready' ? fiestas.editions : null,
+    adminOrgIds,
+  );
   const offeredEdition = fiestas.editions.find((e) => e.id === derived.fiestaEditionOffer) ?? null;
   const {
     visibilityOrgId,
@@ -319,10 +332,11 @@ export default function NewEventScreen() {
     birthYearOutOfBounds,
     birthYearRangeInvalid,
     signupsWouldBeWiped,
+    priceOrgId,
+    priceError,
   } = derived;
+  const priceGroup = myGroups.find((g) => g.org.id === priceOrgId)?.org ?? null;
 
-  // The organizing groups the creator belongs to: any member writes its tasks.
-  const { groups: myGroups } = useMyGroups(editMode ? null : (user?.uid ?? null));
   const taskOrgIds = organizerOrgIds.filter((id) => myGroups.some((g) => g.org.id === id));
   const taskOrg = taskOrgIds.includes(taskOrgId ?? '') ? taskOrgId : (taskOrgIds[0] ?? null);
   const tasksOffered = !editMode && taskOrg !== null;
@@ -880,6 +894,7 @@ export default function NewEventScreen() {
         const e: string[] = [];
         if (birthYearRangeInvalid) e.push('birthYearRange');
         if (birthYearOutOfBounds) e.push('birthYearBounds');
+        if (priceError) e.push('prices');
         return e;
       },
       render: () => stepBody(
@@ -974,6 +989,67 @@ export default function NewEventScreen() {
             onValueChange={set('requiresPayment')}
             testID="requires-payment"
           />
+          {/* Prices are optional even when money is collected: blank keeps
+              the event as it was before prices existed. The tier each person
+              pays is chosen by the server at sign-up, never here. */}
+          {requiresPayment ? (
+            <VStack gap={2} testID="event-prices">
+              <Text variant="bodySm" tone="muted">
+                {t('event.prices.help')}
+              </Text>
+              <Input
+                label={t('event.prices.adult')}
+                value={adultPrice}
+                onChangeText={set('adultPrice')}
+                keyboardType="decimal-pad"
+                placeholder="15"
+                testID="price-adult"
+              />
+              <HStack gap={2} className="items-start">
+                <View className="flex-1">
+                  <Input
+                    label={t('event.prices.child')}
+                    value={childPrice}
+                    onChangeText={set('childPrice')}
+                    keyboardType="decimal-pad"
+                    placeholder="8"
+                    testID="price-child"
+                  />
+                </View>
+                <View className="flex-1">
+                  <Input
+                    label={t('event.prices.childUpToAge')}
+                    value={childUpToAge}
+                    onChangeText={set('childUpToAge')}
+                    keyboardType="numeric"
+                    maxLength={2}
+                    placeholder="12"
+                    testID="price-child-age"
+                  />
+                </View>
+              </HStack>
+              {priceGroup && hasSocioRoster(priceGroup.type) ? (
+                <VStack gap={1}>
+                  <Input
+                    label={t('event.prices.socio', { group: priceGroup.name })}
+                    value={socioPrice}
+                    onChangeText={set('socioPrice')}
+                    keyboardType="decimal-pad"
+                    placeholder="0"
+                    testID="price-socio"
+                  />
+                  <Text variant="caption" tone="muted">
+                    {t('event.prices.socioHint')}
+                  </Text>
+                </VStack>
+              ) : null}
+              {priceError ? (
+                <Text tone="danger" variant="bodySm" testID="price-error">
+                  {t(`event.prices.invalid.${priceError}`)}
+                </Text>
+              ) : null}
+            </VStack>
+          ) : null}
           {/* Group sign-up is a yes/no first and a size second. Folding "1" into
               the size row made the common case (ordinary individual sign-up)
               look like a setting you had to understand before you could skip

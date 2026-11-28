@@ -29,6 +29,8 @@ import { buildNameWithNickname, type PersonData } from '@cultuvilla/shared/model
 import type { BirthYearWindow } from '@cultuvilla/shared/models/event/EventDataModel';
 import { birthYearRangeLabel } from '../../lib/events/birthYearLabel';
 import { useT } from '../../lib/i18n';
+import { registrationPriceLabel } from '../../lib/events/priceLabel';
+import type { EventPrices } from '@cultuvilla/shared/models/event/EventPricesModel';
 import { useMyRegistrations } from '../../lib/registrations/MyRegistrationsContext';
 import { usePush } from '../../lib/push/PushProvider';
 import { withFirestoreErrorLog } from '../../lib/firestoreErrorLog';
@@ -65,6 +67,8 @@ export interface RegisterFabProps {
   ownBirthYear?: number | null;
   /** The event's advertised birth-year window; both ends null = no window. */
   birthYearWindow?: BirthYearWindow;
+  /** The event's prices, when it has them: the sheet says how each person is priced. */
+  prices?: EventPrices | null;
 }
 
 type PersonDoc = PersonData & { id: string };
@@ -94,6 +98,7 @@ export function RegisterFab({
   groupSize = 1,
   ownBirthYear = null,
   birthYearWindow = { minBirthYear: null, maxBirthYear: null },
+  prices = null,
 }: RegisterFabProps) {
   const { t } = useT();
   const { offerPush } = usePush();
@@ -192,11 +197,17 @@ export function RegisterFab({
   );
 
   const attendees: AttendeeOption[] = [
-    { id: personId, name, status: registrations.get(personId)?.status },
+    {
+      id: personId,
+      name,
+      status: registrations.get(personId)?.status,
+      priceLabel: registrationPriceLabel(registrations.get(personId) ?? {}, t),
+    },
     ...dependents.map((d) => ({
       id: d.id,
       name: buildNameWithNickname(d),
       status: registrations.get(d.id)?.status,
+      priceLabel: registrationPriceLabel(registrations.get(d.id) ?? {}, t),
     })),
   ];
   const names = new Map(attendees.map((a) => [a.id, a.name]));
@@ -484,6 +495,7 @@ export function RegisterFab({
           telephoneRequired={telephoneRequired}
           savedPhone={savedPhone}
           signupFields={signupFields}
+          priceNote={prices ? t('event.prices.signupNote') : null}
           busy={busy}
           autoSelectIds={autoSelectIds}
           onClose={() => setSheetOpen(false)}

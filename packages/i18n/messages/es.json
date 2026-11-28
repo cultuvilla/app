@@ -838,6 +838,34 @@
     "unlimited": "Sin límite",
     "telephoneRequired": "Teléfono requerido",
     "requiresPayment": "Se paga en el evento",
+    "prices": {
+      "help": "Déjalos en blanco si no quieres poner precio. Escribe 0 si es gratis.",
+      "adult": "Precio general (€)",
+      "child": "Precio niños (€)",
+      "childUpToAge": "Niños hasta (años)",
+      "socio": "Precio socios de {group} (€)",
+      "socioHint": "Para quien esté en la lista de socios del grupo. La app aplica a cada persona el precio más bajo que le corresponda.",
+      "invalid": {
+        "adult": "Escribe el precio general, por ejemplo 15 o 12,50.",
+        "child": "Escribe el precio de los niños, por ejemplo 8.",
+        "childAge": "Pon el precio de los niños y hasta qué edad, de 0 a 25 años.",
+        "socio": "Escribe el precio de los socios, por ejemplo 0 o 5."
+      },
+      "label": "Precio",
+      "free": "gratis",
+      "line": {
+        "adult": "General: {amount}",
+        "socio": "Socios: {amount}",
+        "child": "Niños hasta {age, plural, one {# año} other {# años}}: {amount}"
+      },
+      "tier": {
+        "adult": "General",
+        "socio": "Socio",
+        "child": "Infantil"
+      },
+      "signupNote": "Cada persona paga su precio: la app lo aplica al apuntarla.",
+      "rosterTotals": "Cobrado {paid} · Falta {unpaid}"
+    },
     "attendeesPublic": "Lista de asistentes visible",
     "attendeesPublicHint": "Quien sea del pueblo podrá ver quién se ha apuntado. Los datos de contacto y las respuestas del formulario siguen siendo solo para ti.",
     "privateToOrg": "Solo para integrantes",
@@ -2553,6 +2581,9 @@
         "income": "Ingresos",
         "cuotas": "Cuotas de socios",
         "otherIncome": "Otros ingresos",
+        "events": "Eventos",
+        "eventLine": "{title}: {amount}",
+        "eventUnpaid": "{title}: falta por cobrar {amount}",
         "expenses": "Gastos",
         "balance": "Saldo",
         "cuotaPeriod": "Cuotas {period}: {amount}",

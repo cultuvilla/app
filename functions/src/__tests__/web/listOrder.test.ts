@@ -18,6 +18,7 @@ function ev(id: string, start: string, seriesId: string | null = null, end: stri
     visibilityOrgId: null,
     municipalityId: 'm',
     seriesId,
+    priceLines: [],
   };
 }
 

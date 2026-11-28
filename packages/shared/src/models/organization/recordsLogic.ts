@@ -1,3 +1,4 @@
+import type { EventIncome } from '../event/EventPricesModel';
 import type { CuotaPaymentData } from './CuotaDataModel';
 import type { GroupTaskData, GroupTaskInput } from './GroupTaskDataModel';
 import type { ActaData, LedgerEntryData, LedgerEntryKind } from './RecordsDataModel';
@@ -70,6 +71,10 @@ export interface YearSummary<T> {
   /** Cuota money that came in this year, per period it paid for. */
   cuotaByPeriod: CuotaPeriodIncome[];
   cuotaCents: number;
+  /** The group's priced events dated this year, by date, with what each took in. */
+  events: EventIncome[];
+  /** Money marked paid at those events. */
+  eventCents: number;
   otherIncomeCents: number;
   incomeCents: number;
   expenseCents: number;
@@ -93,6 +98,8 @@ export function buildYearSummary<L extends WithId<LedgerEntryData>>(input: {
   year: string;
   cuotaPayments: readonly CuotaYearPayment[];
   ledgerEntries: readonly L[];
+  /** The group's priced events this year (eventIncome); none when not loaded. */
+  eventIncome?: readonly EventIncome[];
 }): YearSummary<L> {
   const { year } = input;
   const inYear = (day: string) => day.slice(0, 4) === year;
@@ -131,11 +138,16 @@ export function buildYearSummary<L extends WithId<LedgerEntryData>>(input: {
     (a, b) => a.kind.localeCompare(b.kind) || b.cents - a.cents || (a.category ?? '').localeCompare(b.category ?? '', 'es'),
   );
 
-  const incomeCents = cuotaCents + otherIncomeCents;
+  const events = [...(input.eventIncome ?? [])].sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
+  const eventCents = events.reduce((sum, e) => sum + e.paidCents, 0);
+
+  const incomeCents = cuotaCents + eventCents + otherIncomeCents;
   return {
     year,
     cuotaByPeriod,
     cuotaCents,
+    events,
+    eventCents,
     otherIncomeCents,
     incomeCents,
     expenseCents,

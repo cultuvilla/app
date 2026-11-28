@@ -221,7 +221,7 @@ export function eventPage(v: Village, e: EventView, appPath: string): Page {
     },
     body: html`${backTo(v)}${img(e.imageUrl, e.title, 'hero')}<h1>${e.title}</h1>
 ${e.cancelled ? html`<div class="notice"><strong>Evento cancelado</strong></div>` : null}
-<ul class="facts">${when ? html`<li>📅 ${when}</li>` : null}${e.locationName ? html`<li>📍 ${e.locationName}</li>` : null}<li>🏡 ${v.name}</li></ul>
+<ul class="facts">${when ? html`<li>📅 ${when}</li>` : null}${e.locationName ? html`<li>📍 ${e.locationName}</li>` : null}${e.priceLines.length > 0 ? html`<li>💶 ${e.priceLines.join(' · ')}</li>` : null}<li>🏡 ${v.name}</li></ul>
 ${paragraphs(e.description)}
 ${e.cancelled ? null : appCta(appPath, 'Apúntate desde la app')}`,
   };
