@@ -62,6 +62,11 @@ jest.mock('../wrapped/WrappedPrompt', () => {
   const { Text } = jest.requireActual('react-native');
   return { WrappedPrompt: () => <Text testID="wrapped-prompt">prompt</Text> };
 });
+// The family ask watches the user's personas; its own tests cover what it shows.
+jest.mock('../FamilyVillagePrompt', () => {
+  const { Text } = jest.requireActual('react-native');
+  return { FamilyVillagePrompt: () => <Text testID="family-village-prompt">ask</Text> };
+});
 // The fiestas card watches its own data; FiestasHomeCard's own tests cover it.
 jest.mock('../fiestas/FiestasHomeCard', () => ({ FiestasHomeCard: () => null }));
 const mockGetPublishedVillageWrapped = jest.fn(async (..._a: unknown[]) => [] as unknown[]);
@@ -166,6 +171,14 @@ describe('VillageHomeBody — Embajador', () => {
 });
 
 describe('VillageHomeBody', () => {
+  it('asks a member about their family, and not a guest passing through', () => {
+    const member = render(<VillageHomeBody data={base} reload={jest.fn()} />);
+    expect(member.queryByTestId('family-village-prompt')).not.toBeNull();
+    member.unmount();
+    const visitor = render(<VillageHomeBody data={{ ...base, isMember: false }} reload={jest.fn()} />);
+    expect(visitor.queryByTestId('family-village-prompt')).toBeNull();
+  });
+
   it('hides the join CTA for a member', () => {
     const { queryByText } = render(<VillageHomeBody data={base} reload={jest.fn()} />);
     expect(queryByText('Unirme a este pueblo')).toBeNull();

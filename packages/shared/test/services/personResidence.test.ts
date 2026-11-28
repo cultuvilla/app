@@ -55,7 +55,7 @@ vi.mock('firebase/firestore', () => {
   };
 });
 
-import { updateResidenceBarrio } from '../../src/services/personService';
+import { setPersonsVillage, updateResidenceBarrio } from '../../src/services/personService';
 
 function person(extra: Record<string, any>) {
   return { userId: null, municipalityLinks: [], createdBy: 'u1', ...extra };
@@ -109,5 +109,19 @@ describe('updateResidenceBarrio', () => {
   it('is a no-op when the user has no linked person', async () => {
     await expect(updateResidenceBarrio('nobody', 'm1', 'centro')).resolves.toBeUndefined();
     expect(Object.keys(store)).toHaveLength(0);
+  });
+});
+
+describe('setPersonsVillage', () => {
+  it('links each persona to the whole village, in the shape the projection reads', async () => {
+    store['persons/kid1'] = person({});
+    store['persons/kid2'] = person({});
+    store['persons/other'] = person({});
+
+    await setPersonsVillage(['kid1', 'kid2'], 'm1');
+
+    expect(store['persons/kid1'].municipalityLinks).toEqual([{ municipalityId: 'm1', barrioId: null }]);
+    expect(store['persons/kid2'].municipalityLinks).toEqual([{ municipalityId: 'm1', barrioId: null }]);
+    expect(store['persons/other'].municipalityLinks).toEqual([]);
   });
 });

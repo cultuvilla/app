@@ -42,6 +42,7 @@ import { WordOfTheDayCard } from './vocabulary/WordOfTheDayCard';
 import { LocationMap } from './LocationMap';
 import { JoinVillageModal } from './JoinVillageModal';
 import { VillageWrappedStrip } from './wrapped/VillageWrappedStrip';
+import { FamilyVillagePrompt } from './FamilyVillagePrompt';
 import { OtherVillagesSection } from './OtherVillagesSection';
 import { WrappedPrompt } from './wrapped/WrappedPrompt';
 import { FiestasHomeCard } from './fiestas/FiestasHomeCard';
@@ -87,7 +88,7 @@ export interface VillageHomeBodyProps {
  */
 export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
   const scrollEnabled = useScrollEnabledWhileZooming();
-  const { user, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const { offerPush } = usePush();
   const gate = useRegisterGate();
   const { isAppAdmin } = useIsAppAdmin();
@@ -334,6 +335,12 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
             events={events}
             fiestas={village.community?.fiestas ?? NO_FIESTAS}
           />
+        ) : null}
+
+        {/* ── Parents: the personas they added with no village, so the
+            people wall and the Wrapped can count them ─────────────── */}
+        {user && membershipSettled && (isMember || profile?.activeMunicipalityId === village.id) ? (
+          <FamilyVillagePrompt uid={user.uid} municipalityId={village.id} villageName={village.name} />
         ) : null}
 
         {/* ── No organizer yet (wiki phase) ─────────────────────── */}
