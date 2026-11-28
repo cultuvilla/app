@@ -15,6 +15,7 @@ const ORG_ADMIN_ID = 'creator';
 const APP_ADMIN_ID = 'super-1';
 const TARGET_ID = 'bob';
 const OUTSIDER_ID = 'eve';
+const VILLAGE_ADMIN_ID = 'village-admin';
 
 async function seedOrg(): Promise<void> {
   await admin.firestore().doc(`organizations/${ORG_ID}`).set({
@@ -41,6 +42,16 @@ async function seedOrgMember(uid: string, role: 'admin' | 'member'): Promise<voi
     userId: uid,
     joinedAt: new Date(),
     role,
+  });
+}
+
+async function seedVillageAdmin(uid: string): Promise<void> {
+  await admin.firestore().doc(`municipalities/${MUNICIPALITY_ID}/members/${uid}`).set({
+    userId: uid,
+    role: 'admin',
+    joinedAt: new Date(),
+    profileAnswers: {},
+    profileCompletedAt: null,
   });
 }
 
@@ -116,6 +127,7 @@ describe('changeOrgMemberRole (callable)', () => {
   it('an app admin can demote an org admin to member', async () => {
     await seedOrg();
     await seedAppAdmin(APP_ADMIN_ID);
+    await seedOrgMember(ORG_ADMIN_ID, 'admin');
     await seedOrgMember(TARGET_ID, 'admin');
     await callChange({
       uid: APP_ADMIN_ID,
@@ -139,5 +151,115 @@ describe('changeOrgMemberRole (callable)', () => {
     await expect(
       callChange({ uid: ORG_ADMIN_ID, data: { orgId: ORG_ID, targetUserId: 'ghost', role: 'admin' } }),
     ).rejects.toThrow(/no es integrante|not.?found/i);
+  });
+
+  it('refuses to demote the last admin of the group', async () => {
+    await seedOrg();
+    await seedAppAdmin(APP_ADMIN_ID);
+    await seedOrgMember(ORG_ADMIN_ID, 'admin');
+    await seedOrgMember(TARGET_ID, 'member');
+    for (const uid of [ORG_ADMIN_ID, APP_ADMIN_ID]) {
+      await expect(
+        callChange({ uid, data: { orgId: ORG_ID, targetUserId: ORG_ADMIN_ID, role: 'member' } }),
+      ).rejects.toThrow(/sin admin|failed-precondition/i);
+    }
+    expect(await orgMemberRole(ORG_ADMIN_ID)).toBe('admin');
+    expect(await membershipEvents()).toHaveLength(0);
+  });
+
+  it('an admin of the home village can change roles in its groups', async () => {
+    await seedOrg();
+    await seedVillageAdmin(VILLAGE_ADMIN_ID);
+    await seedOrgMember(ORG_ADMIN_ID, 'admin');
+    await seedOrgMember(TARGET_ID, 'member');
+    await callChange({
+      uid: VILLAGE_ADMIN_ID,
+      data: { orgId: ORG_ID, targetUserId: TARGET_ID, role: 'admin' },
+    });
+    expect(await orgMemberRole(TARGET_ID)).toBe('admin');
+    expect((await membershipEvents())[0]).toMatchObject({ actorUserId: VILLAGE_ADMIN_ID });
+  });
+
+  it("a plain member of the home village cannot act on its groups", async () => {
+    await seedOrg();
+    await admin.firestore().doc(`municipalities/${MUNICIPALITY_ID}/members/${OUTSIDER_ID}`).set({
+      userId: OUTSIDER_ID,
+      role: 'user',
+      joinedAt: new Date(),
+      profileAnswers: {},
+      profileCompletedAt: null,
+    });
+    await seedOrgMember(TARGET_ID, 'member');
+    await expect(
+      callChange({ uid: OUTSIDER_ID, data: { orgId: ORG_ID, targetUserId: TARGET_ID, role: 'admin' } }),
+    ).rejects.toThrow(/no autorizado|permission-denied/i);
+  });
+
+  it('throws invalid-argument when asked to both change a role and remove', async () => {
+    await expect(
+      callChange({
+        uid: ORG_ADMIN_ID,
+        data: { orgId: ORG_ID, targetUserId: TARGET_ID, role: 'member', remove: true },
+      }),
+    ).rejects.toThrow(/inv/i);
+  });
+
+  describe('remove', () => {
+    it('an org admin removes an integrante and writes a removed event', async () => {
+      await seedOrg();
+      await seedOrgMember(ORG_ADMIN_ID, 'admin');
+      await seedOrgMember(TARGET_ID, 'member');
+      const result = await callChange({
+        uid: ORG_ADMIN_ID,
+        data: { orgId: ORG_ID, targetUserId: TARGET_ID, remove: true },
+      });
+      expect(result.ok).toBe(true);
+      expect(await orgMemberRole(TARGET_ID)).toBeUndefined();
+      const events = await membershipEvents();
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({
+        scopeType: 'org',
+        scopeId: ORG_ID,
+        municipalityId: MUNICIPALITY_ID,
+        actorUserId: ORG_ADMIN_ID,
+        targetUserId: TARGET_ID,
+        action: 'removed',
+        fromRole: 'member',
+        toRole: null,
+      });
+    });
+
+    it('an admin of the home village removes another admin of the group', async () => {
+      await seedOrg();
+      await seedVillageAdmin(VILLAGE_ADMIN_ID);
+      await seedOrgMember(ORG_ADMIN_ID, 'admin');
+      await seedOrgMember(TARGET_ID, 'admin');
+      await callChange({
+        uid: VILLAGE_ADMIN_ID,
+        data: { orgId: ORG_ID, targetUserId: TARGET_ID, remove: true },
+      });
+      expect(await orgMemberRole(TARGET_ID)).toBeUndefined();
+      expect((await membershipEvents())[0]).toMatchObject({ action: 'removed', fromRole: 'admin' });
+    });
+
+    it('refuses to remove the last admin of the group', async () => {
+      await seedOrg();
+      await seedAppAdmin(APP_ADMIN_ID);
+      await seedOrgMember(TARGET_ID, 'admin');
+      await expect(
+        callChange({ uid: APP_ADMIN_ID, data: { orgId: ORG_ID, targetUserId: TARGET_ID, remove: true } }),
+      ).rejects.toThrow(/sin admin|failed-precondition/i);
+      expect(await orgMemberRole(TARGET_ID)).toBe('admin');
+    });
+
+    it('throws permission-denied when a plain integrante removes someone', async () => {
+      await seedOrg();
+      await seedOrgMember(OUTSIDER_ID, 'member');
+      await seedOrgMember(TARGET_ID, 'member');
+      await expect(
+        callChange({ uid: OUTSIDER_ID, data: { orgId: ORG_ID, targetUserId: TARGET_ID, remove: true } }),
+      ).rejects.toThrow(/no autorizado|permission-denied/i);
+      expect(await orgMemberRole(TARGET_ID)).toBe('member');
+    });
   });
 });

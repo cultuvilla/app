@@ -136,6 +136,7 @@ describe('changeVillageMemberRole (callable)', () => {
   it('an app admin can demote a plain admin to user', async () => {
     await seedMunicipality();
     await seedAppAdmin(APP_ADMIN_ID);
+    await seedMember(VILLAGE_ADMIN_ID, 'admin');
     await seedMember(TARGET_ID, 'admin');
 
     await callChange({
@@ -181,5 +182,82 @@ describe('changeVillageMemberRole (callable)', () => {
       data: { municipalityId: MUNICIPALITY_ID, targetUserId: TARGET_ID, role: 'user' },
     });
     expect(await membershipEvents()).toHaveLength(0);
+  });
+
+  it('refuses to demote the last admin of the village (wiki phase)', async () => {
+    await seedMunicipality(null);
+    await seedAppAdmin(APP_ADMIN_ID);
+    await seedMember(VILLAGE_ADMIN_ID, 'admin');
+    for (const uid of [VILLAGE_ADMIN_ID, APP_ADMIN_ID]) {
+      await expect(
+        callChange({ uid, data: { municipalityId: MUNICIPALITY_ID, targetUserId: VILLAGE_ADMIN_ID, role: 'user' } }),
+      ).rejects.toThrow(/sin equipo|failed-precondition/i);
+    }
+    expect(await memberRole(VILLAGE_ADMIN_ID)).toBe('admin');
+    expect(await membershipEvents()).toHaveLength(0);
+  });
+
+  it('throws invalid-argument when asked to both change a role and remove', async () => {
+    await expect(
+      callChange({
+        uid: VILLAGE_ADMIN_ID,
+        data: { municipalityId: MUNICIPALITY_ID, targetUserId: TARGET_ID, role: 'user', remove: true },
+      }),
+    ).rejects.toThrow(/inv/i);
+  });
+
+  describe('remove', () => {
+    it('a village admin removes another admin and writes a removed event', async () => {
+      await seedMunicipality();
+      await seedMember(VILLAGE_ADMIN_ID, 'admin');
+      await seedMember(TARGET_ID, 'admin');
+      const result = await callChange({
+        uid: VILLAGE_ADMIN_ID,
+        data: { municipalityId: MUNICIPALITY_ID, targetUserId: TARGET_ID, remove: true },
+      });
+      expect(result.ok).toBe(true);
+      expect(await memberRole(TARGET_ID)).toBeUndefined();
+      const events = await membershipEvents();
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({
+        scopeType: 'village',
+        scopeId: MUNICIPALITY_ID,
+        actorUserId: VILLAGE_ADMIN_ID,
+        targetUserId: TARGET_ID,
+        action: 'removed',
+        fromRole: 'admin',
+        toRole: null,
+      });
+    });
+
+    it('refuses to remove the Embajador', async () => {
+      await seedMunicipality(TARGET_ID);
+      await seedMember(VILLAGE_ADMIN_ID, 'admin');
+      await seedMember(TARGET_ID, 'admin');
+      await expect(
+        callChange({ uid: VILLAGE_ADMIN_ID, data: { municipalityId: MUNICIPALITY_ID, targetUserId: TARGET_ID, remove: true } }),
+      ).rejects.toThrow(/embajador|failed-precondition/i);
+      expect(await memberRole(TARGET_ID)).toBe('admin');
+    });
+
+    it('refuses to remove the last admin of the village', async () => {
+      await seedMunicipality(null);
+      await seedAppAdmin(APP_ADMIN_ID);
+      await seedMember(TARGET_ID, 'admin');
+      await expect(
+        callChange({ uid: APP_ADMIN_ID, data: { municipalityId: MUNICIPALITY_ID, targetUserId: TARGET_ID, remove: true } }),
+      ).rejects.toThrow(/sin equipo|failed-precondition/i);
+      expect(await memberRole(TARGET_ID)).toBe('admin');
+    });
+
+    it('throws permission-denied when a plain member removes someone', async () => {
+      await seedMunicipality();
+      await seedMember(OUTSIDER_ID, 'user');
+      await seedMember(TARGET_ID, 'user');
+      await expect(
+        callChange({ uid: OUTSIDER_ID, data: { municipalityId: MUNICIPALITY_ID, targetUserId: TARGET_ID, remove: true } }),
+      ).rejects.toThrow(/no autorizado|permission-denied/i);
+      expect(await memberRole(TARGET_ID)).toBe('user');
+    });
   });
 });
