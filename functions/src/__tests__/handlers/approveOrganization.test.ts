@@ -16,7 +16,7 @@ const VILLAGE_ADMIN_ID = 'vadmin';
 const APP_ADMIN_ID = 'super-1';
 const OUTSIDER_ID = 'eve';
 
-async function seedOrg(status: 'pending' | 'approved' = 'pending'): Promise<void> {
+async function seedOrg(status: 'pending' | 'approved' = 'pending', reviewedBy: string | null = null): Promise<void> {
   await admin.firestore().doc(`organizations/${ORG_ID}`).set({
     name: 'Peña',
     description: null,
@@ -26,7 +26,7 @@ async function seedOrg(status: 'pending' | 'approved' = 'pending'): Promise<void
     municipalityId: MUNICIPALITY_ID,
     requestedBy: REQUESTER_ID,
     villageSlug: 'villarriba',
-    reviewedBy: null,
+    reviewedBy,
     createdAt: new Date(),
     reviewedAt: null,
     commentCount: 0,
@@ -131,11 +131,22 @@ describe('approveOrganization (callable)', () => {
   });
 
   it('throws failed-precondition when the org is already reviewed', async () => {
-    await seedOrg('approved');
+    await seedOrg('approved', 'other-admin');
     await seedVillageAdmin(VILLAGE_ADMIN_ID);
     await expect(callApprove({ uid: VILLAGE_ADMIN_ID, data: { orgId: ORG_ID } })).rejects.toThrow(
       /ya fue revisada|failed-precondition/i,
     );
+  });
+
+  // An installed binary run by an admin approves right after creating, racing
+  // the wiki-phase auto-approval in onOrganizationUpdated: losing that race is
+  // the outcome it asked for, not an error.
+  it('succeeds without writing when the group was already approved on creation', async () => {
+    await seedOrg('approved', null);
+    await seedVillageAdmin(VILLAGE_ADMIN_ID);
+    await expect(callApprove({ uid: VILLAGE_ADMIN_ID, data: { orgId: ORG_ID } })).resolves.toEqual({ ok: true });
+    const org = (await admin.firestore().doc(`organizations/${ORG_ID}`).get()).data();
+    expect(org?.['reviewedBy']).toBeNull();
   });
 
   it('throws not-found when the org does not exist', async () => {
