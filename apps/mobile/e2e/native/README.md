@@ -44,8 +44,10 @@ gives it:
   The flip side: **a flow may only depend on the seed and on earlier flows of
   its own group.** State that "lasts the rest of the run" (90 hides the seeded
   place) lasts the rest of that shard.
-- **Deterministic.** Groups go largest-first to the least-loaded shard, so a
-  shard number always means the same flows for the same suite. The shard's log
+- **Balanced by time, deterministic.** Groups go longest-first to the shard
+  with the fewest minutes so far, using each flow's measured iOS minutes
+  (`FLOW_MINUTES`; a new flow counts as 5 until measured). A shard number
+  always means the same flows for the same suite. The shard's log
   prints its list (`[ios-e2e] shard 2/4: …`).
 - `E2E_SHARD=i/N` reproduces one locally. It composes with a selection: a
   dispatched `flows=20,21` lands on one shard, and the others exit before

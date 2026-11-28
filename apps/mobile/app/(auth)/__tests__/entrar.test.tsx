@@ -96,6 +96,33 @@ describe('<LoginScreen>', () => {
     expect(queryByTestId('login-code-input')).toBeNull();
   });
 
+  // A value written back while keystrokes are still arriving moved the cursor
+  // or wiped the field on iOS (ios-e2e flow 11: an email typed into the middle
+  // of itself, a code sent as ""), so the screen never writes either field.
+  it('leaves the email and the code to their fields while they are typed', async () => {
+    mockSendOtpCode.mockResolvedValue(undefined);
+    const { getByTestId } = render(<LoginScreen />);
+
+    fireEvent.changeText(getByTestId('login-email-input'), EMAIL);
+    expect(getByTestId('login-email-input').props.value).toBeUndefined();
+    fireEvent.press(getByTestId('login-submit'));
+    await waitFor(() => expect(getByTestId('login-code-input')).toBeTruthy());
+
+    fireEvent.changeText(getByTestId('login-code-input'), '123456');
+    expect(getByTestId('login-code-input').props.value).toBeUndefined();
+  });
+
+  it('keeps the typed address when going back to change it', async () => {
+    mockSendOtpCode.mockResolvedValue(undefined);
+    const { getByTestId } = render(<LoginScreen />);
+
+    submitEmail(getByTestId);
+    await waitFor(() => expect(getByTestId('login-code-input')).toBeTruthy());
+    fireEvent.press(getByTestId('login-change-email'));
+
+    await waitFor(() => expect(getByTestId('login-email-input').props.defaultValue).toBe(EMAIL));
+  });
+
   it('verifies the code once entered', async () => {
     mockSendOtpCode.mockResolvedValue(undefined);
     mockVerifyOtpCode.mockResolvedValue(undefined);
@@ -118,12 +145,16 @@ describe('<LoginScreen>', () => {
     await waitFor(() => expect(getByTestId('login-code-input')).toBeTruthy());
     expect(queryByTestId('login-code-resent')).toBeNull();
 
-    fireEvent.changeText(getByTestId('login-code-input'), '999999');
+    const stale = getByTestId('login-code-input');
+    fireEvent.changeText(stale, '999999');
     fireEvent.press(getByTestId('login-resend-code'));
 
     await waitFor(() => expect(mockSendOtpCode).toHaveBeenCalledTimes(2));
     expect((await findByTestId('login-code-resent')).props.children).toBe('auth.otp.resent');
-    expect(getByTestId('login-code-input').props.value).toBe('');
+    // The field owns its text, so emptying it means a fresh one.
+    const fresh = getByTestId('login-code-input');
+    expect(fresh).not.toBe(stale);
+    expect(fresh.props.defaultValue).toBe('');
 
     // The confirmation is about the send, so it goes once the new code is typed.
     fireEvent.changeText(getByTestId('login-code-input'), '1');
@@ -137,13 +168,16 @@ describe('<LoginScreen>', () => {
     submitEmail(getByTestId);
     await waitFor(() => expect(getByTestId('login-code-input')).toBeTruthy());
 
-    fireEvent.changeText(getByTestId('login-code-input'), '123456');
+    const typed = getByTestId('login-code-input');
+    fireEvent.changeText(typed, '123456');
     mockSendOtpCode.mockRejectedValueOnce(new Error('Has pedido demasiados códigos.'));
     fireEvent.press(getByTestId('login-resend-code'));
 
     await findByText('Has pedido demasiados códigos.');
     expect(queryByTestId('login-code-resent')).toBeNull();
-    expect(getByTestId('login-code-input').props.value).toBe('123456');
+    expect(getByTestId('login-code-input')).toBe(typed);
+    fireEvent.press(getByTestId('login-verify-code'));
+    await waitFor(() => expect(mockVerifyOtpCode).toHaveBeenCalledWith(EMAIL, '123456'));
   });
 
   it('goes back to the email step so a typo can be corrected before verifying', async () => {
@@ -161,7 +195,7 @@ describe('<LoginScreen>', () => {
     expect(queryByTestId('login-code-input')).toBeNull();
     submitEmail(getByTestId);
     await waitFor(() => expect(getByTestId('login-code-input')).toBeTruthy());
-    expect(getByTestId('login-code-input').props.value).toBe('');
+    expect(getByTestId('login-code-input').props.defaultValue).toBe('');
   });
 
   // Reading the code means leaving for the mail app, and a phone short on memory
