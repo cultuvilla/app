@@ -3006,6 +3006,28 @@
         "reopen": "Abrir",
         "cancelledN": "Reservas anuladas: {count}. Se ha avisado a quien reservó."
       }
+    },
+    "expenses": {
+      "open": "He adelantado un gasto",
+      "title": "Gasto adelantado",
+      "hint": "¿Pagaste algo para el grupo de tu bolsillo? Anótalo con el ticket y la junta te lo devolverá cuando lo apruebe.",
+      "concept": "¿Qué compraste?",
+      "receipt": "Foto del ticket (opcional)",
+      "save": "Enviar a la junta",
+      "mine": "Tus gastos adelantados",
+      "status": {
+        "pending": "Pendiente de aprobar",
+        "approved": "Aprobado · pendiente de devolver",
+        "repaid": "Devuelto",
+        "rejected": "No aprobado"
+      },
+      "admin": {
+        "title": "Gastos adelantados",
+        "approve": "Aprobar",
+        "reject": "No aprobar",
+        "repaid": "Marcar como devuelto",
+        "owed": "Pendiente de devolver a {name}: {amount}"
+      }
     }
   },
   "studio": {

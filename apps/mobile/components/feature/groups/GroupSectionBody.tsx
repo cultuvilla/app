@@ -8,6 +8,7 @@ import { OrgJoinRequests } from '../OrgJoinRequests';
 import { OrgMembersList } from '../OrgMembersList';
 import { CuotaAdmin } from './CuotaAdmin';
 import { GroupAccounts } from './GroupAccounts';
+import { MyExpenseClaims } from './ExpenseClaims';
 import { GroupMessagesAdmin } from './GroupMessagesAdmin';
 import { GroupNotices } from './GroupNotices';
 import { GroupSettings } from './GroupSettings';
@@ -102,7 +103,11 @@ export function GroupSectionBody({ group, section, uid }: { group: MyGroup; sect
       return isAdmin ? (
         <YearSummaryAdmin orgId={org.id} orgName={org.name} uid={uid} testID="group-section-screen-cuentas" />
       ) : (
-        <GroupAccounts orgId={org.id} />
+        // Every integrante sends gastos adelantados here; the books show only once the junta makes them public.
+        <VStack gap={6}>
+          <MyExpenseClaims orgId={org.id} uid={uid} />
+          {org.transparency.cuentas ? <GroupAccounts orgId={org.id} /> : null}
+        </VStack>
       );
     case 'actas':
       return isAdmin ? (

@@ -351,10 +351,16 @@ export const organizationLedgerEntriesCollection = (db: Firestore, organizationI
 export const organizationLedgerCategoriesCollection = (db: Firestore, organizationId: string) =>
   typedCollection(db, C.organizationLedgerCategories, organizationId);
 
+// Gastos adelantados (see ExpenseClaimModel).
+export const organizationExpenseClaimsCollection = (db: Firestore, organizationId: string) =>
+  typedCollection(db, C.organizationExpenseClaims, organizationId);
+
 const RECORDS_WRITE = {
   actas: C.organizationActas,
   ledgerEntries: C.organizationLedgerEntries,
   ledgerCategories: C.organizationLedgerCategories,
+  expenseClaims: C.organizationExpenseClaims,
+  receipts: C.organizationReceipts,
 } as const;
 
 /** Unconverted, for records writes only — see `rawDoc`. */

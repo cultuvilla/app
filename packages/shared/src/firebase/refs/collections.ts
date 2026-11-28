@@ -41,6 +41,7 @@ import {
   CuotaPaymentCheckDataSchema,
   ReceiptDataSchema,
 } from '../../models/organization/CuotaCustodyModel';
+import { ExpenseClaimDataSchema } from '../../models/organization/ExpenseClaimModel';
 import { GroupTaskDataSchema, TaskReminderDataSchema, TaskTemplateDataSchema } from '../../models/organization/GroupTaskDataModel';
 import { ActaDataSchema, LedgerEntryDataSchema } from '../../models/organization/RecordsDataModel';
 import { LedgerCategoryDataSchema } from '../../models/organization/LedgerCategoryDataModel';
@@ -160,6 +161,7 @@ export const COLLECTIONS = {
   organizationTaskReminders: def('organizations/{organizationId}/taskReminders', TaskReminderDataSchema),
   organizationActas: def('organizations/{organizationId}/actas', ActaDataSchema),
   organizationLedgerEntries: def('organizations/{organizationId}/ledgerEntries', LedgerEntryDataSchema),
+  organizationExpenseClaims: def('organizations/{organizationId}/expenseClaims', ExpenseClaimDataSchema),
   organizationLedgerCategories: def('organizations/{organizationId}/ledgerCategories', LedgerCategoryDataSchema),
   organizationMessages: def('organizations/{organizationId}/messages', GroupMessageDataSchema),
   organizationMessageDeliveries: def('organizations/{organizationId}/messages/{messageId}/deliveries', GroupMessageDeliveryDataSchema),

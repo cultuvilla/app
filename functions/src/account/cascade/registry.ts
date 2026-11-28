@@ -231,6 +231,7 @@ export const UID_CASCADE: readonly CascadeEntry[] = [
       { collection: 'organizationCuotaPaymentChecks', fields: ['heldBy', 'checkedBy'] },
       { collection: 'organizationCuotaCollectors', fields: ['id', 'enabledBy'] },
       { collection: 'organizationReceipts', fields: ['uploadedBy'] },
+      { collection: 'organizationExpenseClaims', fields: ['claimantUid', 'decidedBy', 'repaidBy'] },
       { collection: 'organizationCuotaReminders', fields: ['recipientUid'] },
       { collection: 'organizationMessages', fields: ['recipientUids', 'sentBy'] },
       { collection: 'organizationMessageDeliveries', fields: ['uid', 'whatsappSentBy'] },

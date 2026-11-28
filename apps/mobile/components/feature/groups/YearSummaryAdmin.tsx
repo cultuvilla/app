@@ -16,6 +16,7 @@ import { Fab } from '../../primitives/Fab';
 import { ScrollWithFab } from '../../layout/ScrollWithFab';
 import { ExportButton } from '../ExportButton';
 import { LedgerEntrySheet } from './LedgerEntrySheet';
+import { ExpenseClaimsAdmin } from './ExpenseClaims';
 import { LedgerCategoriesSheet } from './LedgerCategoriesSheet';
 import { useWatch } from '../../../lib/hooks/useWatch';
 import { useT } from '../../../lib/i18n';
@@ -106,6 +107,8 @@ export function YearSummaryAdmin({
           scope="yearSummaryExport"
         />
       </HStack>
+
+      <ExpenseClaimsAdmin orgId={orgId} uid={uid} />
 
       {cuota.status === 'ready' && ledger.status === 'ready' ? (
         <>

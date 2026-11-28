@@ -20,3 +20,4 @@ export * from './GroupTransparencyModel';
 export * from './CosaRequestDataModel';
 export * from './cosatecaLogic';
 export * from './reservaLogic';
+export * from './ExpenseClaimModel';

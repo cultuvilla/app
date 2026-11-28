@@ -67,6 +67,13 @@ jest.mock('@cultuvilla/shared/services/cuotaService', () =>
       watchCuotaPaymentsForYear: jest.requireActual<typeof import('../../../../test/watchers')>('../../../../test/watchers').mockWatcher('cuotaYear'),
     })),
 );
+jest.mock('@cultuvilla/shared/services/expenseClaimService', () =>
+  jest
+    .requireActual<typeof import('../../../../test/fakeModule')>('../../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/expenseClaimService')>('@cultuvilla/shared/services/expenseClaimService', () => ({
+      watchExpenseClaims: jest.requireActual<typeof import('../../../../test/watchers')>('../../../../test/watchers').mockWatcher('claims'),
+    })),
+);
 jest.mock('@cultuvilla/shared/services/groupTaskService', () =>
   jest
     .requireActual<typeof import('../../../../test/fakeModule')>('../../../../test/fakeModule')
@@ -142,6 +149,7 @@ beforeEach(() => {
   resetWatchers();
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  setWatched('claims', []);
   setWatched('socios', [
     socio('Ana', { uid: 'u-ana', altaAt: new Date('2021-01-01') }),
     socio('Benito', { kind: 'typed', altaAt: new Date('2019-05-01'), bajaAt: new Date('2024-01-01') }),

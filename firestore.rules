@@ -895,6 +895,20 @@ service cloud.firestore {
           && d.createdBy == request.auth.uid
           && d.createdAt == request.time;
     }
+    function isValidExpenseClaim(d) {
+      return d.keys().hasOnly([
+              'claimantUid', 'amountCents', 'concept', 'on', 'hasReceipt', 'status', 'ledgerEntryId',
+              'decidedBy', 'decidedAt', 'repaidBy', 'repaidAt', 'createdAt',
+            ])
+          && d.keys().hasAll([
+              'claimantUid', 'amountCents', 'concept', 'on', 'hasReceipt', 'status', 'ledgerEntryId',
+              'decidedBy', 'decidedAt', 'repaidBy', 'repaidAt', 'createdAt',
+            ])
+          && d.amountCents is int && d.amountCents >= 1 && d.amountCents <= 100000000
+          && d.concept is string && d.concept.size() >= 1 && d.concept.size() <= 200
+          && isDayKey(d.on)
+          && d.hasReceipt is bool;
+    }
     function isValidLedgerEntry(d) {
       return d.keys().hasOnly(['kind', 'amountCents', 'on', 'concept', 'category', 'reversesId', 'recordedBy', 'recordedAt'])
           && d.keys().hasAll(['kind', 'amountCents', 'on', 'concept', 'category', 'reversesId', 'recordedBy', 'recordedAt'])
@@ -2325,9 +2339,15 @@ service cloud.firestore {
           && request.resource.data.url.size() <= 2000
           && request.resource.data.uploadedBy == request.auth.uid
           && request.resource.data.uploadedAt == request.time
-          // Lands in the batch that writes the payment it backs.
-          && getAfter(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(receiptId)).data.recordedBy == request.auth.uid
-          && getAfter(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(receiptId)).data.get('hasReceipt', false) == true;
+          // Lands in the batch that writes the payment or expense claim it backs.
+          && (
+               (existsAfter(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(receiptId))
+                 && getAfter(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(receiptId)).data.recordedBy == request.auth.uid
+                 && getAfter(/databases/$(database)/documents/organizations/$(orgId)/cuotaPayments/$(receiptId)).data.get('hasReceipt', false) == true)
+               || (existsAfter(/databases/$(database)/documents/organizations/$(orgId)/expenseClaims/$(receiptId))
+                 && getAfter(/databases/$(database)/documents/organizations/$(orgId)/expenseClaims/$(receiptId)).data.claimantUid == request.auth.uid
+                 && getAfter(/databases/$(database)/documents/organizations/$(orgId)/expenseClaims/$(receiptId)).data.hasReceipt == true)
+             );
         allow update, delete: if false;
       }
 
@@ -2488,6 +2508,50 @@ service cloud.firestore {
                  && get(/databases/$(database)/documents/organizations/$(orgId)/ledgerEntries/$(request.resource.data.reversesId)).data.on == request.resource.data.on)
              );
         allow update, delete: if false;
+      }
+
+      // Gastos adelantados (see ExpenseClaimModel): an integrante sends what
+      // they paid for the group; it counts only once an admin approves it, in
+      // the batch that books the ledger expense; then it is owed to the member
+      // until an admin marks it repaid. The member and the admins read it.
+      match /expenseClaims/{claimId} {
+        allow read: if isOrgAdmin(orgId)
+          || (isAuthenticated() && resource.data.claimantUid == request.auth.uid);
+        allow create: if isOrgMember(orgId)
+          && orgHasSocioRoster(orgId)
+          && isValidExpenseClaim(request.resource.data)
+          && request.resource.data.claimantUid == request.auth.uid
+          && request.resource.data.status == 'pending'
+          && request.resource.data.ledgerEntryId == null
+          && request.resource.data.decidedBy == null
+          && request.resource.data.decidedAt == null
+          && request.resource.data.repaidBy == null
+          && request.resource.data.repaidAt == null
+          && request.resource.data.createdAt == request.time;
+        allow update: if isOrgAdmin(orgId) && (
+             (resource.data.status == 'pending'
+               && request.resource.data.status == 'approved'
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'ledgerEntryId', 'decidedBy', 'decidedAt'])
+               && request.resource.data.ledgerEntryId is string
+               && request.resource.data.decidedBy == request.auth.uid
+               && request.resource.data.decidedAt == request.time
+               // The expense lands in the same batch, for the claim's amount and day.
+               && getAfter(/databases/$(database)/documents/organizations/$(orgId)/ledgerEntries/$(request.resource.data.ledgerEntryId)).data.kind == 'expense'
+               && getAfter(/databases/$(database)/documents/organizations/$(orgId)/ledgerEntries/$(request.resource.data.ledgerEntryId)).data.reversesId == null
+               && getAfter(/databases/$(database)/documents/organizations/$(orgId)/ledgerEntries/$(request.resource.data.ledgerEntryId)).data.amountCents == resource.data.amountCents
+               && getAfter(/databases/$(database)/documents/organizations/$(orgId)/ledgerEntries/$(request.resource.data.ledgerEntryId)).data.on == resource.data.on)
+          || (resource.data.status == 'pending'
+               && request.resource.data.status == 'rejected'
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedBy', 'decidedAt'])
+               && request.resource.data.decidedBy == request.auth.uid
+               && request.resource.data.decidedAt == request.time)
+          || (resource.data.status == 'approved'
+               && request.resource.data.status == 'repaid'
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'repaidBy', 'repaidAt'])
+               && request.resource.data.repaidBy == request.auth.uid
+               && request.resource.data.repaidAt == request.time)
+        );
+        allow delete: if false;
       }
 
       // The categories the admins pick from when noting an entry. Admins only,
