@@ -54,7 +54,6 @@ exports[`auth email HTML is pinned byte for byte > link email 1`] = `
           <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden;">
             <tr>
               <td style="background-color:#2f5233; padding:24px; text-align:center;">
-                <!-- TODO: replace with a real hosted logo URL under acceso.cultuvilla.es once one exists; styled text avoids hotlinking a non-existent asset. -->
                 <span style="color:#ffffff; font-size:24px; font-weight:bold; letter-spacing:0.5px;">Cultuvilla</span>
               </td>
             </tr>
