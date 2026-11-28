@@ -113,6 +113,9 @@ describe('CuotaAdmin', () => {
     expect(fetchCuotaAgeTiers).toHaveBeenCalledWith('org1', YEAR);
     expect(getByTestId('cuota-row-Ana')).toHaveTextContent(/6,00/);
     expect(getByTestId('cuota-row-Tesorera')).toHaveTextContent(/30,00/);
+    fireEvent.press(getByTestId('cuota-row-Ana'));
+    fireEvent.press(getByTestId('cuota-socio-assign'));
+    expect(getByTestId('cuota-assignment-age-hint')).toHaveTextContent('groups.cuota.assignment.ageHint');
   });
 
   it('falls back to the hand assignment when the age tiers cannot be read', async () => {

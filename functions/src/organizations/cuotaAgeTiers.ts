@@ -13,7 +13,8 @@ type BirthYearSocio = Pick<SocioData, 'personId'> & { id: string };
 export async function socioBirthYears(firestore: Firestore, socios: BirthYearSocio[]): Promise<Record<string, number>> {
   const personIds = [...new Set(socios.flatMap((s) => (s.personId ? [s.personId] : [])))];
   if (personIds.length === 0) return {};
-  const snaps = await firestore.getAll(...personIds.map((id) => personDoc(firestore, id)));
+  // Each typed ref's own get(): getAll() drops the converter's type.
+  const snaps = await Promise.all(personIds.map((id) => personDoc(firestore, id).get()));
   const yearOf = new Map<string, number>();
   for (const snap of snaps) {
     try {
