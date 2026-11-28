@@ -300,15 +300,76 @@ export function selectFlows(discovered, selection) {
 }
 
 /**
+ * Minutes each flow takes on the iOS Simulator, its first attempt passing:
+ * the mean of ios-e2e runs 45048382918, 45107105077, 45121559236, 45121565814
+ * and 45145495514 (2026-11-22/23). Only `shardFlows` reads them, to balance the
+ * shards by time. Balanced by flow count, shard 4 carried ~76 min of flows to
+ * the others' ~58-60 and ran into the job's 120-min cap. A flow missing here
+ * counts as DEFAULT_FLOW_MINUTES; re-measure when a shard drifts.
+ */
+export const DEFAULT_FLOW_MINUTES = 5;
+export const FLOW_MINUTES = new Map([
+  ['00-anonymous-deep-link.yaml', 2],
+  ['10-login-and-profile.yaml', 1],
+  ['11-otp-login.yaml', 3],
+  ['12-group-avisos-chat.yaml', 10],
+  ['13-group-cuota-socios.yaml', 14],
+  ['14-group-tasks.yaml', 7],
+  ['15-group-cosateca.yaml', 9],
+  ['20-registration-signup.yaml', 8],
+  ['21-registration-organize.yaml', 4],
+  ['23-seat-claim.yaml', 4],
+  ['30-village-join.yaml', 2],
+  ['31-village-settings.yaml', 9],
+  ['32-village-roles.yaml', 3],
+  ['33-village-fiestas.yaml', 6],
+  ['40-entity-comments.yaml', 2],
+  ['41-report-and-block.yaml', 2],
+  ['50-onboarding-complete-profile.yaml', 9],
+  ['51-own-profile.yaml', 6],
+  ['52-feed-discovery.yaml', 3],
+  ['53-vocabulary.yaml', 6],
+  ['54-dependents.yaml', 11],
+  ['60-event-create.yaml', 10],
+  ['62-event-permissions.yaml', 2],
+  ['63-private-event-feed.yaml', 2],
+  ['64-event-edit.yaml', 11],
+  ['65-event-private-and-cancel.yaml', 3],
+  ['66-event-recurring.yaml', 7],
+  ['67-event-repeat-next-year.yaml', 5],
+  ['70-org-create-approve-join.yaml', 8],
+  ['71-organizer-request-approval.yaml', 5],
+  ['72-org-join-request.yaml', 4],
+  ['73-org-invite-link.yaml', 2],
+  ['74-org-edit-and-members.yaml', 10],
+  ['75-comision-de-festejos.yaml', 5],
+  ['80-news-lifecycle.yaml', 9],
+  ['81-place-lifecycle.yaml', 9],
+  ['82-barrio-lifecycle.yaml', 5],
+  ['84-history-create.yaml', 8],
+  ['85-history-edit.yaml', 10],
+  ['90-content-soft-hide.yaml', 2],
+  ['91-delete-account-blockers.yaml', 1],
+  ['92-settings-and-delete-account.yaml', 3],
+  ['93-place-burials.yaml', 8],
+  ['95-app-version-gate.yaml', 1],
+]);
+
+export function flowMinutes(name) {
+  return FLOW_MINUTES.get(name) ?? DEFAULT_FLOW_MINUTES;
+}
+
+/**
  * This machine's slice of `flows` for `shard` = `i/N` (1-based), so N machines
  * can each run part of the suite against their own emulators and seed.
  *
  * Flows travel in GROUPS that share a tens digit, never alone: within a group
  * order is load-bearing (21 organizes what 20 signed up; 95 must run after
  * every other 9x flow), while each shard starts from a fresh seed, so a group
- * split across machines would lose its earlier half. Groups go largest-first to
- * the least-loaded shard (lowest index on a tie) — deterministic, so a shard
- * always means the same flows for the same suite.
+ * split across machines would lose its earlier half. Groups go longest-first
+ * (FLOW_MINUTES) to the shard with the fewest minutes so far (lowest index on a
+ * tie) — deterministic, so a shard always means the same flows for the same
+ * suite.
  */
 export function shardFlows(flows, shard) {
   const match = /^(\d+)\/(\d+)$/.exec(String(shard).trim());
@@ -322,13 +383,15 @@ export function shardFlows(flows, shard) {
     const key = flow.charAt(0);
     groups.set(key, [...(groups.get(key) ?? []), flow]);
   }
-  const loads = Array.from({ length: total }, () => []);
+  const minutes = (group) => group.reduce((sum, flow) => sum + flowMinutes(flow), 0);
+  const loads = Array.from({ length: total }, () => ({ flows: [], minutes: 0 }));
   const ordered = [...groups.entries()].sort(
-    ([ka, a], [kb, b]) => b.length - a.length || ka.localeCompare(kb),
+    ([ka, a], [kb, b]) => minutes(b) - minutes(a) || ka.localeCompare(kb),
   );
   for (const [, group] of ordered) {
-    const lightest = loads.reduce((best, load, i) => (load.length < loads[best].length ? i : best), 0);
-    loads[lightest].push(...group);
+    const lightest = loads.reduce((best, load, i) => (load.minutes < loads[best].minutes ? i : best), 0);
+    loads[lightest].flows.push(...group);
+    loads[lightest].minutes += minutes(group);
   }
-  return [...loads[index - 1]].sort();
+  return [...loads[index - 1].flows].sort();
 }
