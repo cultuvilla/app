@@ -37,8 +37,16 @@ jest.mock('@cultuvilla/shared/services/orgMemberService', () =>
       '@cultuvilla/shared/services/orgMemberService',
     ),
 );
+jest.mock('@cultuvilla/shared/services/adminService', () =>
+  jest
+    .requireActual<typeof import('../../../test/fakeModule')>('../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/adminService')>(
+      '@cultuvilla/shared/services/adminService',
+    ),
+);
 
-import { getVillageMembers } from '@cultuvilla/shared/services/villageMemberService';
+import { getVillageMembers, isVillageAdmin } from '@cultuvilla/shared/services/villageMemberService';
+import { isAppAdmin } from '@cultuvilla/shared/services/adminService';
 import { getPublicProfile } from '@cultuvilla/shared/services/userService';
 import { getMunicipalityPeople } from '@cultuvilla/shared/services/municipalityPersonService';
 import { getOrganizationsByMunicipality } from '@cultuvilla/shared/services/organizationService';
@@ -49,6 +57,8 @@ const mockGetPublicProfile = getPublicProfile as jest.Mock;
 const mockGetMunicipalityPeople = getMunicipalityPeople as jest.Mock;
 const mockGetOrganizationsByMunicipality = getOrganizationsByMunicipality as jest.Mock;
 const mockGetUserOrgIds = getUserOrgIds as jest.Mock;
+const mockIsVillageAdmin = isVillageAdmin as jest.Mock;
+const mockIsAppAdmin = isAppAdmin as jest.Mock;
 
 // --- LiveOwnerChip mock — renders testID so we can find locked creator --------
 jest.mock('../LiveOwnerChip', () => ({
@@ -154,6 +164,8 @@ describe('<OrganizerPicker>', () => {
   describe('ownGroupsOf', () => {
     const OTHER_ORG_ID = 'org2';
     beforeEach(() => {
+      mockIsVillageAdmin.mockResolvedValue(false);
+      mockIsAppAdmin.mockResolvedValue(false);
       mockGetOrganizationsByMunicipality.mockResolvedValue([
         { id: ORG_ID, name: 'Org One', municipalityId: MUNICIPALITY_ID, status: 'approved', images: [] },
         { id: OTHER_ORG_ID, name: 'Org Two', municipalityId: MUNICIPALITY_ID, status: 'approved', images: [] },
@@ -193,6 +205,19 @@ describe('<OrganizerPicker>', () => {
       fireEvent.press(getByTestId(`org-row-${ORG_ID}`));
       fireEvent.press(getByTestId('org-confirm'));
       expect(onChangeOrgs).toHaveBeenCalledWith([OTHER_ORG_ID, ORG_ID]);
+    });
+
+    it.each([
+      ['an admin of the pueblo', () => mockIsVillageAdmin.mockResolvedValue(true)],
+      ['an app admin', () => mockIsAppAdmin.mockResolvedValue(true)],
+    ])('offers every group to %s', async (_who, makeAdmin) => {
+      makeAdmin();
+      mockGetUserOrgIds.mockResolvedValue([]);
+      const { getByTestId } = renderOwn([]);
+      fireEvent.press(getByTestId('add-org-btn'));
+      await waitFor(() => expect(getByTestId(`org-row-${ORG_ID}`)).toBeTruthy());
+      expect(getByTestId(`org-row-${OTHER_ORG_ID}`)).toBeTruthy();
+      expect(mockIsVillageAdmin).toHaveBeenCalledWith(MUNICIPALITY_ID, CREATOR_ID);
     });
 
     it('says why the list is empty when the author is in no group', async () => {

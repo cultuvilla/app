@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { getVillageMembers } from '@cultuvilla/shared/services/villageMemberService';
+import { getVillageMembers, isVillageAdmin } from '@cultuvilla/shared/services/villageMemberService';
+import { isAppAdmin } from '@cultuvilla/shared/services/adminService';
 import { getMunicipalityPeople } from '@cultuvilla/shared/services/municipalityPersonService';
 import { getPublicProfile } from '@cultuvilla/shared/services/userService';
 import { observability } from '@cultuvilla/shared';
@@ -45,7 +46,8 @@ export interface OrganizerPickerProps {
   /**
    * When set, the group sheet offers only the groups this user is an
    * integrante of: naming a group as organizer or contributor speaks for it, so
-   * the author must belong to it. Groups already selected stay until removed.
+   * the author must belong to it. The pueblo's admins and app admins still see
+   * every group. Groups already selected stay until removed.
    */
   ownGroupsOf?: string;
 }
@@ -103,6 +105,7 @@ export function OrganizerPicker({
   const currentMunicipality = useRef(municipalityId);
   currentMunicipality.current = municipalityId;
   const [orgsLoaded, setOrgsLoaded] = useState(false);
+  const [orgsFiltered, setOrgsFiltered] = useState(false);
   const [villagersLoaded, setVillagersLoaded] = useState(false);
 
   const loadOrgs = useCallback(async () => {
@@ -110,10 +113,11 @@ export function OrganizerPicker({
     try {
       const [orgDocs, myOrgIds] = await Promise.all([
         getOrganizationsByMunicipality(forMunicipality, 'approved'),
-        ownGroupsOf ? getUserOrgIds(ownGroupsOf) : Promise.resolve(null),
+        ownGroupsOf ? ownGroupIdsUnlessAdmin(forMunicipality, ownGroupsOf) : Promise.resolve(null),
       ]);
       if (currentMunicipality.current !== forMunicipality) return;
       const mine = myOrgIds ? new Set(myOrgIds) : null;
+      setOrgsFiltered(mine !== null);
       setOrgs(mine ? orgDocs.filter((o) => mine.has(o.id)) : orgDocs);
       setOrgsLoaded(true);
     } catch (error) {
@@ -324,7 +328,7 @@ export function OrganizerPicker({
         confirmLabel={t('event.organizer.confirm')}
         emptyLabel={
           orgs.length === 0
-            ? t(ownGroupsOf ? 'event.organizer.noOwnGroups' : 'event.organizer.noGroups')
+            ? t(orgsFiltered ? 'event.organizer.noOwnGroups' : 'event.organizer.noGroups')
             : null
         }
         rows={orgRows}
@@ -338,6 +342,19 @@ export function OrganizerPicker({
       />
     </VStack>
   );
+}
+
+/**
+ * The ids of the groups `userId` is an integrante of, or null when they are an
+ * admin of the pueblo or of the app, who may name any of its groups.
+ */
+async function ownGroupIdsUnlessAdmin(municipalityId: string, userId: string): Promise<string[] | null> {
+  const [villageAdmin, appAdmin, orgIds] = await Promise.all([
+    isVillageAdmin(municipalityId, userId).catch(() => false),
+    isAppAdmin(userId),
+    getUserOrgIds(userId),
+  ]);
+  return villageAdmin || appAdmin ? null : orgIds;
 }
 
 /** Dashed full-width "add another" affordance, matching the pueblo tab. */
