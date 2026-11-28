@@ -358,6 +358,7 @@ describe('VillageHomeBody', () => {
       maxAttendees: null,
       telephoneRequired: false,
       requiresPayment: false,
+      prices: null,
       signupFields: [],
     attendeesVisibility: 'members' as const,
     visibility: 'public' as const,

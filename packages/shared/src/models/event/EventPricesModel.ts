@@ -100,7 +100,8 @@ export function resolveEventPrice(
   prices: EventPrices,
   who: { isSocio: boolean; age: number | null },
 ): ResolvedEventPrice {
-  const options: ResolvedEventPrice[] = [{ tier: 'adult', cents: prices.adultCents }];
+  const adult: ResolvedEventPrice = { tier: 'adult', cents: prices.adultCents };
+  const options: ResolvedEventPrice[] = [];
   if (who.isSocio && prices.socioCents !== null) options.push({ tier: 'socio', cents: prices.socioCents });
   if (
     prices.childCents !== null &&
@@ -111,8 +112,9 @@ export function resolveEventPrice(
   ) {
     options.push({ tier: 'child', cents: prices.childCents });
   }
-  options.sort((a, b) => a.cents - b.cents || TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier));
-  return options[0];
+  const cheaper = (a: ResolvedEventPrice, b: ResolvedEventPrice) =>
+    a.cents < b.cents || (a.cents === b.cents && TIER_ORDER.indexOf(a.tier) < TIER_ORDER.indexOf(b.tier));
+  return options.reduce((best, option) => (cheaper(option, best) ? option : best), adult);
 }
 
 /** The tiers an event offers, in display order, each with its price. */
