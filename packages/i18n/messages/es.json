@@ -3088,5 +3088,8 @@
       "body": "Vuelve a iniciar sesión para seguir."
     },
     "ok": "Entendido"
+  },
+  "entity": {
+    "views": "{count, plural, one {# visita} other {# visitas}}"
   }
 }
