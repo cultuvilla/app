@@ -50,7 +50,8 @@ export const PREDEFINED_FIELDS: Record<string, PredefinedFieldDefinition> = {
 export type PredefinedFieldKey = keyof typeof PREDEFINED_FIELDS;
 
 export function isPredefinedFieldKey(key: string): key is PredefinedFieldKey {
-  return key in PREDEFINED_FIELDS;
+  // Own keys only: `in` would also accept Object.prototype names like 'toString'.
+  return Object.prototype.hasOwnProperty.call(PREDEFINED_FIELDS, key);
 }
 
 export function getPredefinedField(key: string): PredefinedFieldDefinition | null {
