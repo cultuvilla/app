@@ -46,3 +46,4 @@ export { webOriginForProject } from './webOrigin';
 export * from './urls';
 export * from './wordOfTheDay';
 export { isValidEmail } from './email';
+export { selectWeekAgenda, WEEK_AGENDA_MAX_LINES, type WeekAgendaEvent } from './weekAgenda';

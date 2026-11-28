@@ -414,6 +414,15 @@
     "share": {
       "title": "Compartir pueblo"
     },
+    "weekAgenda": {
+      "action": "Compartir la semana",
+      "message": {
+        "title": "Esta semana en {name}:",
+        "line": "• {when} — {title}\n{url}",
+        "more": "{count, plural, one {Y # evento más} other {Y # eventos más}}",
+        "footer": "Toda la agenda de {name}: {url}"
+      }
+    },
     "home": {
       "seeAll": "Ver todo"
     },
