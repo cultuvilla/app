@@ -2171,6 +2171,8 @@
         "notConfigured": "Todavía no hay cuota.",
         "configure": "Configurar la cuota",
         "summary": "{amount} · {periodicity} · vence el {due}",
+        "ageChanges": "Cambian de tarifa por edad en {year}: {names}",
+        "ageError": "No se pudo calcular la tarifa por edad; se muestra la asignada a mano.",
         "remindersOn": "Firmados por {name}",
         "prevPeriod": "Periodo anterior",
         "nextPeriod": "Periodo siguiente",
@@ -2225,6 +2227,10 @@
         "tierName": "Nombre de la tarifa",
         "tierNameRequired": "Pon un nombre a la tarifa.",
         "tierCovers": "Cubre a las personas a su cargo",
+        "ageFrom": "Desde la edad (opcional)",
+        "ageUntil": "Hasta la edad (opcional)",
+        "ageHint": "Por edad, la app pone a cada socio en esta tarifa el año en que cumple esa edad. «Hasta 16»: la paga hasta el año en que cumple 16.",
+        "ageInvalid": "Revisa las edades: de 0 a 120, y «hasta» mayor que «desde».",
         "removeTier": "Quitar tarifa",
         "byYear": "El precio cambia según el año",
         "byYearHint": "Los años que no pongas pagan el importe de arriba.",
@@ -2250,6 +2256,7 @@
         "tier": "{name} ({amount})",
         "exempt": "Exento/a",
         "custom": "Importe propio",
+        "ageHint": "Con «General» o una tarifa por edad, la app aplica la que toca por la edad. Exento, importe propio o una tarifa sin edad se mantienen.",
         "save": "Guardar"
       },
       "desk": {

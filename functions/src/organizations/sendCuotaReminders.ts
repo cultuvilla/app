@@ -42,6 +42,7 @@ import { formatDayKey, formatPrice, groupPath, webOriginForProject } from '@cult
 import { RESEND_API_KEY } from '../auth/secret';
 import { sendEmail } from '../shared/email';
 import { defineSchedule } from '../shared/define/defineSchedule';
+import { loadAgeTierIds } from './cuotaAgeTiers';
 
 const db = getFirestore();
 const handler = 'sendCuotaReminders';
@@ -187,7 +188,8 @@ async function remindOrg(
   const assignments: Record<string, CuotaAssignmentData> = Object.fromEntries(assignmentsSnap.docs.map((d) => [d.id, d.data()]));
   const payments = paymentsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
-  const statuses = computeCuotaStatuses({ settings, periodKey, today, socios, assignments, payments });
+  const ageTierIds = await loadAgeTierIds(firestore, settings, socios, periodKey);
+  const statuses = computeCuotaStatuses({ settings, periodKey, today, socios, assignments, payments, ageTierIds });
   const socioById = new Map(socios.map((s) => [s.id, s]));
   const due: DueReminder[] = statuses.flatMap((status) => {
     const socio = socioById.get(status.socioId);

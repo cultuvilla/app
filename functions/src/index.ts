@@ -60,6 +60,7 @@ export { sendGroupTaskReminders } from './organizations/sendGroupTaskReminders';
 export { sendGroupMessage } from './organizations/sendGroupMessage';
 export { nudgeGroupMessage } from './organizations/nudgeGroupMessage';
 export { getGroupTransparency } from './organizations/getGroupTransparency';
+export { getCuotaAgeTiers } from './organizations/getCuotaAgeTiers';
 export { onOrganizationUpdated } from './organizations/notificationTriggers';
 export {
   onGroupChatMessageCreated,

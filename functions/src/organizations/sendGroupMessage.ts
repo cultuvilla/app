@@ -53,6 +53,7 @@ import { groupAvisoLinkPath, webOriginForProject } from '@cultuvilla/shared/util
 import { RESEND_API_KEY } from '../auth/secret';
 import { sendEmailBatch } from '../shared/email';
 import { defineCallable } from '../shared/define/defineCallable';
+import { loadAgeTierIds } from './cuotaAgeTiers';
 
 const db = getFirestore();
 const handler = 'sendGroupMessage';
@@ -104,9 +105,10 @@ async function currentCuotaStatuses(firestore: Firestore, orgId: string, active:
   if (!settings) return null;
   const today = madridDayKey(new Date());
   const periodKey = periodKeyFor(settings.periodicity, today);
-  const [assignmentsSnap, paymentsSnap] = await Promise.all([
+  const [assignmentsSnap, paymentsSnap, ageTierIds] = await Promise.all([
     organizationCuotaAssignmentsCollection(firestore, orgId).get(),
     organizationCuotaPaymentsCollection(firestore, orgId).where('periodKey', '==', periodKey).get(),
+    loadAgeTierIds(firestore, settings, active, periodKey),
   ]);
   return computeCuotaStatuses({
     settings,
@@ -115,6 +117,7 @@ async function currentCuotaStatuses(firestore: Firestore, orgId: string, active:
     socios: active,
     assignments: Object.fromEntries(assignmentsSnap.docs.map((d) => [d.id, d.data()])),
     payments: paymentsSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+    ageTierIds,
   });
 }
 
