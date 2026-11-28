@@ -70,6 +70,8 @@ import {
 import type { VillageHomeState } from '../../lib/useVillageHome';
 import { VillageCosatecaEntry } from './groups/cosateca/VillageCosatecaEntry';
 import { VillageOrgCard } from './VillageOrgCard';
+import { FirstStepsCard } from './FirstStepsCard';
+import { isVillageWithoutPosts, showAmbassadorAsk } from '../../lib/village/firstSteps';
 
 export interface VillageHomeBodyProps {
   data: VillageHomeState;
@@ -190,6 +192,15 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
   const membershipSettled = !user || data.membershipKnown;
   // Wiki phase: active but no organizer granted yet (community.organizerId null).
   const noOrganizer = village.community?.organizerId == null;
+  const activity = {
+    eventCount: events.length,
+    newsCount: news.length,
+    peopleCount,
+    sectionStatus,
+  };
+  const withoutPosts = isVillageWithoutPosts(activity);
+  const askForAmbassador =
+    noOrganizer && showAmbassadorAsk({ ...activity, pendingRequest: pendingOrganizerRequest });
   const description = village.community?.description?.trim() || null;
   const villageSlug = village.slug;
 
@@ -321,6 +332,11 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
           />
         </HStack>
 
+        {/* ── An empty village leads with its first post ─────────── */}
+        {isMember && withoutPosts ? (
+          <FirstStepsCard villageId={village.id} villageSlug={villageSlug} villageName={village.name} />
+        ) : null}
+
         {/* ── The fiestas: their programme while they are on or coming up, or
             an invitation to date them in the month they are due ────── */}
         <FiestasHomeCard municipalityId={village.id} villageSlug={villageSlug} isMember={isMember} />
@@ -334,29 +350,6 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
             events={events}
             fiestas={village.community?.fiestas ?? NO_FIESTAS}
           />
-        ) : null}
-
-        {/* ── No organizer yet (wiki phase) ─────────────────────── */}
-        {noOrganizer ? (
-          <VStack gap={2} className="px-4 pt-2">
-            {pendingOrganizerRequest ? (
-              <ActionPill
-                grow={false}
-                disabled
-                label={t('village.noOrganizer.pending')}
-                onPress={() => {}}
-              />
-            ) : (
-              <ActionPill
-                grow={false}
-                label={t('village.noOrganizer.cta')}
-                onPress={() => router.push(discoverOrganizeHref(village.id))}
-              />
-            )}
-            <Text variant="bodySm" className="text-center">
-              {t('village.noOrganizer.body')}
-            </Text>
-          </VStack>
         ) : null}
 
         {/* ── Ubicación: the map rectangle when coordinates are set. When
@@ -551,6 +544,30 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
             />
           ))}
         </Section>
+
+        {/* ── No Embajador yet (wiki phase): asked below the content, once
+            there is something to care for (first post or third integrante) ── */}
+        {askForAmbassador ? (
+          <VStack gap={2} className="px-4 pt-6" testID="village-ambassador-ask">
+            {pendingOrganizerRequest ? (
+              <ActionPill
+                grow={false}
+                disabled
+                label={t('village.noOrganizer.pending')}
+                onPress={() => {}}
+              />
+            ) : (
+              <ActionPill
+                grow={false}
+                label={t('village.noOrganizer.cta')}
+                onPress={() => router.push(discoverOrganizeHref(village.id))}
+              />
+            )}
+            <Text variant="bodySm" className="text-center">
+              {t('village.noOrganizer.body')}
+            </Text>
+          </VStack>
+        ) : null}
 
         {/* ── Cosateca del pueblo: what the groups lend to every vecino ─── */}
         <VillageCosatecaEntry municipalityId={village.id} villageSlug={villageSlug} isMember={isMember} />
