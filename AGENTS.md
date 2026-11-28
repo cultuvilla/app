@@ -283,6 +283,11 @@ It is a native module, and bundling it emits a `createRequire(import.meta.url)`
 call into CJS output that throws at load — which the emulator reports only as
 "codebase could not be analyzed successfully", with every unrelated trigger
 silently absent. Any other native dependency needs the same treatment.
+`satori` is external too ([functions/esbuild.shared.mjs](functions/esbuild.shared.mjs)):
+its text shaper, harfbuzzjs, reads `hb.wasm` from its own folder the moment it
+is required, so bundled it looks in `dist/` and the whole codebase fails to
+load. Any dependency that reads a file next to itself at load is the same case;
+it must sit in `dependencies`, not `devDependencies`, so the runtime installs it.
 
 ### Cloud Functions logging
 
