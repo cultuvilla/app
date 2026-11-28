@@ -32,7 +32,7 @@ export type CuotaPaymentCheckData = z.infer<typeof CuotaPaymentCheckDataSchema>;
  * never sees someone else's Bizum screenshot: admins and the uploader only.
  */
 export const ReceiptDataSchema = z.object({
-  url: z.string().url().max(2000),
+  url: z.url().max(2000),
   uploadedBy: z.string(),
   uploadedAt: z.date(),
 });

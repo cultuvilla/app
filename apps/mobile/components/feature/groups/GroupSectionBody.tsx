@@ -13,6 +13,7 @@ import { GroupNotices } from './GroupNotices';
 import { GroupSettings } from './GroupSettings';
 import { MyActas } from './MyActas';
 import { MyCuota } from './MyCuota';
+import { CuotaCollectorCard } from './CuotaCollectorCard';
 import { AddSocioButton } from './AddSocioButton';
 import { AddToJuntaButton, JuntaDirectiva } from './JuntaDirectiva';
 import { MySocioRecord } from './MySocioRecord';
@@ -80,7 +81,13 @@ export function GroupSectionBody({ group, section, uid }: { group: MyGroup; sect
       );
     }
     case 'cuota': {
-      const mine = <MyCuota orgId={org.id} uid={uid} empty={<Empty text={t('groups.sections.empty.cuota')} />} />;
+      // The junta collects from Cobros; an integrante it enabled, from here.
+      const mine = (
+        <VStack gap={6}>
+          <MyCuota orgId={org.id} uid={uid} empty={<Empty text={t('groups.sections.empty.cuota')} />} />
+          {isAdmin ? null : <CuotaCollectorCard orgId={org.id} uid={uid} />}
+        </VStack>
+      );
       return org.transparency.cuota ? (
         <VStack gap={6}>
           {mine}

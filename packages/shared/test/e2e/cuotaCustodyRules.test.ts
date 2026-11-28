@@ -133,6 +133,7 @@ describe('cuotaCollectors', () => {
     const db = asUser(getEnv(), 'admin1');
     await assertSucceeds(setDoc(doc(db, `organizations/${ORG}/cuotaCollectors/member2`), enable('admin1')));
     await assertFails(setDoc(doc(db, `organizations/${ORG}/cuotaCollectors/outsider`), enable('admin1')));
+    await assertFails(deleteDoc(doc(asUser(getEnv(), 'cobra1'), `organizations/${ORG}/cuotaCollectors/cobra1`)));
     await assertSucceeds(deleteDoc(doc(db, `organizations/${ORG}/cuotaCollectors/member2`)));
     await assertFails(setDoc(doc(asUser(getEnv(), 'member2'), `organizations/${ORG}/cuotaCollectors/member2`), enable('member2')));
   });
@@ -163,6 +164,8 @@ describe('cuotaPaymentChecks', () => {
     const db = asUser(getEnv(), 'cobra1');
     await assertSucceeds(getDocs(query(collection(db, `organizations/${ORG}/cuotaPaymentChecks`), where('heldBy', '==', 'cobra1'))));
     await assertFails(getDocs(collection(db, `organizations/${ORG}/cuotaPaymentChecks`)));
+    await assertFails(getDoc(doc(asUser(getEnv(), 'member2'), `organizations/${ORG}/cuotaPaymentChecks/cash1`)));
+    await assertFails(deleteDoc(doc(db, `organizations/${ORG}/cuotaPaymentChecks/cash1`)));
     await assertFails(setDoc(doc(db, `organizations/${ORG}/cuotaPaymentChecks/rep1`), { heldBy: null, checkedBy: 'cobra1', checkedAt: serverTimestamp() }));
   });
 });

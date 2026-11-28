@@ -1,9 +1,15 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import { buildSocioData, type SocioDataInput } from '@cultuvilla/shared/models/organization';
 import { madridDayKey } from '@cultuvilla/shared/models/event';
 import { resetWatchers, setWatched } from '../../../../test/watchers';
+import { reportCuotaPayment } from '@cultuvilla/shared/services/cuotaService';
 import { MyCuota } from '../MyCuota';
+
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 
 jest.mock('../../../../lib/i18n', () => ({
   useT: () => ({
@@ -17,6 +23,7 @@ jest.mock('@cultuvilla/shared/services/cuotaService', () => {
     watchCuotaSettings: mockWatcher('settings'),
     watchCuotaAssignmentsOf: mockWatcher('assignments'),
     watchSocioCuotaPayments: mockWatcher('payments'),
+    reportCuotaPayment: jest.fn().mockResolvedValue('new'),
   };
 });
 jest.mock('@cultuvilla/shared/services/socioService', () => ({
@@ -109,5 +116,39 @@ describe('MyCuota', () => {
     const { getByTestId, queryByTestId } = render(<MyCuota orgId="org1" uid="u1" />);
     expect(getByTestId('my-cuota-amount')).toHaveTextContent(/30,00/);
     expect(queryByTestId('my-cuota-row-Ana')).toBeNull();
+  });
+
+  it('reports a payment with "He pagado", for the row the member picks, prefilled with what it owes', async () => {
+    setWatched('assignments', []);
+    setWatched('settings', SETTINGS);
+    setWatched('payments', []);
+    const { getByTestId, queryByTestId } = render(<MyCuota orgId="org1" uid="u1" />);
+    fireEvent.press(getByTestId('cuota-report-open'));
+    expect(getByTestId('cuota-report-sheet')).toBeTruthy();
+    expect(getByTestId('cuota-report-scroll')).toBeTruthy();
+    // Ana and her persona Nene both owe: Ana is picked first.
+    expect(getByTestId('cuota-report-socio')).toBeTruthy();
+    expect(getByTestId('cuota-report-amount').props.value).toBe('30');
+    expect(getByTestId('cuota-report-method')).toBeTruthy();
+    fireEvent.changeText(getByTestId('cuota-report-note'), 'Bizum del día 3');
+    expect(getByTestId('cuota-report-receipt')).toBeTruthy();
+    // Nothing picked, nothing to remove.
+    expect(queryByTestId('cuota-report-receipt-remove')).toBeNull();
+    fireEvent.press(getByTestId('cuota-report-save'));
+    await waitFor(() =>
+      expect(reportCuotaPayment).toHaveBeenCalledWith(
+        'org1',
+        expect.objectContaining({ socioId: 'Ana', periodKey: YEAR, amountCents: 3000, method: 'bizum', note: 'Bizum del día 3' }),
+        'u1',
+        null,
+      ),
+    );
+  });
+
+  it('offers no "He pagado" once the cuota is al día', () => {
+    setWatched('settings', SETTINGS);
+    setWatched('payments', [payment('p1', 'Ana')]);
+    const { queryByTestId } = render(<MyCuota orgId="org1" uid="u1" />);
+    expect(queryByTestId('cuota-report-open')).toBeNull();
   });
 });
