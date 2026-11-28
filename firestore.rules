@@ -1880,7 +1880,11 @@ service cloud.firestore {
         // adding a plain member, or a self-service join (owner adds themselves).
         // Census answers live in censoAnswers/ (owner + admins only); the member
         // doc is world-readable, so its legacy `profileAnswers` stays empty.
+        // `userId` mirrors the doc id on every branch: collection-group lookups
+        // (account deletion's blockers and cascade, socio contact sync, "my
+        // villages") match on the field, not the path.
         allow create: if request.resource.data.role == 'user'
+                       && request.resource.data.userId == userId
                        && request.resource.data.get('profileAnswers', {}) == {}
                        && (
                             isVillageAdmin(municipalityId)
@@ -1896,7 +1900,7 @@ service cloud.firestore {
         // only their profile.
         allow update: if (
                          (isVillageAdmin(municipalityId) || isAppAdmin())
-                         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'profileAnswers'])
+                         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'profileAnswers', 'userId'])
                        )
                        || (isOwner(userId)
                            && request.resource.data.diff(resource.data).affectedKeys()
@@ -2004,6 +2008,10 @@ service cloud.firestore {
       allow create: if isAuthenticated()
         && (isVillageMember(request.resource.data.municipalityId) || isAppAdmin())
         && isValidOrganizationCreate(request.resource.data)
+        // approveOrganization seeds `requestedBy` as the founding admin, so it
+        // is the caller: a client-chosen uid would hand a group to someone who
+        // never asked for it, or to a uid that is nobody.
+        && request.resource.data.requestedBy == request.auth.uid
         && request.resource.data.status == 'pending'
         && request.resource.data.type != 'ayuntamiento';
       // Approval (status -> 'approved') is function-owned: the approveOrganization
@@ -2573,6 +2581,11 @@ service cloud.firestore {
             // group (escaping the cascade) or mark an occupied seat open and
             // hand it to a stranger.
             'groupId', 'groupOwnerId', 'isOpenSeat',
+            // The roster's copy of the person, denormalized by registerToEvent
+            // and read by the whole pueblo. Writable by the holder, a row
+            // could be renamed to anything and pointed at another user's
+            // profile, or jump the order it was signed up in.
+            'name', 'photoURL', 'personUserId', 'isPersonPublic', 'registeredAt',
           ])
           || isEventOrganizer(eventId)
         );
