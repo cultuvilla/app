@@ -73,7 +73,8 @@ async function seedRegistration(reg: SeedReg): Promise<void> {
   await admin.firestore().doc(regPath(reg.id)).set({
     status: reg.status,
     userId: reg.userId,
-    personId: `${reg.userId}-self`,
+    // A walk-in (addWalkInRegistration) has neither an account nor a persona.
+    personId: reg.userId === '' ? '' : `${reg.userId}-self`,
     name: reg.name,
     position: reg.position ?? 0,
     isMember: false,
@@ -228,6 +229,29 @@ describe('onRegistrationDeleted (waitlist promotion)', () => {
     expect(notif.read).toBe(false);
     expect(notif.body).toContain('Fiesta del pueblo');
     expect(notif.body).toContain('Bob');
+  });
+
+  it('promotes a waitlisted walk-in, who has no account to tell, and recounts the event', async () => {
+    await seedEvent({ title: 'Fiesta del pueblo', maxAttendees: 2 });
+    await seedRegistration({ id: 'r2', status: 'confirmed', userId: 'wl-bob', name: 'Bob', position: 1 });
+    await seedRegistration({ id: 'r3', status: 'waitlisted', userId: '', name: 'Vecina', position: 2 });
+    await seedRegistration({
+      id: 'r4',
+      status: 'waitlisted',
+      userId: 'wl-carol',
+      name: 'Carol',
+      position: 3,
+    });
+
+    await invokeDelete({ id: 'r1', status: 'confirmed', userId: 'wl-alice', name: 'Alice' });
+
+    expect((await admin.firestore().doc(regPath('r3')).get()).data()?.status).toBe('confirmed');
+    expect((await admin.firestore().doc(regPath('r4')).get()).data()?.status).toBe('waitlisted');
+    const event = await admin.firestore().doc(`events/${EVENT_ID}`).get();
+    expect(event.data()?.confirmedCount).toBe(2);
+    expect(event.data()?.totalCount).toBe(3);
+    const notes = await admin.firestore().collectionGroup('notifications').get();
+    expect(notes.empty).toBe(true);
   });
 
   it('ends quietly when the event itself is deleted under it (its delete cascades the registrations)', async () => {
