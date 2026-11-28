@@ -3,11 +3,16 @@
 # -> persons/{id} -> rendered profile. Everything below depends on this working,
 # so it runs first among the authenticated flows and fails loudly on its own.
 #
+# Then it switches user the way every multi-actor flow does (switch-user: the
+# real sign-out, no reinstall) and proves the second profile is the only one on
+# screen, so a broken switch fails here rather than as a wrong actor later.
+#
 # It also covers what NO web flow can: RN's Linking intent delivery, AsyncStorage
 # auth persistence, and the native Firestore SDK path.
 appId: com.cultuvilla.app.dev
 env:
   EMAIL: e2e-user@cultuvilla.test
+  ADMIN_EMAIL: e2e-admin@cultuvilla.test
   PASSWORD: e2e-cultuvilla-pw
 ---
 # `clearState` + cold-start openLink live in the login subflow — see the note
@@ -24,3 +29,12 @@ env:
 # The dependent persona the family-member flow signs up, rendered from the same
 # profile read — so 21's precondition is verified here rather than there.
 - assertVisible: 'Lucía Dependiente'
+
+- runFlow:
+    file: ../subflows/switch-user.yaml
+    env:
+      EMAIL: ${ADMIN_EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible: 'Admin E2E'
+- assertNotVisible: 'Usuario E2E'
+- assertNotVisible: 'Lucía Dependiente'

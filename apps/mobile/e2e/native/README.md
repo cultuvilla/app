@@ -112,8 +112,8 @@ instead of the whole shard.
 | `95-app-version-gate` | The force-update gate: a dismissible nudge, then a wall that BACK cannot escape. Runs last; deletes `config/appVersion` on the way out. |
 
 Filename order is load-bearing: `21` organizes what `20` signed up. Every flow
-still starts from `clearState: true`, so one failure never cascades into a bogus
-second one. [../../../../packages/shared/test/ci/androidE2e.test.ts](../../../../packages/shared/test/ci/androidE2e.test.ts)
+still starts from `clearState` (its first login), so one failure never cascades
+into a bogus second one. [../../../../packages/shared/test/ci/androidE2e.test.ts](../../../../packages/shared/test/ci/androidE2e.test.ts)
 fails the build if a flow is added without a numeric prefix.
 
 ## Running only some flows
@@ -198,6 +198,17 @@ It is handled by the same armed predicate and the same
 [../../lib/auth/AuthContext.tsx](../../lib/auth/AuthContext.tsx). The query lands
 on the index route, which ignores unknown params, so no new screen or route
 exists for it.
+
+An empty value, `cultuvilla://perfil?e2eLogin=`, runs the app's real sign-out:
+push row removed, listeners torn down, the Firestore cache wiped and the JS
+restarted. That is how a flow changes user. Its first actor signs in through
+`subflows/login.yaml`, which starts from `clearState`; every later one goes
+through `subflows/switch-user.yaml`, which costs seconds instead of a
+reinstall. A flow that needs a truly fresh install (onboarding, permission
+prompts) still uses `clearState`. Flow 54 is the proof that nothing leaks
+across the switch: the user who just edited a private persona signs out, and
+the next one opening it sees *Esta ficha es privada*, never the cached name.
+`androidE2e.test.ts` fails a flow that calls `login.yaml` twice.
 
 ## Why `10.0.2.2` and not `127.0.0.1`
 

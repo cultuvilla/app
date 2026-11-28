@@ -228,7 +228,7 @@ env:
 
 # ── A villager who wrote none of it ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${JOINER_EMAIL}
       PASSWORD: ${PASSWORD}
@@ -254,7 +254,7 @@ env:
 
 # ── Edit: the co-writer changes every field ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${USER_EMAIL}
       PASSWORD: ${PASSWORD}
@@ -398,7 +398,7 @@ env:
 
 # ── Delete ── the author, a hard delete through the cascading callable.
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${ADMIN_EMAIL}
       PASSWORD: ${PASSWORD}

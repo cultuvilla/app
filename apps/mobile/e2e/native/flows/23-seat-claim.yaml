@@ -74,7 +74,7 @@ env:
 
 # The claimer opens the link and takes the seat.
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${CLAIMER_EMAIL}
       PASSWORD: ${PASSWORD}

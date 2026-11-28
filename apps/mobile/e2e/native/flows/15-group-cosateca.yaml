@@ -32,7 +32,7 @@ onFlowComplete:
         true: ${output.value == 'true'}
       commands:
         - runFlow:
-            file: ../subflows/login.yaml
+            file: ../subflows/switch-user.yaml
             env:
               EMAIL: ${ADMIN_EMAIL}
               PASSWORD: ${PASSWORD}
@@ -144,7 +144,7 @@ onFlowComplete:
 
 # ── An integrante offers a préstamo. ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${USER_EMAIL}
       PASSWORD: ${PASSWORD}
@@ -243,7 +243,7 @@ onFlowComplete:
 
 # ── The admin finds it in the catalogue and asks for it. ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${ADMIN_EMAIL}
       PASSWORD: ${PASSWORD}
@@ -321,7 +321,7 @@ onFlowComplete:
 
 # ── Its owner accepts, hands it over and gets it back. ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${USER_EMAIL}
       PASSWORD: ${PASSWORD}
@@ -423,7 +423,7 @@ onFlowComplete:
 
 # ── Back as it was: no cosateca. ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${ADMIN_EMAIL}
       PASSWORD: ${PASSWORD}

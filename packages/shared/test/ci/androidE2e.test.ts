@@ -295,6 +295,12 @@ describe('gradle build headroom', () => {
 
 describe('native flow suite', () => {
   const flows = readdirSync(flowsDir).filter((f) => f.endsWith('.yaml'));
+  const withLoginSubflows = [
+    ...flows.map((f) => `flows/${f}`),
+    'subflows/login.yaml',
+    'subflows/login-fresh.yaml',
+    'subflows/switch-user.yaml',
+  ];
 
   it('runs against the dev package, the only one allowed to arm the bypass', () => {
     for (const flow of flows) {
@@ -335,7 +341,7 @@ describe('native flow suite', () => {
   // COMPLETED. `runFlow: when:` is the primitive that actually absorbs a
   // transient — a skipped conditional records nothing.
   it('absorbs transients with runFlow-when, never with retry', () => {
-    for (const file of [...flows.map((f) => `flows/${f}`), 'subflows/login.yaml', 'subflows/login-fresh.yaml']) {
+    for (const file of withLoginSubflows) {
       const body = read(`apps/mobile/e2e/native/${file}`)
         .split('\n')
         .filter((l) => !l.trim().startsWith('#'))
@@ -348,11 +354,38 @@ describe('native flow suite', () => {
   // in this release APK and claims a schemeless `cultuvilla://` — the app never
   // starts and the failure points somewhere else entirely.
   it('never opens the bare scheme', () => {
-    for (const file of [...flows.map((f) => `flows/${f}`), 'subflows/login.yaml', 'subflows/login-fresh.yaml']) {
+    for (const file of withLoginSubflows) {
       expect(read(`apps/mobile/e2e/native/${file}`)).not.toMatch(
         /openLink:\s*'?cultuvilla:\/\/'?\s*$/m,
       );
     }
+  });
+
+  // login.yaml reinstalls the app (`clearState`), about a minute a login on
+  // iOS. A flow pays it once, for its first actor; every later actor comes in
+  // through switch-user, the app's real sign-out without the reinstall.
+  it('reinstalls the app at most once a flow', () => {
+    const logins = (file: string) =>
+      read(`apps/mobile/e2e/native/${file}`)
+        .split('\n')
+        .filter((l) => !l.trim().startsWith('#'))
+        .filter((l) => /file:\s*(\.\.\/subflows\/)?login\.yaml\s*$/.test(l.trim())).length;
+    for (const flow of flows) expect(logins(`flows/${flow}`), flow).toBeLessThanOrEqual(1);
+    const subflowsDir = resolve(repoRoot, 'apps/mobile/e2e/native/subflows');
+    for (const sub of readdirSync(subflowsDir).filter((f) => f.endsWith('.yaml'))) {
+      expect(logins(`subflows/${sub}`), sub).toBe(0);
+    }
+  });
+
+  it('switches user through the real sign-out, waiting for the guest screen', () => {
+    const body = read('apps/mobile/e2e/native/subflows/switch-user.yaml');
+    expect(body).not.toMatch(/^\s*-\s*clearState/m);
+    const signOut = body.indexOf("openLink: 'cultuvilla://perfil?e2eLogin='");
+    const guest = body.indexOf("id: 'login-email-input'");
+    const signIn = body.indexOf('e2eLogin=${EMAIL}');
+    expect(signOut).toBeGreaterThanOrEqual(0);
+    expect(guest).toBeGreaterThan(signOut);
+    expect(signIn).toBeGreaterThan(guest);
   });
 
   it('asserts on backend state, not only on the screen', () => {

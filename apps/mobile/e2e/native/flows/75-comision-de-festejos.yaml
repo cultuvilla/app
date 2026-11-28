@@ -86,7 +86,7 @@ env:
 
 # ── A village admin approves it ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: e2e-admin@cultuvilla.test
       PASSWORD: ${PASSWORD}
@@ -135,7 +135,7 @@ env:
 
 # ── An "otros" group becomes a comisión ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: e2e-user@cultuvilla.test
       PASSWORD: ${PASSWORD}

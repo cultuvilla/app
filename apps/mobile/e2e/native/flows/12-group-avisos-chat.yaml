@@ -170,7 +170,7 @@ onFlowComplete:
 
 # ── The socio: the aviso on the group home, opened, answered ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${USER_EMAIL}
       PASSWORD: ${PASSWORD}
@@ -304,7 +304,7 @@ onFlowComplete:
 - assertTrue: ${output.ok == 'true'}
 
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${USER_EMAIL}
       PASSWORD: ${PASSWORD}
