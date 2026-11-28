@@ -46,6 +46,7 @@ async function seedEvent(opts: {
   signupFields?: unknown[];
   signupEnabled?: boolean;
   visibilityOrgId?: string | null;
+  status?: 'published' | 'cancelled' | 'completed';
 }): Promise<void> {
   const now = new Date();
   await admin.firestore().doc(`events/${EVENT_ID}`).set({
@@ -61,7 +62,7 @@ async function seedEvent(opts: {
     imageURL: null,
     maxAttendees: opts.maxAttendees,
     telephoneRequired: false,
-    status: 'published',
+    status: opts.status ?? 'published',
     organizerUserIds: ['creator-1'],
     organizerOrgIds: [],
     createdBy: 'creator-1',
@@ -194,6 +195,120 @@ describe('registerToEvent (callable)', () => {
     ).rejects.toThrow(/no admite inscripciones/i);
     const docs = await admin.firestore().collection(`events/${EVENT_ID}/registrations`).get();
     expect(docs.size).toBe(0);
+  });
+
+  // The FAB is hidden on a cancelled or finished event, but registrations are
+  // callable-only, so this is the enforcement (isEventSignupOpen).
+  it.each(['cancelled', 'completed'] as const)(
+    'throws failed-precondition on a %s event and writes nothing',
+    async (status) => {
+      await seedEvent({ maxAttendees: null, status });
+      await expect(
+        callRegister({
+          uid: USER_ID,
+          data: { eventId: EVENT_ID, registrants: [{ personId: 'p1', name: 'Ana' }] },
+        }),
+      ).rejects.toThrow(/ya no admite inscripciones/i);
+      const docs = await admin.firestore().collection(`events/${EVENT_ID}/registrations`).get();
+      expect(docs.size).toBe(0);
+    },
+  );
+
+  describe('persona ownership and duplicates', () => {
+    async function seedOwnedPerson(
+      personId: string,
+      owner: { createdBy: string; userId: string | null },
+    ): Promise<void> {
+      await admin.firestore().doc(`persons/${personId}`).set({
+        givenName: 'Lucía',
+        middleNames: [],
+        firstSurname: 'Gómez',
+        secondSurname: null,
+        nickname: null,
+        sex: null,
+        birthday: { year: 1990, month: 5, day: 1 },
+        deathDate: null,
+        birthPlace: null,
+        burialPlace: null,
+        municipalityLinks: [],
+        occupations: [],
+        biography: null,
+        photoURL: 'https://example.com/lucia.jpg',
+        userId: owner.userId,
+        isPublic: true,
+        createdBy: owner.createdBy,
+        createdAt: new Date(),
+      });
+    }
+
+    // Persona ids are on every world-readable registration. Without this, an
+    // organizer could sign a stranger's persona up to their own event and read
+    // that person's birth date off the private doc.
+    it("refuses a persona the caller neither created nor is, and writes nothing", async () => {
+      await seedEvent({ maxAttendees: null });
+      await seedOwnedPerson('victim-self', { createdBy: 'victim', userId: 'victim' });
+      await expect(
+        callRegister({
+          uid: USER_ID,
+          data: { eventId: EVENT_ID, registrants: [{ personId: 'victim-self', name: 'Lucía' }] },
+        }),
+      ).rejects.toThrow(/no es tuya/i);
+      const regs = await admin.firestore().collection(`events/${EVENT_ID}/registrations`).get();
+      const priv = await admin.firestore().collection(`events/${EVENT_ID}/registrationPrivate`).get();
+      expect(regs.size).toBe(0);
+      expect(priv.size).toBe(0);
+    });
+
+    it('accepts a persona the caller created', async () => {
+      await seedEvent({ maxAttendees: null });
+      await seedOwnedPerson('kid', { createdBy: USER_ID, userId: null });
+      const res = await callRegister({
+        uid: USER_ID,
+        data: { eventId: EVENT_ID, registrants: [{ personId: 'kid', name: 'Lucía' }] },
+      });
+      expect(res.registrations).toHaveLength(1);
+    });
+
+    it('accepts the caller\u2019s own person even when someone else created it', async () => {
+      await seedEvent({ maxAttendees: null });
+      await seedOwnedPerson('alice-self', { createdBy: 'mum', userId: USER_ID });
+      const res = await callRegister({
+        uid: USER_ID,
+        data: { eventId: EVENT_ID, registrants: [{ personId: 'alice-self', name: 'Alice' }] },
+      });
+      expect(res.registrations).toHaveLength(1);
+    });
+
+    it('refuses a persona that is already signed up', async () => {
+      await seedEvent({ maxAttendees: 1 });
+      await seedExistingReg('r-old', { userId: USER_ID, status: 'confirmed', position: 0 });
+      await expect(
+        callRegister({
+          uid: USER_ID,
+          data: { eventId: EVENT_ID, registrants: [{ personId: `${USER_ID}-self`, name: 'Alice' }] },
+        }),
+      ).rejects.toThrow(/ya está apuntada/i);
+      const regs = await admin.firestore().collection(`events/${EVENT_ID}/registrations`).get();
+      expect(regs.size).toBe(1);
+    });
+
+    it('refuses the same persona twice in one call', async () => {
+      await seedEvent({ maxAttendees: null });
+      await expect(
+        callRegister({
+          uid: USER_ID,
+          data: {
+            eventId: EVENT_ID,
+            registrants: [
+              { personId: 'p1', name: 'Ana' },
+              { personId: 'p1', name: 'Ana' },
+            ],
+          },
+        }),
+      ).rejects.toThrow(/ya está apuntada|repetid/i);
+      const regs = await admin.firestore().collection(`events/${EVENT_ID}/registrations`).get();
+      expect(regs.size).toBe(0);
+    });
   });
 
   it('confirms all registrants when the event has no maxAttendees', async () => {

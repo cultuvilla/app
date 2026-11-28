@@ -70,6 +70,9 @@ export const registerToEvent = defineCallable<RegisterToEventData, Promise<Regis
 
     const { eventId, registrants, openSeats } = validateRegisterInput(request.data);
     const userId = auth.uid;
+    if (new Set(registrants.map((r) => r.personId)).size !== registrants.length) {
+      throw new HttpsError('already-exists', 'Esa persona ya está apuntada a este evento.');
+    }
 
     const eventRef = eventDoc(db, eventId);
     const regsCol = eventRegistrationsCollection(db, eventId);
@@ -89,6 +92,11 @@ export const registerToEvent = defineCallable<RegisterToEventData, Promise<Regis
       // this is the enforcement, since registrations are callable-only.
       if (!eventData.signupEnabled) {
         throw new HttpsError('failed-precondition', 'Este evento no admite inscripciones por la app.');
+      }
+      // A cancelled or finished event keeps its page but takes no new
+      // sign-ups (isEventSignupOpen); the FAB hides, this is the gate.
+      if (eventData.status !== 'published') {
+        throw new HttpsError('failed-precondition', 'Este evento ya no admite inscripciones.');
       }
       // Rules hide a private event from outsiders, but this path is Admin SDK
       // and bypasses them: without this check the event id alone would let a
@@ -142,6 +150,25 @@ export const registerToEvent = defineCallable<RegisterToEventData, Promise<Regis
       // converter runs, so a stored doc that no longer parses throws HERE;
       // that must degrade the roster row, not fail an otherwise valid sign-up.
       const persons = personSnaps.map((snap) => (snap.exists ? tryReadPerson(snap) : null));
+      // A persona the caller does not own would let anyone put a third
+      // party's name and photo on a world-readable roster, and hand an
+      // organizer that person's birth date through the private doc below —
+      // the boundary claimEventSeat and the `persons` rules already draw.
+      // An unresolvable person is not refused: it carries nothing to leak and
+      // is published as private (see personDenorm).
+      for (const person of persons) {
+        if (person && person.createdBy !== userId && person.userId !== userId) {
+          throw new HttpsError('permission-denied', 'Esa persona no es tuya.');
+        }
+      }
+      // One person, one seat: a second row for an already-registered persona
+      // would only take capacity from someone else.
+      const registeredPersonIds = new Set(
+        totalSnap.docs.map((d) => d.data().personId).filter((id) => id !== ''),
+      );
+      if (registrants.some((r) => registeredPersonIds.has(r.personId))) {
+        throw new HttpsError('already-exists', 'Esa persona ya está apuntada a este evento.');
+      }
       const personDenorm = persons.map((person) => {
         if (!person) return { photoURL: null, personUserId: null, isPersonPublic: false };
         return {
