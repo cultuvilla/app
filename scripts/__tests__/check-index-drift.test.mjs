@@ -54,7 +54,7 @@ describe('diffIndexes', () => {
 describe('deploy-firebase.yml', () => {
   const workflow = readFileSync(new URL('../../.github/workflows/deploy-firebase.yml', import.meta.url), 'utf8');
   const report = workflow.indexOf('node scripts/check-index-drift.mjs');
-  const deploy = workflow.indexOf('firebase deploy --only firestore:indexes');
+  const deploy = workflow.indexOf('firebase-deploy.mjs --only firestore:indexes');
 
   it('deploys indexes with --force, so the file is the only source of truth', () => {
     assert.ok(deploy > -1);
