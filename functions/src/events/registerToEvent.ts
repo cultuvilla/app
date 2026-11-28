@@ -19,6 +19,7 @@ import {
 import { generateSeatToken } from '../helpers/seatToken';
 import { writeRegistrationEvent } from '../helpers/registrationAudit';
 import { assertMayJoinEvent } from '../helpers/privateEventAccess';
+import { priceFields, resolveRegistrantPrices } from '../helpers/eventPrice';
 import { RESEND_API_KEY } from '../auth/secret';
 import { sendRegistrationEmail } from './sendRegistrationEmail';
 import type { RegistrationEmailAttendee } from '@cultuvilla/shared/email';
@@ -181,6 +182,24 @@ export const registerToEvent = defineCallable<RegisterToEventData, Promise<Regis
       // world-readable registration doc: a birth date is PII, so it goes only
       // to the organizer-gated private doc, where the roster export reads it.
       const personBirthdays = persons.map((person) => person?.birthday ?? null);
+      // The tier each attendee pays, from the price group's roster and their
+      // age on the day. An open seat has nobody behind it yet, so it is held
+      // at the adult price until someone claims it (claimEventSeat re-prices).
+      const [registrantPrices, openSeatPrice] = await Promise.all([
+        resolveRegistrantPrices(
+          db,
+          tx,
+          eventData,
+          registrants.map((r, i) => ({
+            personId: r.personId,
+            personUserId: persons[i]?.userId ?? null,
+            birthday: personBirthdays[i] ?? null,
+          })),
+        ),
+        openSeats > 0
+          ? resolveRegistrantPrices(db, tx, eventData, [{ personId: null, personUserId: null, birthday: null }])
+          : [null],
+      ]);
 
       // Semantic answer validation needs the event's field specs, so it can
       // only happen here (the input validator runs before the event is read).
@@ -233,6 +252,7 @@ export const registerToEvent = defineCallable<RegisterToEventData, Promise<Regis
           registeredAt,
           checkedInAt: null,
           paidAt: null,
+          ...priceFields(registrantPrices[i] ?? null),
           ...personDenorm[i],
           groupId,
           groupOwnerId: groupId !== null ? userId : null,
@@ -286,6 +306,7 @@ export const registerToEvent = defineCallable<RegisterToEventData, Promise<Regis
           registeredAt,
           checkedInAt: null,
           paidAt: null,
+          ...priceFields(openSeatPrice[0] ?? null),
           // No person behind it yet, so nothing to denormalize. Public: a
           // free seat is not somebody's hidden identity, and the roster needs
           // to render it as an invitation rather than an anonymous body.
