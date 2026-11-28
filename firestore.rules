@@ -73,6 +73,14 @@ service cloud.firestore {
         && (event.get('visibilityOrgId', null) == null || isOrgMember(event.visibilityOrgId));
     }
 
+    // An admin of the group an event's money belongs to (EventPricesModel).
+    // Touches no `resource` field, so a list query over the roster is
+    // evaluated once, like isRosterVisibleToVillage.
+    function isPriceGroupAdmin(eventId) {
+      let prices = get(/databases/$(database)/documents/events/$(eventId)).data.get('prices', null);
+      return prices != null && prices.get('orgId', null) != null && isOrgAdmin(prices.orgId);
+    }
+
     // Who may see a private event at all. Village admins are deliberately
     // absent: a peña's internal event is not the pueblo's public square, and
     // giving the village's leadership a read here would defeat the feature.
@@ -1145,10 +1153,42 @@ service cloud.firestore {
           && isTimestamp(d.updatedAt);
     }
 
+    // What an event charges per head (EventPricesModel). Amounts are euro
+    // cents, 0 – 100 000 (EVENT_PRICE_MAX_CENTS); a child price and its age
+    // limit (≤ EVENT_CHILD_AGE_MAX) come together; a socio price needs the
+    // group whose socios it is for, and that group must organize the event.
+    // Who may name the group is the caller's check (isPriceGroupAuthority).
+    function isPriceCents(v) {
+      return v is int && v >= 0 && v <= 100000;
+    }
+    function isValidEventPrices(d, p) {
+      return p == null || (
+        p is map
+        && p.keys().hasOnly(['orgId', 'socioCents', 'adultCents', 'childCents', 'childUpToAge'])
+        && p.keys().hasAll(['orgId', 'socioCents', 'adultCents', 'childCents', 'childUpToAge'])
+        && isStringOrNull(p.orgId)
+        && (p.orgId == null || p.orgId in d.organizerOrgIds)
+        && isPriceCents(p.adultCents)
+        && (p.socioCents == null || (p.orgId != null && isPriceCents(p.socioCents)))
+        && (p.childCents == null) == (p.childUpToAge == null)
+        && (p.childCents == null || isPriceCents(p.childCents))
+        && (p.childUpToAge == null || (p.childUpToAge is int && p.childUpToAge >= 0 && p.childUpToAge <= 25))
+      );
+    }
+    // The price group decides whose accounts the income lands in and whose
+    // admins read the sign-ups, so only an admin of that group may name it —
+    // otherwise anyone could post income into another group's year summary.
+    // Keeping the group already on the event needs no authority.
+    function isPriceGroupAuthority(before, after) {
+      let orgId = after.get('prices', null) == null ? null : after.prices.get('orgId', null);
+      let wasOrgId = before == null || before.get('prices', null) == null ? null : before.prices.get('orgId', null);
+      return orgId == null || orgId == wasOrgId || isOrgAdmin(orgId);
+    }
+
     function isValidEventCreate(d) {
       return d.keys().hasOnly([
               'title', 'description', 'startDate', 'endDate', 'endBoundary', 'location',
-              'imageURL', 'maxAttendees', 'telephoneRequired', 'requiresPayment',
+              'imageURL', 'maxAttendees', 'telephoneRequired', 'requiresPayment', 'prices',
               'signupFields', 'signupEnabled', 'signupInfo', 'attendeesVisibility', 'signupGroupSize',
               'minBirthYear', 'maxBirthYear',
               'visibility', 'visibilityOrgId', 'series', 'repeatsYearly', 'repeatsMonthly', 'repeatDateVaries',
@@ -1186,6 +1226,8 @@ service cloud.firestore {
           && isNumberOrNull(d.maxAttendees)
           && isBool(d.telephoneRequired)
           && isBool(d.requiresPayment)
+          // Optional, not in hasAll: binaries that predate prices never send it.
+          && isValidEventPrices(d, d.get('prices', null))
           // Creator-defined sign-up questions. Rules can check the container
           // (a list, within the cap that SignupFieldModel also enforces); the
           // per-entry shape is validated by the strict Zod converter on read
@@ -2510,7 +2552,8 @@ service cloud.firestore {
         // You can only make an event private to an org you belong to —
         // otherwise anyone could park content inside someone else's peña.
         && (request.resource.data.visibilityOrgId == null
-            || isOrgMember(request.resource.data.visibilityOrgId));
+            || isOrgMember(request.resource.data.visibilityOrgId))
+        && isPriceGroupAuthority(null, request.resource.data);
       allow update: if (
            isOwner(resource.data.createdBy)
         || (request.auth.uid in resource.data.organizerUserIds)
@@ -2524,6 +2567,9 @@ service cloud.firestore {
         && isFrozenGroupSizeChange(resource.data, request.resource.data)
         && isValidVisibilityChange(resource.data, request.resource.data)
         && isValidRepeat(request.resource.data)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['prices', 'organizerOrgIds'])
+            || (isValidEventPrices(request.resource.data, request.resource.data.get('prices', null))
+                && isPriceGroupAuthority(resource.data, request.resource.data)))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['fiestaEditionId'])
             || isValidFiestaEditionRef(request.resource.data))
         // A series shares one visibility: "este y los siguientes" finds its
@@ -2552,8 +2598,13 @@ service cloud.firestore {
         //      still the one who can cancel the group, so you must be able to
         //      see it. Per-document, so a list only passes this branch when
         //      filtered on groupOwnerId.
+        //   5. the admins of the event's price group (`prices.orgId`) — the
+        //      group's year summary adds up what its events took in, so its
+        //      junta reads the sign-ups. Read only: it grants no organizer
+        //      powers (check-in, paid, remove).
         allow read: if isEventOrganizer(eventId)
           || isRosterVisibleToVillage(eventId)
+          || isPriceGroupAdmin(eventId)
           || (isAuthenticated() && resource.data.userId == request.auth.uid)
           || (isAuthenticated() && resource.data.groupOwnerId == request.auth.uid);
         // Creation goes through the `registerToEvent` callable (admin SDK
@@ -2586,6 +2637,9 @@ service cloud.firestore {
             // could be renamed to anything and pointed at another user's
             // profile, or jump the order it was signed up in.
             'name', 'photoURL', 'personUserId', 'isPersonPublic', 'registeredAt',
+            // The price is the sign-up's output too: self-writable, anyone
+            // could re-tier themselves as a socio and pay nothing.
+            'priceTier', 'priceCents',
           ])
           || isEventOrganizer(eventId)
         );

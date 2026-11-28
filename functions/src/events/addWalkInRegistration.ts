@@ -13,6 +13,7 @@ import { validateSignupAnswers } from '@cultuvilla/shared/models';
 import { computeStatuses } from '../helpers/registerToEventValidation';
 import { isWalkInAuthorized } from '../helpers/walkInAuthorization';
 import { writeRegistrationEvent } from '../helpers/registrationAudit';
+import { priceFields, resolveRegistrantPrices } from '../helpers/eventPrice';
 import { defineCallable } from '../shared/define/defineCallable';
 
 const db = getFirestore();
@@ -98,9 +99,10 @@ export const addWalkInRegistration = defineCallable<AddWalkInData, Promise<AddWa
       }
       const answers = answersResult.value;
 
-      const [confirmedSnap, totalSnap] = await Promise.all([
+      const [confirmedSnap, totalSnap, walkInPrice] = await Promise.all([
         tx.get(regsCol.where('status', '==', 'confirmed')),
         tx.get(regsCol),
+        resolveRegistrantPrices(db, tx, eventData, [{ personId: null, personUserId: null, birthday: null }]),
       ]);
       const [{ status, position }] = computeStatuses({
         maxAttendees: eventData.maxAttendees,
@@ -120,6 +122,9 @@ export const addWalkInRegistration = defineCallable<AddWalkInData, Promise<AddWa
         registeredAt: new Date(),
         checkedInAt: null,
         paidAt: null,
+        // No persona, so no roster or birthday to price by: the adult price,
+        // which the organizer may change on the row.
+        ...priceFields(walkInPrice[0] ?? null),
         // A walk-in has no `persons` doc to denormalize from — no photo and no
         // account to open. The name was typed by the organizer for the roster,
         // so it is shown like any other: there is no private persona to shield.
