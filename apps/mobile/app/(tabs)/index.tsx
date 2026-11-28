@@ -50,6 +50,7 @@ import {
   type NewsPostData,
 } from '@cultuvilla/shared/models/news/NewsPostDataModel';
 import type { LatLng } from '@cultuvilla/shared/models/core/LocationDataModel';
+import { matchesSearch } from '@cultuvilla/shared/utils';
 
 const ACCENT = colors.light.fg.accent;
 // Breathing room between the filter bar and the first card. Lives in the feed's
@@ -225,17 +226,14 @@ export default function FeedScreen() {
     [villages, activeMunicipalityId],
   );
 
-  const query = search.trim().toLowerCase();
+  const query = search.trim();
 
   const visibleEvents = useMemo(() => {
     let list = events ?? [];
     if (villageFilter) list = list.filter((e) => e.municipalityId === villageFilter);
     if (dateFilter) list = list.filter((e) => inDatePreset(e.startDate, dateFilter));
     if (query) {
-      list = list.filter(
-        (e) =>
-          e.title.toLowerCase().includes(query) || e.description.toLowerCase().includes(query),
-      );
+      list = list.filter((e) => matchesSearch(e.title, query) || matchesSearch(e.description, query));
     }
     if (sortByProximity && referenceCoords) {
       const dist = (e: FeedEvent) =>
@@ -254,9 +252,7 @@ export default function FeedScreen() {
     if (villageFilter) list = list.filter((n) => n.municipalityId === villageFilter);
     if (categoryFilter) list = list.filter((n) => n.category === categoryFilter);
     if (query) {
-      list = list.filter(
-        (n) => n.title.toLowerCase().includes(query) || n.body.toLowerCase().includes(query),
-      );
+      list = list.filter((n) => matchesSearch(n.title, query) || matchesSearch(n.body, query));
     }
     return list;
   }, [news, villageFilter, categoryFilter, query]);
