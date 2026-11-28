@@ -89,6 +89,14 @@ describe('respondToOrgPresenceRequest', () => {
     expect(await notificationsOf(MEMBER)).toEqual([]);
   });
 
+  it('keeps a group listed at home when its doc predates municipalityIds', async () => {
+    await db().doc(`organizations/${ORG_ID}`).update({ municipalityIds: admin.firestore.FieldValue.delete() });
+
+    await respond(OTHER_ADMIN, { orgId: ORG_ID, municipalityId: OTHER, decision: 'approved' });
+
+    expect(await villagesOf()).toEqual([HOME, OTHER]);
+  });
+
   it('turning it away lists nothing, and still tells the admins', async () => {
     await respond(OTHER_ADMIN, { orgId: ORG_ID, municipalityId: OTHER, decision: 'rejected' });
 
