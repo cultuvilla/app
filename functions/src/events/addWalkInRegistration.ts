@@ -29,8 +29,8 @@ interface AddWalkInResult {
   registration: { id: string; status: 'confirmed' | 'waitlisted'; position: number };
 }
 
-// An organizer (org member of the event's org, village admin, or app admin)
-// adds a walk-in attendee with no user account. The registration carries an
+// An organizer (named in the event's organizerUserIds, an admin of its
+// village, or an app admin) adds a walk-in attendee with no user account. The registration carries an
 // empty userId/personId; the same capacity/waitlist logic and counter updates
 // as registerToEvent apply.
 export const addWalkInRegistration = defineCallable<AddWalkInData, Promise<AddWalkInResult>>(
@@ -57,6 +57,10 @@ export const addWalkInRegistration = defineCallable<AddWalkInData, Promise<AddWa
       const eventSnap = await tx.get(eventRef);
       const eventData = eventSnap.data();
       if (!eventData) throw new HttpsError('not-found', 'El evento no existe.');
+      // A cancelled event takes nobody, at the door or through the app.
+      if (eventData.status === 'cancelled') {
+        throw new HttpsError('failed-precondition', 'Este evento ya no admite inscripciones.');
+      }
 
       // Authorize: named organizer (organizerUserIds) OR village admin OR app admin.
       // Orgs listed in organizerOrgIds grant no implicit control.

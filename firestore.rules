@@ -2017,6 +2017,8 @@ service cloud.firestore {
       // Approval (status -> 'approved') is function-owned: the approveOrganization
       // callable flips the status AND seeds the founding admin + audits it in one
       // transaction. Clients may edit other fields or reject, never approve.
+      // Rejecting is the pueblo's call (its Equipo, or an app admin), never the
+      // group's own admins'.
       // `type` moves only among the self-service kinds. The ayuntamiento is a
       // per-village singleton that only requestAyuntamiento may mint, so no
       // group may become one and it may become nothing else.
@@ -2026,7 +2028,8 @@ service cloud.firestore {
       // pueblo lists a group only once its Equipo accepted it.
       allow update: if (isVillageAdmin(resource.data.municipalityId) || isAppAdmin() || isOrgAdmin(orgId))
         && (request.resource.data.status == resource.data.status
-            || request.resource.data.status == 'rejected')
+            || (request.resource.data.status == 'rejected'
+                && (isVillageAdmin(resource.data.municipalityId) || isAppAdmin())))
         && request.resource.data.get('joinPolicy', 'approval') in ['open', 'approval']
         // The ayuntamiento's integrantes are its team, so it never opens.
         && (request.resource.data.get('joinPolicy', 'approval') == 'approval'
@@ -2561,21 +2564,23 @@ service cloud.firestore {
         // capacity/waitlist decision must be made server-side in a
         // transaction.
         allow create: if false;
-        // Self may update their own registration; an organizer may too
-        // (check-in via `checkedInAt`, or removing a no-show / walk-in).
-        // EXCEPTION: writes touching `paidAt` are the paid register and are
-        // organizer-only — a registrant must not be able to self-mark paid.
+        // Self may update their own registration, but only fields that are not
+        // the seating decision's or the organizer's. An organizer may write the
+        // rest (check-in via `checkedInAt`, the paid register via `paidAt`), but
+        // never whose registration it is.
         allow update: if (
-             (isAuthenticated() && resource.data.userId == request.auth.uid)
-          || isEventOrganizer(eventId)
-        ) && (
+          isAuthenticated() && resource.data.userId == request.auth.uid
           // The capacity/waitlist decision is made server-side in a
           // transaction by registerToEvent; `status` and `position` are that
           // decision's output. Self-writable, a waitlisted attendee could
           // simply promote themselves past maxAttendees. `isMember` and the
           // identity fields are likewise not the registrant's to restate.
-          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-            'paidAt', 'status', 'position', 'isMember', 'userId', 'personId',
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'status', 'position', 'isMember', 'userId', 'personId',
+            // The paid register and check-in are the organizer's record of
+            // what happened at the door: a registrant must not self-mark paid
+            // or present.
+            'paidAt', 'checkedInAt',
             // Group membership is the seating decision's output too. Writable
             // by the holder, an attendee could detach their seat from its
             // group (escaping the cascade) or mark an occupied seat open and
@@ -2587,7 +2592,14 @@ service cloud.firestore {
             // profile, or jump the order it was signed up in.
             'name', 'photoURL', 'personUserId', 'isPersonPublic', 'registeredAt',
           ])
-          || isEventOrganizer(eventId)
+        ) || (
+          isEventOrganizer(eventId)
+          // Who the seat belongs to, and who answers for its group, are set by
+          // the registration callables: an organizer rewriting them would hand
+          // someone's place, or the right to cancel it, to another account.
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'userId', 'personId', 'groupOwnerId',
+          ])
         );
         // Cancellation goes through the `cancelRegistration` callable. A group
         // is atomic, so removing one seat must take the whole group or none of
