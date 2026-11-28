@@ -2583,7 +2583,7 @@
         "otherIncome": "Otros ingresos",
         "events": "Eventos",
         "eventLine": "{title}: {amount}",
-        "eventUnpaid": "{title}: falta por cobrar {amount}",
+        "eventUnpaid": "falta por cobrar {amount}",
         "expenses": "Gastos",
         "balance": "Saldo",
         "cuotaPeriod": "Cuotas {period}: {amount}",
