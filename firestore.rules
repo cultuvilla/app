@@ -1905,7 +1905,14 @@ service cloud.firestore {
                        || (isOwner(userId)
                            && request.resource.data.diff(resource.data).affectedKeys()
                               .hasOnly(['profileCompletedAt']));
-        allow delete: if isVillageAdmin(municipalityId) || isAppAdmin() || isOwner(userId);
+        // An admin's doc (Equipo del pueblo, the Embajador) is deleted only by
+        // its owner or an app admin; another admin removes one through
+        // changeVillageMemberRole (`remove: true`), which audits it and keeps
+        // the organizer and last-admin guards. No app build ever deleted
+        // another member's doc here, so this tightens nothing a client uses.
+        allow delete: if isOwner(userId)
+          || isAppAdmin()
+          || (isVillageAdmin(municipalityId) && resource.data.role != 'admin');
       }
 
       // Village invite tokens were retired with their admin screen; no client
