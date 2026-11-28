@@ -5,7 +5,7 @@ import {
   eventRegistrationsCollection,
   userNotificationsCollection,
 } from '@cultuvilla/shared/firebase/refs/admin';
-import { buildNotificationData } from '@cultuvilla/shared/models';
+import { buildNotificationData, seatHolderUid } from '@cultuvilla/shared/models';
 import { selectPromotionGroup } from '../helpers/registerToEventValidation';
 import { appendRegistrationEvent } from '../helpers/registrationAudit';
 import { RESEND_API_KEY } from '../auth/secret';
@@ -107,10 +107,13 @@ export const onRegistrationDeleted = defineDocumentTrigger(
           });
 
           // An open seat has no one to tell — its group owner learns of the
-          // promotion through their own seat's notification.
-          if (!nextData.isOpenSeat) {
+          // promotion through their own seat's notification. Nor has a
+          // walk-in, which holds no account: it is promoted and counted all
+          // the same.
+          const holder = seatHolderUid(nextData);
+          if (!nextData.isOpenSeat && holder !== null) {
             promotedAttendees.push({
-              userId: nextData.userId,
+              userId: holder,
               name: nextData.name,
               position: nextData.position,
             });
@@ -119,7 +122,7 @@ export const onRegistrationDeleted = defineDocumentTrigger(
             // redelivered promotion overwrites rather than appending a
             // duplicate. Typed converter ref — set() marshals through the
             // schema, so createdAt is a plain Date (sentinels are rejected).
-            await userNotificationsCollection(db, nextData.userId)
+            await userNotificationsCollection(db, holder)
               .doc(`waitlist_${eventId}`)
               .set(
                 buildNotificationData({
