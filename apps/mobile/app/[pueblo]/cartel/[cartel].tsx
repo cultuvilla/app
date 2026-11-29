@@ -74,6 +74,7 @@ function FestivalPosterDetailScreen() {
       fallbackIcon={ENTITY_FALLBACK_ICON.festivalPoster}
       actions={actions}
       title={poster ? (poster.title ?? String(poster.year)) : undefined}
+      viewCount={poster && can('edit', 'festivalPoster', poster) ? poster.readCount : null}
     >
       {subtitle ? <Text tone="muted">{subtitle}</Text> : null}
       {poster ? (

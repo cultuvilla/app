@@ -1,5 +1,6 @@
 // packages/shared/src/models/event/RegistrationDataModel.ts
 import { z } from 'zod';
+import { EventPriceTierSchema, type EventPriceTier } from './EventPricesModel';
 
 export const RegistrationStatusSchema = z.enum(['confirmed', 'waitlisted']);
 export type RegistrationStatus = z.infer<typeof RegistrationStatusSchema>;
@@ -22,6 +23,14 @@ export const RegistrationDataSchema = z.object({
   // existed have no paidAt key, so reads normalize the absent field to null
   // instead of throwing the strict converter.
   paidAt: z.date().nullable().default(null),
+  // On an event with `prices`: the tier this attendee pays and its amount,
+  // resolved server-side at sign-up (registerToEvent, claimEventSeat,
+  // addWalkInRegistration) and frozen there, so a later price change does not
+  // rewrite what someone signed up for. Null on an event without prices.
+  // Organizer-writable only (firestore.rules). `.default(null)` for
+  // registrations that predate it (backfilled by `registration-prices`).
+  priceTier: EventPriceTierSchema.nullable().default(null),
+  priceCents: z.number().int().min(0).nullable().default(null),
   // ── Denormalized from persons/{personId} at write time ──────────────────
   // The roster is readable by the whole pueblo (see firestore.rules), so it
   // must render without a per-row read of `persons` — that fan-out used to be
@@ -72,6 +81,8 @@ export interface RegistrationDataInput {
   isMember?: boolean;
   checkedInAt?: Date | null;
   paidAt?: Date | null;
+  priceTier?: EventPriceTier | null;
+  priceCents?: number | null;
   photoURL?: string | null;
   personUserId?: string | null;
   isPersonPublic?: boolean;
@@ -87,6 +98,8 @@ export function buildRegistrationData(input: RegistrationDataInput): Registratio
     isMember: input.isMember ?? false,
     checkedInAt: input.checkedInAt ?? null,
     paidAt: input.paidAt ?? null,
+    priceTier: input.priceTier ?? null,
+    priceCents: input.priceCents ?? null,
     photoURL: input.photoURL ?? null,
     personUserId: input.personUserId ?? null,
     isPersonPublic: input.isPersonPublic ?? true,

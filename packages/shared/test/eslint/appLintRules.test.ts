@@ -63,7 +63,6 @@ describe('app lint gate: exemption lists', () => {
     ]);
     expect(mobile.SEAM_ALLOWLIST).toEqual([
       'lib/auth/**',
-      'lib/observability/errorBridge.ts',
       'lib/useOwnerSummary.ts',
       'lib/__tests__/useOwnerSummary.test.ts',
       'components/feature/__tests__/LiveAvatar.test.tsx',
@@ -212,7 +211,7 @@ describe('app lint gate: hand-written service factories', () => {
   const ratchet = mobile.HAND_WRITTEN_FACTORY_RATCHET ?? {};
 
   // Lower this with every file you convert; it may never go up.
-  const CEILING = 127;
+  const CEILING = 64;
 
   it.each([
     ['an object factory', `jest.mock('${SERVICE}', () => ({ getOrganization: jest.fn() }));\n`],

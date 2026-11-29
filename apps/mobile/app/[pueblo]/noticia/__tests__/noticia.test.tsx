@@ -110,7 +110,7 @@ const POST = {
   id: 'n1', title: 'Gran noticia', category: 'general', municipalityId: 'm1', villageSlug: 'villa',
   images: [], coverImage: null, content: null, body: '',
   organizerOrgIds: ['o1'], organizerUserIds: ['u1'],
-  createdBy: 'u9', publishedAt: null, createdAt: null, status: 'active',
+  createdBy: 'u9', publishedAt: null, createdAt: null, status: 'active', readCount: 143,
 };
 
 beforeEach(() => {
@@ -137,6 +137,19 @@ describe('NewsDetailScreen', () => {
       'news',
       expect.objectContaining({ createdBy: 'u9', organizerUserIds: ['u1'] }),
     );
+  });
+
+  // App opens plus shared-link visits, one quiet line, only for whoever can edit.
+  it('shows the view count to someone who can edit the post', async () => {
+    mockCaps(true);
+    const { findByTestId } = render(<NewsDetailScreen />);
+    expect(await findByTestId('entity-view-count')).toBeTruthy();
+  });
+
+  it('hides the view count from a reader who cannot edit', async () => {
+    const { getByText, queryByTestId } = render(<NewsDetailScreen />);
+    await waitFor(() => getByText('Gran noticia'));
+    expect(queryByTestId('entity-view-count')).toBeNull();
   });
 
   it('hides the edit action when the hook says no', async () => {

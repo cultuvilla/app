@@ -108,12 +108,25 @@ export type InputProps = Omit<TextInputProps, 'style' | 'value' | 'onChangeText'
   className?: string;
 };
 
-// Controlled text input. `onChangeText` (vs `onChange`) keeps the API aligned
-// with apps/web/components/primitives/Input.tsx — and with React Native
-// convention. Label and error are rendered inline.
+/**
+ * The field owns its text; the screen only listens. For a field typed fast and
+ * submitted as typed (a sign-in email or code): a controlled field writes each
+ * render's value back to the native view, and on iOS a write that lands while
+ * keystrokes are still arriving moves the cursor or wipes the text — the e2e
+ * suite's synthetic typing hit both. To clear it, remount it with a new `key`.
+ */
+export type UncontrolledInputProps = Omit<InputProps, 'value'> & {
+  value?: undefined;
+  defaultValue: string;
+};
+
+// Controlled text input by default (`value`), or uncontrolled with
+// `defaultValue`. `onChangeText` (vs `onChange`) keeps the API aligned
+// with React Native convention. Label and error are rendered inline.
 export function Input({
   label,
   value,
+  defaultValue,
   onChangeText,
   error,
   rightAdornment,
@@ -125,7 +138,7 @@ export function Input({
   onScroll,
   className,
   ...rest
-}: InputProps) {
+}: InputProps | UncontrolledInputProps) {
   // RN does not resize a multiline field to fit its text, so the height is
   // driven from the reported content size and clamped at both ends: one line at
   // rest, `maxAutoGrowHeight` before it starts scrolling instead of growing.
@@ -168,6 +181,7 @@ export function Input({
         <TextInput {...TEXT_SCALING.body}
           ref={inputRef}
           value={value}
+          defaultValue={defaultValue}
           onChangeText={onChangeText}
           accessibilityLabel={rest.accessibilityLabel ?? label ?? rest.placeholder}
           placeholderTextColor={pill ? colors.light.fg.accent : undefined}

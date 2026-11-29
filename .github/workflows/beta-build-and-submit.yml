@@ -32,6 +32,9 @@ on:
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
+  # A manual run rebuilds what beta holds, whatever branch it is dispatched
+  # from: every checkout below pins `ref: beta`, so a dispatch from develop can
+  # never put develop in front of testers.
   workflow_dispatch:
 
 concurrency:
@@ -49,6 +52,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: beta
 
       # Fail loudly and early rather than 40 minutes into a build that cannot be
       # submitted. Until the Play service account exists this is where the
@@ -140,6 +145,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: beta
 
       # Fail loudly and early rather than 40 minutes into a build that cannot be
       # submitted. See mobile-release.yml for the same check on the manual path.

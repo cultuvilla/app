@@ -46,9 +46,12 @@ async function seedEvent(opts: {
   signupFields?: unknown[];
   signupEnabled?: boolean;
   visibilityOrgId?: string | null;
+  status?: 'published' | 'cancelled' | 'completed';
+  prices?: Record<string, unknown> | null;
 }): Promise<void> {
   const now = new Date();
   await admin.firestore().doc(`events/${EVENT_ID}`).set({
+    ...(opts.prices !== undefined ? { prices: opts.prices } : {}),
     signupFields: opts.signupFields ?? [],
     signupEnabled: opts.signupEnabled ?? true,
     visibility: opts.visibilityOrgId ? 'organization' : 'public',
@@ -61,7 +64,7 @@ async function seedEvent(opts: {
     imageURL: null,
     maxAttendees: opts.maxAttendees,
     telephoneRequired: false,
-    status: 'published',
+    status: opts.status ?? 'published',
     organizerUserIds: ['creator-1'],
     organizerOrgIds: [],
     createdBy: 'creator-1',
@@ -194,6 +197,120 @@ describe('registerToEvent (callable)', () => {
     ).rejects.toThrow(/no admite inscripciones/i);
     const docs = await admin.firestore().collection(`events/${EVENT_ID}/registrations`).get();
     expect(docs.size).toBe(0);
+  });
+
+  // The FAB is hidden on a cancelled or finished event, but registrations are
+  // callable-only, so this is the enforcement (isEventSignupOpen).
+  it.each(['cancelled', 'completed'] as const)(
+    'throws failed-precondition on a %s event and writes nothing',
+    async (status) => {
+      await seedEvent({ maxAttendees: null, status });
+      await expect(
+        callRegister({
+          uid: USER_ID,
+          data: { eventId: EVENT_ID, registrants: [{ personId: 'p1', name: 'Ana' }] },
+        }),
+      ).rejects.toThrow(/ya no admite inscripciones/i);
+      const docs = await admin.firestore().collection(`events/${EVENT_ID}/registrations`).get();
+      expect(docs.size).toBe(0);
+    },
+  );
+
+  describe('persona ownership and duplicates', () => {
+    async function seedOwnedPerson(
+      personId: string,
+      owner: { createdBy: string; userId: string | null },
+    ): Promise<void> {
+      await admin.firestore().doc(`persons/${personId}`).set({
+        givenName: 'Lucía',
+        middleNames: [],
+        firstSurname: 'Gómez',
+        secondSurname: null,
+        nickname: null,
+        sex: null,
+        birthday: { year: 1990, month: 5, day: 1 },
+        deathDate: null,
+        birthPlace: null,
+        burialPlace: null,
+        municipalityLinks: [],
+        occupations: [],
+        biography: null,
+        photoURL: 'https://example.com/lucia.jpg',
+        userId: owner.userId,
+        isPublic: true,
+        createdBy: owner.createdBy,
+        createdAt: new Date(),
+      });
+    }
+
+    // Persona ids are on every world-readable registration. Without this, an
+    // organizer could sign a stranger's persona up to their own event and read
+    // that person's birth date off the private doc.
+    it("refuses a persona the caller neither created nor is, and writes nothing", async () => {
+      await seedEvent({ maxAttendees: null });
+      await seedOwnedPerson('victim-self', { createdBy: 'victim', userId: 'victim' });
+      await expect(
+        callRegister({
+          uid: USER_ID,
+          data: { eventId: EVENT_ID, registrants: [{ personId: 'victim-self', name: 'Lucía' }] },
+        }),
+      ).rejects.toThrow(/no es tuya/i);
+      const regs = await admin.firestore().collection(`events/${EVENT_ID}/registrations`).get();
+      const priv = await admin.firestore().collection(`events/${EVENT_ID}/registrationPrivate`).get();
+      expect(regs.size).toBe(0);
+      expect(priv.size).toBe(0);
+    });
+
+    it('accepts a persona the caller created', async () => {
+      await seedEvent({ maxAttendees: null });
+      await seedOwnedPerson('kid', { createdBy: USER_ID, userId: null });
+      const res = await callRegister({
+        uid: USER_ID,
+        data: { eventId: EVENT_ID, registrants: [{ personId: 'kid', name: 'Lucía' }] },
+      });
+      expect(res.registrations).toHaveLength(1);
+    });
+
+    it('accepts the caller\u2019s own person even when someone else created it', async () => {
+      await seedEvent({ maxAttendees: null });
+      await seedOwnedPerson('alice-self', { createdBy: 'mum', userId: USER_ID });
+      const res = await callRegister({
+        uid: USER_ID,
+        data: { eventId: EVENT_ID, registrants: [{ personId: 'alice-self', name: 'Alice' }] },
+      });
+      expect(res.registrations).toHaveLength(1);
+    });
+
+    it('refuses a persona that is already signed up', async () => {
+      await seedEvent({ maxAttendees: 1 });
+      await seedExistingReg('r-old', { userId: USER_ID, status: 'confirmed', position: 0 });
+      await expect(
+        callRegister({
+          uid: USER_ID,
+          data: { eventId: EVENT_ID, registrants: [{ personId: `${USER_ID}-self`, name: 'Alice' }] },
+        }),
+      ).rejects.toThrow(/ya está apuntada/i);
+      const regs = await admin.firestore().collection(`events/${EVENT_ID}/registrations`).get();
+      expect(regs.size).toBe(1);
+    });
+
+    it('refuses the same persona twice in one call', async () => {
+      await seedEvent({ maxAttendees: null });
+      await expect(
+        callRegister({
+          uid: USER_ID,
+          data: {
+            eventId: EVENT_ID,
+            registrants: [
+              { personId: 'p1', name: 'Ana' },
+              { personId: 'p1', name: 'Ana' },
+            ],
+          },
+        }),
+      ).rejects.toThrow(/ya está apuntada|repetid/i);
+      const regs = await admin.firestore().collection(`events/${EVENT_ID}/registrations`).get();
+      expect(regs.size).toBe(0);
+    });
   });
 
   it('confirms all registrants when the event has no maxAttendees', async () => {
@@ -680,5 +797,93 @@ describe('registerToEvent — private events', () => {
       data: { eventId: EVENT_ID, registrants: [{ personId: 'p3', name: 'Carmen' }] },
     });
     expect(result.registrations.map((r) => r.status)).toEqual(['confirmed']);
+  });
+
+  describe('prices', () => {
+    const PRICES = { orgId: 'org1', socioCents: 0, adultCents: 1500, childCents: 800, childUpToAge: 12 };
+
+    async function seedPerson(personId: string, userId: string | null, year: number): Promise<void> {
+      await admin.firestore().doc(`persons/${personId}`).set({
+        givenName: personId,
+        middleNames: [],
+        firstSurname: 'Gómez',
+        secondSurname: null,
+        nickname: null,
+        sex: null,
+        birthday: { year, month: 1, day: 1 },
+        deathDate: null,
+        birthPlace: null,
+        burialPlace: null,
+        municipalityLinks: [],
+        occupations: [],
+        biography: null,
+        photoURL: null,
+        userId,
+        isPublic: true,
+        createdBy: USER_ID,
+        createdAt: new Date(),
+      });
+    }
+
+    async function seedSocio(id: string, row: { uid?: string; personId?: string; baja?: boolean }): Promise<void> {
+      await admin.firestore().doc(`organizations/org1/socios/${id}`).set({
+        kind: row.uid ? 'member' : 'persona',
+        socioNumber: null,
+        displayName: id,
+        uid: row.uid ?? null,
+        personId: row.personId ?? null,
+        responsibleUid: row.uid ? null : USER_ID,
+        adminTitle: null,
+        altaAt: new Date(),
+        bajaAt: row.baja ? new Date() : null,
+        memberJoinedAt: null,
+        createdBy: USER_ID,
+      });
+    }
+
+    it('stamps each attendee with the cheapest tier they qualify for, from the roster and their age', async () => {
+      await seedEvent({ maxAttendees: null, prices: PRICES });
+      const year = new Date().getFullYear();
+      await seedPerson('alice-self', USER_ID, 1985);
+      await seedPerson('kid', null, year - 6);
+      await seedPerson('guest', null, 1980);
+      await seedPerson('ex-socio', null, 1970);
+      await seedSocio('s-alice', { uid: USER_ID });
+      await seedSocio('s-ex', { personId: 'ex-socio', baja: true });
+
+      const result = await callRegister({
+        uid: USER_ID,
+        data: {
+          eventId: EVENT_ID,
+          registrants: [
+            { personId: 'alice-self', name: 'Alice' },
+            { personId: 'kid', name: 'Kid' },
+            { personId: 'guest', name: 'Guest' },
+            { personId: 'ex-socio', name: 'Ex' },
+          ],
+        },
+      });
+
+      const rows = await Promise.all(
+        result.registrations.map(async (r) => (await admin.firestore().doc(`events/${EVENT_ID}/registrations/${r.id}`).get()).data()),
+      );
+      expect(rows.map((r) => [r?.personId, r?.priceTier, r?.priceCents])).toEqual([
+        ['alice-self', 'socio', 0],
+        ['kid', 'child', 800],
+        ['guest', 'adult', 1500],
+        ['ex-socio', 'adult', 1500],
+      ]);
+    });
+
+    it('leaves the price null on an event without prices', async () => {
+      await seedEvent({ maxAttendees: null });
+      await seedPerson('alice-self', USER_ID, 1985);
+      const result = await callRegister({
+        uid: USER_ID,
+        data: { eventId: EVENT_ID, registrants: [{ personId: 'alice-self', name: 'Alice' }] },
+      });
+      const row = (await admin.firestore().doc(`events/${EVENT_ID}/registrations/${result.registrations[0]?.id ?? ''}`).get()).data();
+      expect(row).toMatchObject({ priceTier: null, priceCents: null });
+    });
   });
 });

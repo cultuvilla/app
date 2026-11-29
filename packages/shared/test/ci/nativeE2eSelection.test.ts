@@ -17,14 +17,24 @@ interface Selection {
   flows: string[];
   unknown: string[];
 }
-const { selectFlows, shardFlows, flowTimeoutMs, MAESTRO_CALL_TIMEOUT_MS, FLOW_TIMEOUT_OVERRIDES_MS } = (await import(
+const {
+  selectFlows,
+  shardFlows,
+  flowTimeoutMs,
+  flowMinutes,
+  MAESTRO_CALL_TIMEOUT_MS,
+  FLOW_TIMEOUT_OVERRIDES_MS,
+  FLOW_MINUTES,
+} = (await import(
   pathToFileURL(resolve(repoRoot, 'scripts/lib/maestro-suite.mjs')).href
 )) as {
   selectFlows: (discovered: string[], selection: string) => Selection;
   shardFlows: (flows: string[], shard: string) => string[];
   flowTimeoutMs: (name: string) => number;
+  flowMinutes: (name: string) => number;
   MAESTRO_CALL_TIMEOUT_MS: number;
   FLOW_TIMEOUT_OVERRIDES_MS: Map<string, number>;
+  FLOW_MINUTES: Map<string, number>;
 };
 
 describe('selectFlows', () => {
@@ -105,9 +115,33 @@ describe('shardFlows', () => {
     expect(shards(4)).toEqual(shards(4));
   });
 
-  it('balances the load', () => {
-    const sizes = shards(4).map((s) => s.length);
-    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(4);
+  // Balanced by count, shard 4 of ios-e2e carried ~76 min of flows to the
+  // others' ~60 and ran into the job's 120-min cap. Placing each group, longest
+  // first, on the lightest shard keeps any two shards within one group's time.
+  it('balances the shards by time', () => {
+    const minutes = (flows: string[]) => flows.reduce((sum, f) => sum + flowMinutes(f), 0);
+    const groupMinutes = [...new Set(discovered.map((f) => f.charAt(0)))].map((digit) =>
+      minutes(discovered.filter((f) => f.charAt(0) === digit)),
+    );
+    const loads = shards(4).map(minutes);
+    expect(Math.max(...loads) - Math.min(...loads)).toBeLessThanOrEqual(Math.max(...groupMinutes));
+  });
+
+  it('weighs only flows that exist', () => {
+    for (const name of FLOW_MINUTES.keys()) expect(discovered).toContain(name);
+  });
+
+  it('gives one long flow a shard of its own rather than adding it to two short groups', () => {
+    const flows = [
+      '13-group-cuota-socios.yaml',
+      '21-registration-organize.yaml',
+      '23-seat-claim.yaml',
+      '30-village-join.yaml',
+      '32-village-roles.yaml',
+    ];
+    // By flow count 2x and 3x would split first and 13 would join 2x.
+    expect(shardFlows(flows, '1/2')).toEqual(['13-group-cuota-socios.yaml']);
+    expect(shardFlows(flows, '2/2')).toEqual(flows.slice(1));
   });
 
   it('rejects a malformed shard', () => {
