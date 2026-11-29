@@ -14,7 +14,7 @@
 
 import { buildBarrioData, buildPlaceData } from '@cultuvilla/shared/models';
 
-import { WIPE, db, tag } from './lib/context.mjs';
+import { WIPE, db } from './lib/context.mjs';
 import { loadDataset, resolveVillage } from './lib/dataset.mjs';
 import { uploadImage, wipeStorageFolder } from './lib/images.mjs';
 import { barrioDocId, placeDocId } from './lib/ids.mjs';
@@ -29,15 +29,13 @@ export async function seedPlaces(dataset) {
       let imageURL = null;
       if (p.image) imageURL = await uploadImage(p.image, `municipalities/${vDocId}/places/${id}/image`);
       await db.collection('municipalities').doc(vDocId).collection('places').doc(id).set(
-        tag(
-          buildPlaceData({
-            name: p.name,
-            kind: p.kind,
-            municipalityId: vDocId,
-            description: p.description ?? null,
-            images: imageURL ? [imageURL] : [],
-          }),
-        ),
+        buildPlaceData({
+          name: p.name,
+          kind: p.kind,
+          municipalityId: vDocId,
+          description: p.description ?? null,
+          images: imageURL ? [imageURL] : [],
+        }),
         { merge: true },
       );
       console.log(`[seed] place ${id} (${p.kind})${imageURL ? ' + image' : ''} ✓`);
@@ -47,13 +45,11 @@ export async function seedPlaces(dataset) {
       let imageURL = null;
       if (b.image) imageURL = await uploadImage(b.image, `municipalities/${vDocId}/barrios/${id}/image`);
       await db.collection('municipalities').doc(vDocId).collection('barrios').doc(id).set(
-        tag(
-          buildBarrioData({
-            name: b.name,
-            municipalityId: vDocId,
-            images: imageURL ? [imageURL] : [],
-          }),
-        ),
+        buildBarrioData({
+          name: b.name,
+          municipalityId: vDocId,
+          images: imageURL ? [imageURL] : [],
+        }),
         { merge: true },
       );
       console.log(`[seed] barrio ${id}${imageURL ? ' + image' : ''} ✓`);

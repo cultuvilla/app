@@ -58,6 +58,8 @@ export const RESERVED_ROOT_SEGMENTS = [
   'robots.txt',
   'sitemap.xml',
   '.well-known',
+  // The read site's view beacon (functions/src/web/view.ts), never a page.
+  '_v',
 ] as const;
 
 const RESERVED = new Set<string>(RESERVED_ROOT_SEGMENTS);
@@ -108,6 +110,8 @@ export const SEAT_CLAIM_SEGMENT = 'plaza';
 export const WORD_SEGMENT = 'palabra';
 export const NEW_WORD_SEGMENT = 'nueva';
 export const WRAPPED_SEGMENT = 'fiestas';
+/** Root of the read site's view beacon: `/_v/<kind>/<municipalityId>/<id>`. */
+export const VIEW_BEACON_SEGMENT = '_v';
 /** The web studio, a separate app Hosting serves under this segment. */
 export const STUDIO_SEGMENT = 'estudio';
 export const STUDIO_PAIRING_SEGMENT = 'vincular';

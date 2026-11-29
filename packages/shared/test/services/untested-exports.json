@@ -107,7 +107,6 @@
     "getOrgMembershipsByUserInMunicipality",
     "getUserOrgIds",
     "isOrgMember",
-    "removeOrgMember",
     "watchOrgMembers",
     "watchUserOrgMemberships"
   ],

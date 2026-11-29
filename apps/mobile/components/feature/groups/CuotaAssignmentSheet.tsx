@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
-import { cuotaPriceFor, parseEuroCents, type CuotaSettingsData, type PeriodKey } from '@cultuvilla/shared/models/organization';
+import { cuotaPriceFor, hasAgeTiers, parseEuroCents, type CuotaSettingsData, type PeriodKey } from '@cultuvilla/shared/models/organization';
 import type { CuotaAssignment } from '@cultuvilla/shared/services/cuotaService';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, iconSizes } from '@cultuvilla/shared/design-system';
@@ -120,6 +120,11 @@ export function CuotaAssignmentSheet({
               );
             })}
           </VStack>
+          {hasAgeTiers(settings) ? (
+            <Text variant="caption" tone="muted" testID="cuota-assignment-age-hint">
+              {t('groups.cuota.assignment.ageHint')}
+            </Text>
+          ) : null}
           {choice === CUSTOM ? (
             <Input
               label={t('groups.cuota.payment.amount')}

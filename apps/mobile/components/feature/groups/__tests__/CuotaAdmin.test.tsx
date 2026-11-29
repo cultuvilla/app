@@ -4,6 +4,7 @@ import { buildSocioData, type SocioDataInput } from '@cultuvilla/shared/models/o
 import { madridDayKey } from '@cultuvilla/shared/models/event';
 import {
   checkCuotaPayments,
+  fetchCuotaAgeTiers,
   recordCuotaPayment,
   reverseCuotaPayment,
   setCuotaCollector,
@@ -55,6 +56,7 @@ jest.mock('@cultuvilla/shared/services/cuotaService', () =>
         setCuotaAssignment: async () => undefined,
         recordCuotaPayment: async () => 'new',
         reverseCuotaPayment: async () => undefined,
+        fetchCuotaAgeTiers: async () => ({ periodKey: '', ageTierIds: {}, changedThisYear: [] }),
       };
     }),
 );
@@ -115,6 +117,47 @@ beforeEach(() => {
 });
 
 describe('CuotaAdmin', () => {
+  it('charges each socio the age tier the server resolves, and lists who changes tier this year', async () => {
+    const infantil = { id: 'inf', name: 'Infantil', amountCents: 600, yearAmounts: [], coversPersonas: false, ageFrom: null, ageUntil: 16 };
+    setWatched('settings', { ...SETTINGS, tiers: [infantil] });
+    setWatched('payments', []);
+    jest.mocked(fetchCuotaAgeTiers).mockResolvedValue({ periodKey: YEAR, ageTierIds: { Ana: 'inf' }, changedThisYear: ['Tesorera'] });
+    const { findByTestId, getByTestId } = renderAdmin();
+    expect(await findByTestId('cuota-age-changes')).toHaveTextContent(`groups.cuota.admin.ageChanges:${YEAR}|Tesorera`);
+    expect(fetchCuotaAgeTiers).toHaveBeenCalledWith('org1', YEAR);
+    expect(getByTestId('cuota-row-Ana')).toHaveTextContent(/6,00/);
+    expect(getByTestId('cuota-row-Tesorera')).toHaveTextContent(/30,00/);
+    fireEvent.press(getByTestId('cuota-row-Ana'));
+    fireEvent.press(getByTestId('cuota-socio-assign'));
+    expect(getByTestId('cuota-assignment-age-hint')).toHaveTextContent('groups.cuota.assignment.ageHint');
+  });
+
+  it('falls back to the hand assignment when the age tiers cannot be read', async () => {
+    const infantil = { id: 'inf', name: 'Infantil', amountCents: 600, yearAmounts: [], coversPersonas: false, ageFrom: null, ageUntil: 16 };
+    setWatched('settings', { ...SETTINGS, tiers: [infantil] });
+    jest.mocked(fetchCuotaAgeTiers).mockRejectedValue(new Error('offline'));
+    const { findByTestId } = renderAdmin();
+    expect(await findByTestId('cuota-age-error')).toBeTruthy();
+  });
+
+  it('saves a tier with an age band, and refuses one that ends before it starts', async () => {
+    setWatched('settings', SETTINGS);
+    const { getByTestId, findByText } = renderAdmin();
+    openSettings(getByTestId);
+    fireEvent.changeText(getByTestId('cuota-tier-age-from-jub'), '70');
+    fireEvent.changeText(getByTestId('cuota-tier-age-until-jub'), '65');
+    fireEvent.press(getByTestId('cuota-settings-save'));
+    expect(await findByText('groups.cuota.settings.ageInvalid')).toBeTruthy();
+    expect(saveCuotaSettings).not.toHaveBeenCalled();
+    fireEvent.changeText(getByTestId('cuota-tier-age-from-jub'), '65');
+    fireEvent.changeText(getByTestId('cuota-tier-age-until-jub'), '');
+    fireEvent.press(getByTestId('cuota-settings-save'));
+    await waitFor(() => expect(saveCuotaSettings).toHaveBeenCalled());
+    expect(jest.mocked(saveCuotaSettings).mock.calls[0]![1].tiers).toEqual([
+      expect.objectContaining({ id: 'jub', ageFrom: 65, ageUntil: null }),
+    ]);
+  });
+
   it('offers to configure a cuota, starting at this period with reminders off', async () => {
     setWatched('settings', null);
     const { getByTestId } = renderAdmin();

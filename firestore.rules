@@ -138,6 +138,27 @@ service cloud.firestore {
     function isMapOrNull(v) { return v == null || v is map; }
     // GeoPoint fields (the converter writes {lat,lng} -> GeoPoint, rules type `latlng`).
     function isLatLngOrNull(v) { return v == null || v is latlng; }
+    // What the LatLng converter reads: a GeoPoint, or the plain map a raw
+    // updateDoc stores.
+    function isCoordinatesOrNull(v) {
+      return isLatLngOrNull(v)
+          || (v is map && v.keys().hasOnly(['lat', 'lng']) && v.keys().hasAll(['lat', 'lng'])
+              && v.lat is number && v.lng is number);
+    }
+    // visibilityFields (VisibilityModel). Function-owned: setContentVisibility
+    // writes them, so a shape check only asks that they stay readable.
+    function isValidVisibilityShape(d) {
+      return d.status in ['active', 'hidden']
+          && isStringOrNull(d.hiddenBy)
+          && isTimestampOrNull(d.hiddenAt)
+          && isStringOrNull(d.hiddenReason);
+    }
+    function isActiveVisibility(d) {
+      return d.status == 'active'
+          && d.hiddenBy == null
+          && d.hiddenAt == null
+          && d.hiddenReason == null;
+    }
 
     function isValidPartialDate(v) {
       return v == null || (
@@ -209,7 +230,11 @@ service cloud.firestore {
           && hasValidUserFields(reqData);
     }
 
-    function isValidNewsPostCreate(d) {
+    // A post's whole shape, checked on create AND on update: an update must
+    // leave a document the strict converter (NewsPostDataSchema) still reads.
+    // The function-owned fields are checked against their domain here and
+    // pinned to their initial values in isValidNewsPostCreate.
+    function isValidNewsPostShape(d) {
       return d.keys().hasOnly([
               'municipalityId', 'villageSlug', 'organizerUserIds', 'organizerOrgIds', 'title', 'body',
               'content', 'category', 'images', 'coverImage', 'status', 'hiddenBy',
@@ -232,16 +257,19 @@ service cloud.firestore {
           && d.category in ['fiesta', 'tradicion', 'gastronomia', 'historia', 'otro']
           && isList(d.images)
           && isMapOrNull(d.coverImage)
-          && d.status == 'active'
-          && d.hiddenBy == null
-          && d.hiddenAt == null
-          && d.hiddenReason == null
+          && isValidVisibilityShape(d)
           && isTimestamp(d.createdAt)
           && isTimestampOrNull(d.publishedAt)
           && isString(d.createdBy)
           && isTimestamp(d.updatedAt)
-          && d.readCount == 0
+          && d.readCount is number
           && d.commentCount is number;
+    }
+
+    function isValidNewsPostCreate(d) {
+      return isValidNewsPostShape(d)
+          && isActiveVisibility(d)
+          && d.readCount == 0;
     }
 
     function isValidPersonCreate(d) {
@@ -947,7 +975,11 @@ service cloud.firestore {
           && isTimestampOrNull(d.consentAnsweredAt);
     }
 
-    function isValidPlaceCreate(d) {
+    // A place's whole shape, shared by create and update (see
+    // isValidNewsPostShape). Coordinates accept the plain {lat,lng} map as well
+    // as a GeoPoint: updatePlace in every binary up to at least 1.10.0 writes
+    // the map (updateDoc bypasses the converter), and the converter reads both.
+    function isValidPlaceShape(d) {
       return d.keys().hasOnly([
               'name', 'kind', 'description', 'municipalityId', 'coordinates', 'locationLabel', 'images',
               'createdAt', 'status', 'proposedBy', 'contributorUserIds', 'contributorOrgIds', 'hiddenBy', 'hiddenAt', 'hiddenReason',
@@ -962,26 +994,34 @@ service cloud.firestore {
           && d.kind in ['cemetery', 'church', 'hermitage', 'plaza', 'town_hall', 'otros']
           && isStringOrNull(d.description)
           && isString(d.municipalityId)
-          && isLatLngOrNull(d.coordinates)
+          && isCoordinatesOrNull(d.coordinates)
           // A label is only meaningful next to a pin: without one there is no
           // map and no directions, just an orphan string on the detail screen.
           && isStringOrNull(d.locationLabel)
           && (d.coordinates != null || d.locationLabel == null)
           && isList(d.images) && d.images.size() <= 5
           && isTimestamp(d.createdAt)
-          && d.status == 'active'
           && isStringOrNull(d.proposedBy)
           && isList(d.contributorUserIds)
           && isList(d.contributorOrgIds)
-          && d.hiddenBy == null
-          && d.hiddenAt == null
-          && d.hiddenReason == null
+          && isValidVisibilityShape(d)
+          && d.commentCount is number
+          && d.readCount is number
+          && d.burialCount is number;
+    }
+
+    function isValidPlaceCreate(d) {
+      return isValidPlaceShape(d)
+          && isLatLngOrNull(d.coordinates)
+          && isActiveVisibility(d)
           && d.commentCount == 0
           && d.readCount == 0
           && d.burialCount == 0;
     }
 
-    function isValidFestivalPosterCreate(d) {
+    // A cartel's whole shape, shared by create and update (see
+    // isValidNewsPostShape).
+    function isValidFestivalPosterShape(d) {
       return d.keys().hasOnly([
               'municipalityId', 'villageSlug', 'proposedBy', 'contributorUserIds', 'contributorOrgIds', 'year', 'title', 'images',
               'datePrecision', 'startsAt', 'endsAt', 'createdAt',
@@ -1006,15 +1046,23 @@ service cloud.firestore {
           && isTimestampOrNull(d.startsAt)
           && isTimestampOrNull(d.endsAt)
           && isTimestamp(d.createdAt)
-          && d.status == 'active'
-          && d.hiddenBy == null
-          && d.hiddenAt == null
-          && d.hiddenReason == null
+          && isValidVisibilityShape(d)
+          && d.commentCount is number
+          && d.readCount is number;
+    }
+
+    function isValidFestivalPosterCreate(d) {
+      return isValidFestivalPosterShape(d)
+          && isActiveVisibility(d)
           && d.commentCount == 0
           && d.readCount == 0;
     }
 
-    function isValidBarrioCreate(d) {
+    // A barrio's whole shape, shared by create and update (see
+    // isValidNewsPostShape). Seeded settlements (pedania, aldea, parroquia,
+    // source 'osm') are valid shapes; only a client create is pinned to a
+    // plain user barrio, and the update rule keeps kind/source/isSeat fixed.
+    function isValidBarrioShape(d) {
       return d.keys().hasOnly([
               'name', 'municipalityId', 'kind', 'source', 'isSeat', 'images', 'createdAt',
               'status', 'proposedBy', 'hiddenBy', 'hiddenAt', 'hiddenReason',
@@ -1027,6 +1075,20 @@ service cloud.firestore {
             ])
           && isString(d.name)
           && isString(d.municipalityId)
+          && d.kind in ['barrio', 'pedania', 'aldea', 'parroquia']
+          && d.source in ['user', 'osm']
+          && d.isSeat is bool
+          && isList(d.images) && d.images.size() <= 5
+          && isTimestamp(d.createdAt)
+          && isStringOrNull(d.proposedBy)
+          && isValidVisibilityShape(d)
+          && d.commentCount is number
+          && d.readCount is number
+          && d.residentCount is number;
+    }
+
+    function isValidBarrioCreate(d) {
+      return isValidBarrioShape(d)
           // A client may only ever create a neighbourhood. The settlement kinds
           // (pedania, aldea, parroquia) are reference data seeded from OSM by
           // the Admin SDK at village activation, which bypasses these rules —
@@ -1035,13 +1097,7 @@ service cloud.firestore {
           && d.kind == 'barrio'
           && d.source == 'user'
           && d.isSeat == false
-          && isList(d.images) && d.images.size() <= 5
-          && isTimestamp(d.createdAt)
-          && d.status == 'active'
-          && isStringOrNull(d.proposedBy)
-          && d.hiddenBy == null
-          && d.hiddenAt == null
-          && d.hiddenReason == null
+          && isActiveVisibility(d)
           && d.commentCount == 0
           && d.readCount == 0
           && d.residentCount == 0;
@@ -1066,6 +1122,16 @@ service cloud.firestore {
     // were sized and seated against the old value, so lowering it would strand
     // over-sized groups and raising it would leave existing ones short — and
     // neither the client nor rules can re-seat them.
+    // endBoundary is the Explora feed key (endDate ?? startDate). Checked only
+    // when a date or the key itself moves, so an event stored with a stale key
+    // can still take an unrelated edit (a cover, a status).
+    function isDerivedEndBoundaryChange(before, after) {
+      return !after.diff(before).affectedKeys().hasAny(['startDate', 'endDate', 'endBoundary'])
+          || after.get('endBoundary', null) == (after.get('endDate', null) == null
+                                                  ? after.get('startDate', null)
+                                                  : after.get('endDate', null));
+    }
+
     function isFrozenGroupSizeChange(before, after) {
       return before.get('totalCount', 0) == 0
           || after.get('signupGroupSize', 1) == before.get('signupGroupSize', 1);
@@ -1305,7 +1371,11 @@ service cloud.firestore {
           && isStringOrNull(d.villageCoverImage)
           && isLatLngOrNull(d.villageCoordinates)
           && d.commentCount == 0
-          && d.readCount == 0;
+          && d.readCount == 0
+          // Sign-up counters are function-owned (registerToEvent and friends).
+          // Optional on create: binaries before them never sent the keys.
+          && d.get('confirmedCount', 0) == 0
+          && d.get('totalCount', 0) == 0;
     }
 
     function isValidEntityKind(v) {
@@ -1620,6 +1690,7 @@ service cloud.firestore {
                         || isAppAdmin()
                       )
                       && request.resource.data.organizerUserIds.size() > 0
+                      && isValidNewsPostShape(request.resource.data)
                       && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
                            'status','hiddenBy','hiddenAt','hiddenReason',
                            'publishedAt',
@@ -1908,6 +1979,7 @@ service cloud.firestore {
                && request.resource.data.proposedBy == request.auth.uid
              );
         allow update: if (isVillageAdmin(municipalityId) || isAppAdmin() || isOwner(resource.data.proposedBy))
+          && isValidBarrioShape(request.resource.data)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
                'kind', 'source', 'isSeat',
                'status', 'hiddenBy', 'hiddenAt', 'hiddenReason',
@@ -1928,6 +2000,7 @@ service cloud.firestore {
                && request.resource.data.proposedBy == request.auth.uid
              );
         allow update: if (isVillageAdmin(municipalityId) || isAppAdmin() || isOwner(resource.data.proposedBy))
+          && isValidPlaceShape(request.resource.data)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
                'status', 'hiddenBy', 'hiddenAt', 'hiddenReason',
                'commentCount', 'readCount', 'burialCount',
@@ -1971,7 +2044,14 @@ service cloud.firestore {
                        || (isOwner(userId)
                            && request.resource.data.diff(resource.data).affectedKeys()
                               .hasOnly(['profileCompletedAt']));
-        allow delete: if isVillageAdmin(municipalityId) || isAppAdmin() || isOwner(userId);
+        // An admin's doc (Equipo del pueblo, the Embajador) is deleted only by
+        // its owner or an app admin; another admin removes one through
+        // changeVillageMemberRole (`remove: true`), which audits it and keeps
+        // the organizer and last-admin guards. No app build ever deleted
+        // another member's doc here, so this tightens nothing a client uses.
+        allow delete: if isOwner(userId)
+          || isAppAdmin()
+          || (isVillageAdmin(municipalityId) && resource.data.role != 'admin');
       }
 
       // Village invite tokens were retired with their admin screen; no client
@@ -2717,7 +2797,14 @@ service cloud.firestore {
       )
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.municipalityId == resource.data.municipalityId
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['commentCount', 'readCount', 'villageSlug', 'series'])
+        // confirmedCount/totalCount are function-owned, and the sign-up
+        // freezes below read totalCount — a client resetting it to 0 would
+        // unfreeze signupGroupSize and signupFields on its next write.
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+             'commentCount', 'readCount', 'villageSlug', 'series',
+             'confirmedCount', 'totalCount',
+           ])
+        && isDerivedEndBoundaryChange(resource.data, request.resource.data)
         && isAdditiveSignupFieldsChange(resource.data, request.resource.data)
         && isFrozenGroupSizeChange(resource.data, request.resource.data)
         && isValidVisibilityChange(resource.data, request.resource.data)
@@ -2888,6 +2975,10 @@ service cloud.firestore {
             || request.resource.data.userId == null
             || request.resource.data.userId == request.auth.uid
             || isAppAdmin())
+        // createdBy is a pointer claimEventSeat and the account-deletion
+        // cascade trust; rewritten, it hands a persona into another family.
+        && (isAppAdmin()
+            || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdBy', 'createdAt']))
         && isPublicUnlessDependent(request.resource.data);
       allow delete: if isAuthenticated()
         && (
@@ -2952,6 +3043,7 @@ service cloud.firestore {
       // (commentCount/readCount) are function-owned (see setContentVisibility
       // and the interaction count triggers) — clients may never touch them here.
       allow update: if (isVillageAdmin(resource.data.municipalityId) || isAppAdmin() || isOwner(resource.data.proposedBy))
+        && isValidFestivalPosterShape(request.resource.data)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
              'status', 'hiddenBy', 'hiddenAt', 'hiddenReason',
              'commentCount', 'readCount',

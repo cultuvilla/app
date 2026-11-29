@@ -42,10 +42,18 @@ export const MAX_CUOTA_YEAR_AMOUNTS = 30;
 
 const YearAmountsSchema = z.array(CuotaYearAmountSchema).max(MAX_CUOTA_YEAR_AMOUNTS);
 
+/** Oldest age a band may name. */
+export const MAX_CUOTA_AGE = 120;
+const AgeSchema = z.number().int().min(0).max(MAX_CUOTA_AGE).nullable();
+
 /**
  * An optional price other than the base one — reducida jubilados, familiar.
  * `coversPersonas`: a member on this tier pays once for themself and every
  * persona a cargo they answer for (a household payment).
+ *
+ * `ageFrom` / `ageUntil` make it an age band: a socio is on it in every period
+ * of a year in which the age they reach is at least `ageFrom` and below
+ * `ageUntil` (no proration — see `cuotaAgeTiers`). Both null: no age rule.
  */
 export const CuotaTierSchema = z.object({
   id: z.string().min(1).max(40),
@@ -54,6 +62,9 @@ export const CuotaTierSchema = z.object({
   /** Absent on docs saved by beta binaries. */
   yearAmounts: YearAmountsSchema.default([]),
   coversPersonas: z.boolean(),
+  /** Absent on docs saved before age bands. */
+  ageFrom: AgeSchema.default(null),
+  ageUntil: AgeSchema.default(null),
 });
 export type CuotaTier = z.infer<typeof CuotaTierSchema>;
 export const MAX_CUOTA_TIERS = 10;
@@ -84,7 +95,11 @@ export const CuotaSettingsDataSchema = z.object({
 });
 export type CuotaSettingsData = z.infer<typeof CuotaSettingsDataSchema>;
 
-export type CuotaTierInput = Omit<CuotaTier, 'yearAmounts'> & { yearAmounts?: CuotaYearAmount[] };
+export type CuotaTierInput = Omit<CuotaTier, 'yearAmounts' | 'ageFrom' | 'ageUntil'> & {
+  yearAmounts?: CuotaYearAmount[];
+  ageFrom?: number | null;
+  ageUntil?: number | null;
+};
 
 function sortedByYear(amounts: CuotaYearAmount[] | undefined): CuotaYearAmount[] {
   return [...(amounts ?? [])].sort((a, b) => a.year.localeCompare(b.year));
@@ -121,7 +136,13 @@ export function buildCuotaSettingsData(input: CuotaSettingsInput): CuotaSettings
     dueDay: input.dueDay,
     graceDays: input.graceDays,
     startPeriod: input.startPeriod,
-    tiers: (input.tiers ?? []).map((t) => ({ ...t, name: t.name.trim(), yearAmounts: sortedByYear(t.yearAmounts) })),
+    tiers: (input.tiers ?? []).map((t) => ({
+      ...t,
+      name: t.name.trim(),
+      yearAmounts: sortedByYear(t.yearAmounts),
+      ageFrom: t.ageFrom ?? null,
+      ageUntil: t.ageUntil ?? null,
+    })),
     bizum: blankToNull(input.bizum),
     iban: blankToNull(input.iban)?.replace(/\s+/g, ' ').toUpperCase() ?? null,
     payInstructions: blankToNull(input.payInstructions),

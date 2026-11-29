@@ -1,5 +1,6 @@
 import { isActiveSocio, type SocioCuotaStatus } from '@cultuvilla/shared/models/organization';
 import type { Socio } from '@cultuvilla/shared/services/socioService';
+import { foldForSearch } from '@cultuvilla/shared/utils';
 
 /** Members a typed-in socio may be merged into: active rows of app users. */
 export function linkCandidates(rows: Socio[]): Socio[] {
@@ -20,16 +21,12 @@ export function owesCuota(status: SocioCuotaStatus | undefined): boolean {
   return !!status && status.status !== 'al_dia' && status.basis !== 'household';
 }
 
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-}
-
 /** A name containing the query (accents and case aside), or the exact socio number. */
 export function matchesSocioQuery(row: Socio, query: string): boolean {
-  const q = fold(query);
+  const q = foldForSearch(query);
   if (!q) return true;
   if (/^\d+$/.test(q)) return row.socioNumber !== null && String(row.socioNumber) === q;
-  return fold(row.displayName).includes(q);
+  return foldForSearch(row.displayName).includes(q);
 }
 
 function inFilter(row: Socio, filter: BookFilter, statuses: ReadonlyMap<string, SocioCuotaStatus>): boolean {

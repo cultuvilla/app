@@ -56,6 +56,7 @@ import {
 } from './pages';
 import { matchRoute, type WebRoute } from './routes';
 import { searchPueblos, submitAmbassadorLead } from './ambassadorLead';
+import { recordReadSiteView, viewBeaconPath } from './view';
 
 export interface WebRequest {
   pathname: string;
@@ -78,7 +79,9 @@ export type WebResponse =
   /** `maxAge` in seconds for the browser and the edge. */
   | { kind: 'json'; body: unknown; maxAge: number }
   /** A method this path does not take. */
-  | { kind: 'methodNotAllowed'; allow: string };
+  | { kind: 'methodNotAllowed'; allow: string }
+  /** The view beacon's answer: nothing, never cached. */
+  | { kind: 'beacon' };
 
 export interface WebDeps {
   db: Firestore;
@@ -89,9 +92,14 @@ export interface WebDeps {
 const page = (p: Page, path: string): WebResponse => ({ kind: 'page', page: p, path });
 const notFound = (path: string): WebResponse => page(notFoundPage(), path);
 
-/** One URL per doc: a stale title slug or the wrong pueblo answers with a redirect. */
-function canonical(requested: string, wanted: string, build: () => Page): WebResponse {
-  return requested === wanted ? page(build(), wanted) : { kind: 'redirect', location: wanted, permanent: true };
+/**
+ * One URL per doc: a stale title slug or the wrong pueblo answers with a redirect.
+ * `beacon` is the view beacon the page loads, so only the canonical page counts.
+ */
+function canonical(requested: string, wanted: string, build: () => Page, beacon?: string): WebResponse {
+  if (requested !== wanted) return { kind: 'redirect', location: wanted, permanent: true };
+  const built = build();
+  return page(beacon ? { ...built, beacon } : built, wanted);
 }
 
 async function villageOf(deps: WebDeps, municipalityId: string | null): Promise<Village | null> {
@@ -114,10 +122,14 @@ async function entity(
     if (!v) return notFound(path);
     if (kind === 'place') {
       const p = await loadPlace(db, v.id, route.id);
-      return p ? canonical(path, entityPath('place', { id: p.id, title: p.name, villageSlug: v.slug }), () => placePage(v, p, path)) : notFound(path);
+      return p
+        ? canonical(path, entityPath('place', { id: p.id, title: p.name, villageSlug: v.slug }), () => placePage(v, p, path), viewBeaconPath('place', v.id, p.id))
+        : notFound(path);
     }
     const b = await loadBarrio(db, v.id, route.id);
-    return b ? canonical(path, entityPath('barrio', { id: b.id, title: b.name, villageSlug: v.slug }), () => barrioPage(v, b, path)) : notFound(path);
+    return b
+      ? canonical(path, entityPath('barrio', { id: b.id, title: b.name, villageSlug: v.slug }), () => barrioPage(v, b, path), viewBeaconPath('barrio', v.id, b.id))
+      : notFound(path);
   }
 
   switch (kind) {
@@ -126,14 +138,14 @@ async function entity(
       const v = await villageOf(deps, e?.municipalityId ?? null);
       if (!e || !v) return notFound(path);
       const wanted = entityPath('event', eventLinkTarget({ id: e.id, title: e.title, villageSlug: v.slug, visibilityOrgId: e.visibilityOrgId }));
-      return canonical(path, wanted, () => eventPage(v, e, wanted));
+      return canonical(path, wanted, () => eventPage(v, e, wanted), viewBeaconPath('event', v.id, e.id));
     }
     case 'news': {
       const n = await loadNews(db, bucket, route.id);
       const v = await villageOf(deps, n?.municipalityId ?? null);
       if (!n || !v) return notFound(path);
       const wanted = entityPath('news', { id: n.id, title: n.title, villageSlug: v.slug });
-      return canonical(path, wanted, () => newsPage(v, n, wanted));
+      return canonical(path, wanted, () => newsPage(v, n, wanted), viewBeaconPath('news', v.id, n.id));
     }
     case 'organization': {
       const o = await loadOrg(db, route.id);
@@ -150,21 +162,22 @@ async function entity(
           ])
         : [[], []];
       const others = alsoIn.filter((x): x is Village => x !== null);
-      return canonical(path, wanted, () => orgPage(v, o, wanted, invite, events, others));
+      // An invite link is a visit to the group too.
+      return canonical(path, wanted, () => orgPage(v, o, wanted, invite, events, others), viewBeaconPath('organization', v.id, o.id));
     }
     case 'festivalPoster': {
       const p = await loadPoster(db, route.id);
       const v = await villageOf(deps, p?.municipalityId ?? null);
       if (!p || !v) return notFound(path);
       const wanted = entityPath('festivalPoster', festivalPosterLinkTarget({ id: p.id, title: p.title, year: p.year, villageSlug: v.slug }));
-      return canonical(path, wanted, () => posterPage(v, p, wanted));
+      return canonical(path, wanted, () => posterPage(v, p, wanted), viewBeaconPath('festivalPoster', v.id, p.id));
     }
     case 'historyEntry': {
       const h = await loadHistoryEntry(db, route.id);
       const v = await villageOf(deps, h?.municipalityId ?? null);
       if (!h || !v) return notFound(path);
       const wanted = entityPath('historyEntry', { id: h.id, title: h.title, villageSlug: v.slug });
-      return canonical(path, wanted, () => historyPage(v, h, wanted));
+      return canonical(path, wanted, () => historyPage(v, h, wanted), viewBeaconPath('historyEntry', v.id, h.id));
     }
   }
 }
@@ -250,7 +263,12 @@ export async function handle(req: WebRequest, deps: WebDeps): Promise<WebRespons
       const found = v ? await loadTerm(db, v.id, route.termSlug) : null;
       if (!v || !found) return notFound(path);
       const wanted = wordPath(v.slug, found.term.slug);
-      return canonical(path, wanted, () => wordPage(v, found.term, found.definitions, wanted));
+      return canonical(
+        path,
+        wanted,
+        () => wordPage(v, found.term, found.definitions, wanted),
+        viewBeaconPath('vocabularyTerm', v.id, found.term.id),
+      );
     }
     case 'wrapped': {
       // One link all year: the programme until a Wrapped is published, then
@@ -262,6 +280,15 @@ export async function handle(req: WebRequest, deps: WebDeps): Promise<WebRespons
       const programme = await loadFiestaProgramme(db, v.id, route.year);
       return programme ? page(programmePage(v, programme, path), path) : notFound(path);
     }
+    case 'view':
+      // A HEAD is a probe, not a visit.
+      if (method !== 'GET') return { kind: 'beacon' };
+      await recordReadSiteView(
+        db,
+        { kind: route.kind, municipalityId: route.municipalityId, id: route.id, userAgent: req.userAgent, ip: req.ip ?? 'unknown' },
+        deps.now,
+      );
+      return { kind: 'beacon' };
     case 'entity':
       return entity(deps, route, route.kind, path);
     case 'invite':

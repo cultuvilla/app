@@ -775,11 +775,26 @@
         "draftTitle": "El resumen de Fiestas {year} está listo",
         "draftBody": "Revísalo, descarga la portada o compártela, y publícalo para que aparezca en el pueblo.",
         "review": "Revisar resumen"
+      },
+      "otherYears": {
+        "title": "Fiestas de otros años",
+        "row": "Fiestas {year}"
       }
     },
     "otherVillages": {
       "title": "Descubre otros pueblos",
       "seeAll": "Ver todos"
+    },
+    "familyVillage": {
+      "titleOne": "¿{names} es de {village}?",
+      "titleOther": "¿{names} son de {village}?",
+      "bodyOne": "Aún no tiene pueblo en Cultuvilla. Si lo marcas, saldrá con la gente de {village}.",
+      "bodyOther": "Aún no tienen pueblo en Cultuvilla. Si lo marcas, saldrán con la gente de {village}.",
+      "confirmOne": "Sí, es de {village}",
+      "confirmOther": "Sí, son de {village}",
+      "dismiss": "Ahora no",
+      "namesAnd": "{list} y {last}",
+      "namesMore": "{list} y {count} más"
     }
   },
   "villages": {
@@ -1058,7 +1073,8 @@
       "locked": "Organizador",
       "remove": "Quitar",
       "confirm": "Confirmar",
-      "noGroups": "No hay grupos en este pueblo."
+      "noGroups": "No hay grupos en este pueblo.",
+      "noOwnGroups": "Solo puedes añadir grupos de los que eres integrante, y aún no eres de ninguno en este pueblo."
     },
     "eligibility": {
       "body": "Para crear un evento necesitas pertenecer a un grupo de este pueblo.",
@@ -2186,6 +2202,8 @@
         "notConfigured": "Todavía no hay cuota.",
         "configure": "Configurar la cuota",
         "summary": "{amount} · {periodicity} · vence el {due}",
+        "ageChanges": "Cambian de tarifa por edad en {year}: {names}",
+        "ageError": "No se pudo calcular la tarifa por edad; se muestra la asignada a mano.",
         "remindersOn": "Firmados por {name}",
         "prevPeriod": "Periodo anterior",
         "nextPeriod": "Periodo siguiente",
@@ -2254,6 +2272,10 @@
         "tierName": "Nombre de la tarifa",
         "tierNameRequired": "Pon un nombre a la tarifa.",
         "tierCovers": "Cubre a las personas a su cargo",
+        "ageFrom": "Desde la edad (opcional)",
+        "ageUntil": "Hasta la edad (opcional)",
+        "ageHint": "Por edad, la app pone a cada socio en esta tarifa el año en que cumple esa edad. «Hasta 16»: la paga hasta el año en que cumple 16.",
+        "ageInvalid": "Revisa las edades: de 0 a 120, y «hasta» mayor que «desde».",
         "removeTier": "Quitar tarifa",
         "byYear": "El precio cambia según el año",
         "byYearHint": "Los años que no pongas pagan el importe de arriba.",
@@ -2279,6 +2301,7 @@
         "tier": "{name} ({amount})",
         "exempt": "Exento/a",
         "custom": "Importe propio",
+        "ageHint": "Con «General» o una tarifa por edad, la app aplica la que toca por la edad. Exento, importe propio o una tarifa sin edad se mantienen.",
         "save": "Guardar"
       },
       "desk": {
