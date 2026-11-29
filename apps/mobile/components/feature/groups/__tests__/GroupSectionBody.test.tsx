@@ -29,6 +29,7 @@ jest.mock('../SocioAvisoComposer', () => ({ SocioAvisoComposer: mockStub('socio-
 jest.mock('../TransparentAvisos', () => ({ TransparentAvisos: mockStub('all-avisos') }));
 jest.mock('../TransparentCuota', () => ({ TransparentCuota: mockStub('cuota-list') }));
 jest.mock('../GroupAccounts', () => ({ GroupAccounts: mockStub('accounts') }));
+jest.mock('../ExpenseClaims', () => ({ MyExpenseClaims: mockStub('my-expenses'), ExpenseClaimsAdmin: () => null }));
 jest.mock('../GroupSettings', () => ({ GroupSettings: () => null }));
 jest.mock('../MyActas', () => ({ MyActas: () => null }));
 jest.mock('../MyCuota', () => ({ MyCuota: mockStub('my-cuota') }));
