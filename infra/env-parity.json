@@ -178,6 +178,11 @@
     "dev": [
       {
         "dimension": "apis",
+        "add": ["billingbudgets.googleapis.com"],
+        "reason": "Budgets live on the billing account, not in a project; the Budget API's quota is charged to one host project, dev (budgets.hostEnv below, scripts/setup-budget-alerts.mjs)."
+      },
+      {
+        "dimension": "apis",
         "remove": ["androidpublisher.googleapis.com"],
         "reason": "The Play Developer API is called only by the release tooling's service account, which lives in the prod project (scripts/lib/play.mjs); dev and beta never call it."
       },
@@ -297,5 +302,18 @@
         "reason": "Cloud Functions creates a region's gcf-v2-sources bucket with the first function deployed there; callableGateway is the first in europe-southwest1 and reaches this env only with the next promotion (docs/ops/callable-gateway.md). Drop at the first deploy here carrying callableGateway."
       }
     ]
+  },
+  "budgets": {
+    "$comment": "Monthly Cloud Billing budgets: alerts by email to the billing account's admins, never caps. Written by scripts/setup-budget-alerts.mjs (--env=<env> --apply; prod also writes `account`), checked by its --check. Measured 2026-11-28: October 2026 cost EUR 0.40 for the whole account, so each amount is a few euro \u2014 low enough that growing Storage or egress trips it within the month, above the noise of a seed run or a backup.",
+    "billingAccount": "0192DE-F2BC36-02B7A9",
+    "currency": "EUR",
+    "hostEnv": "dev",
+    "thresholds": [
+      { "percent": 0.5, "basis": "CURRENT_SPEND" },
+      { "percent": 0.9, "basis": "CURRENT_SPEND" },
+      { "percent": 1, "basis": "CURRENT_SPEND" },
+      { "percent": 1, "basis": "FORECASTED_SPEND" }
+    ],
+    "monthly": { "dev": 2, "beta": 2, "prod": 5, "account": 8 }
   }
 }

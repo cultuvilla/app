@@ -287,6 +287,11 @@ It is a native module, and bundling it emits a `createRequire(import.meta.url)`
 call into CJS output that throws at load — which the emulator reports only as
 "codebase could not be analyzed successfully", with every unrelated trigger
 silently absent. Any other native dependency needs the same treatment.
+`satori` is external too ([functions/esbuild.shared.mjs](functions/esbuild.shared.mjs)):
+its text shaper, harfbuzzjs, reads `hb.wasm` from its own folder the moment it
+is required, so bundled it looks in `dist/` and the whole codebase fails to
+load. Any dependency that reads a file next to itself at load is the same case;
+it must sit in `dependencies`, not `devDependencies`, so the runtime installs it.
 
 ### Cloud Functions logging
 
@@ -662,7 +667,7 @@ pnpm wrapped:preview --municipality=digSmD1NFyaOJCPQ99cC \
 
 It bundles its entry with **the deploy's own esbuild options** (`functions/esbuild.shared.mjs`),
 so a preview that renders proves the deployed bundle renders: fonts inlined,
-Satori's layout engine bundled, `sharp` external. Keep those options shared —
+`sharp` and `satori` external (satori's text shaper reads its `hb.wasm` from its own folder at load, so bundled it takes every function down). Keep those options shared —
 a preview built differently would prove nothing. Reads use the same ADC as the
 mirror (`~/.config/cultuvilla/adc.json`).
 

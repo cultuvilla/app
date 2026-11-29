@@ -234,6 +234,7 @@ export default function OrgDetailScreen() {
       fallbackIcon={ENTITY_FALLBACK_ICON.organization}
       actions={actions}
       title={org?.name}
+      viewCount={org && canManage ? org.readCount : null}
       onRefresh={refresh}
       scrollContentClassName="pb-28"
       fab={

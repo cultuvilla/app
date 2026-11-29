@@ -151,6 +151,7 @@ export default function EventDetailScreen() {
       fallbackIcon={ENTITY_FALLBACK_ICON.event}
       actions={actions}
       title={event?.title}
+      viewCount={event && canOrganize ? event.readCount : null}
       onRefresh={loadPerson}
       scrollContentClassName="pb-24"
       fab={

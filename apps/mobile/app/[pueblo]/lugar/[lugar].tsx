@@ -167,6 +167,7 @@ function PlaceDetailScreen() {
         fallbackIcon={ENTITY_FALLBACK_ICON.place}
         actions={actions}
         title={place?.name}
+        viewCount={place && can('edit', 'place', place) ? place.readCount : null}
         onRefresh={isCemetery ? loadBuried : undefined}
       >
         {place ? (

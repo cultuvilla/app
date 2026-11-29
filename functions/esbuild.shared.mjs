@@ -16,6 +16,11 @@ export const sharedBuildOptions = {
     'sharp',
     // google-gax loads its .proto files from disk at runtime.
     '@google-cloud/pubsub',
+    // satori's text shaper (harfbuzzjs) reads hb.wasm from its own directory
+    // the moment it is required; bundled, that path is dist/ and the whole
+    // codebase fails to load. satori is a declared dependency, so the runtime
+    // installs it with its wasm.
+    'satori',
   ],
   // Fonts and the brand mark are inlined into the bundle. Only `functions/` is
   // uploaded and nothing copies loose assets into dist/, so reading one from disk
