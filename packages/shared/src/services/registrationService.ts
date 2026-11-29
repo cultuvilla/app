@@ -32,6 +32,8 @@ import type { RegistrationEventData } from '../models/event/RegistrationEventDat
 import type { SignupAnswers } from '../models/event/SignupFieldModel';
 import { PartialDateSchema, type PartialDate } from '../models/person/PersonDataModel';
 import { watchQuery, watchQueryWith, type Unwatch, type WatchError } from './watch';
+import { eventIncome, type EventIncome } from '../models/event/EventPricesModel';
+import { watchPricedEventsForYear } from './eventService';
 
 export interface RegisterInput {
   personId: string;
@@ -93,6 +95,81 @@ export function watchEventRegistrations(
     onNext,
     onError,
   );
+}
+
+/**
+ * What each of a group's priced events took in during `year` (eventIncome),
+ * live: the events, and each one's sign-ups, which the group's admins may read
+ * (firestore.rules, isPriceGroupAdmin). Emits once every event's sign-ups have
+ * answered, so the total never flashes short. One listener per event — a
+ * village group holds a handful of priced events a year.
+ */
+export function watchEventIncomeForYear(
+  orgId: string,
+  year: string,
+  onNext: (income: EventIncome[]) => void,
+  onError: WatchError,
+): Unwatch {
+  type Entry = {
+    unwatch: Unwatch;
+    event: { id: string; title: string; startDate: Date };
+    regs: Parameters<typeof eventIncome>[1] | null;
+  };
+  const perEvent = new Map<string, Entry>();
+  let order: string[] = [];
+  let failed = false;
+  const emit = () => {
+    if (failed) return;
+    const rows: EventIncome[] = [];
+    for (const id of order) {
+      const entry = perEvent.get(id);
+      if (!entry?.regs) return;
+      rows.push(eventIncome(entry.event, entry.regs));
+    }
+    onNext(rows);
+  };
+  const fail = (error: Error) => {
+    if (failed) return;
+    failed = true;
+    onError(error);
+  };
+  const unwatchEvents = watchPricedEventsForYear(
+    orgId,
+    year,
+    (events) => {
+      order = events.map((e) => e.id);
+      for (const [id, entry] of perEvent) {
+        if (!order.includes(id)) {
+          entry.unwatch();
+          perEvent.delete(id);
+        }
+      }
+      for (const event of events) {
+        const known = perEvent.get(event.id);
+        if (known) {
+          known.event = event;
+          continue;
+        }
+        const entry: Entry = { unwatch: () => undefined, event, regs: null };
+        perEvent.set(event.id, entry);
+        entry.unwatch = watchEventRegistrations(
+          event.id,
+          (regs) => {
+            entry.regs = regs;
+            emit();
+          },
+          fail,
+        );
+      }
+      emit();
+    },
+    fail,
+  );
+  return () => {
+    unwatchEvents();
+    for (const entry of perEvent.values()) entry.unwatch();
+    perEvent.clear();
+  };
 }
 
 export type RegistrationEventWithId = RegistrationEventData & { id: string };

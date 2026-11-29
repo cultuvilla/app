@@ -1,3 +1,5 @@
+import { watchEventIncomeForYear } from '@cultuvilla/shared/services/registrationService';
+import type { EventIncome } from '@cultuvilla/shared/models/event/EventPricesModel';
 import { useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -56,13 +58,26 @@ export function AsambleaChecklist({ orgId, orgName, cuentasEnabled = true }: { o
     year ? `${orgId}|${year}` : null,
     year ? (next, error) => watchLedgerEntriesForYear(orgId, year, next, error) : null,
   );
+  const events = useWatch<EventIncome[]>(
+    'groups:watchEventIncomeForYear',
+    year ? `${orgId}|${year}` : null,
+    year ? (next, error) => watchEventIncomeForYear(orgId, year, next, error) : null,
+  );
   const [busy, setBusy] = useState(false);
 
   const ready =
     asamblea && year && socios.status === 'ready' && actas.status === 'ready' && cuota.status === 'ready' && ledger.status === 'ready';
   const summary = useMemo(
-    () => (year ? buildYearSummary({ year, cuotaPayments: cuota.data ?? [], ledgerEntries: ledger.data ?? [] }) : null),
-    [year, cuota.data, ledger.data],
+    () =>
+      year
+        ? buildYearSummary({
+            year,
+            cuotaPayments: cuota.data ?? [],
+            ledgerEntries: ledger.data ?? [],
+            eventIncome: events.data ?? [],
+          })
+        : null,
+    [year, cuota.data, ledger.data, events.data],
   );
   if (!ready || !summary) return null;
 

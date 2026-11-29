@@ -71,7 +71,7 @@ jest.mock('@cultuvilla/shared/services/eventService', () => ({
   getEvent: jest.fn(),
 }));
 // The groups the creator administers decide whether a checklist is offered.
-const mockMyGroups: { current: { org: { id: string; name: string }; role: 'admin' | 'member' }[] } = { current: [] };
+const mockMyGroups: { current: { org: { id: string; name: string; type?: string }; role: 'admin' | 'member' }[] } = { current: [] };
 jest.mock('../../../lib/orgs/useMyGroups', () => ({
   useMyGroups: () => ({ groups: mockMyGroups.current, status: 'ready' }),
 }));
@@ -1172,6 +1172,41 @@ describe('NewEventScreen — monthly and yearly events, and the group checklist'
     fireEvent.press(utils.getByTestId('pick-one-org'));
     await toDetailsStep(utils, null);
     expect(utils.getByTestId('tasks-enabled')).toBeTruthy();
+  });
+
+  it('prices an event: a socio price for the group the creator administers, saved in cents', async () => {
+    mockMyGroups.current = [{ org: { id: 'org-1', name: 'La Anduela', type: 'asociación' }, role: 'admin' }];
+    const utils = render(<NewEventScreen />);
+    await waitFor(() => expect(utils.getByTestId('organizer-picker')).toBeTruthy());
+    fireEvent.press(utils.getByTestId('pick-one-org'));
+    await toDetailsStep(utils, null);
+    expect(utils.queryByTestId('event-prices')).toBeNull();
+    fireEvent.press(utils.getByTestId('requires-payment'));
+    expect(utils.getByTestId('event-prices')).toBeTruthy();
+    fireEvent.changeText(utils.getByTestId('price-adult'), 'quince');
+    expect(utils.getByTestId('price-error')).toHaveTextContent('event.prices.invalid.adult');
+    fireEvent.changeText(utils.getByTestId('price-adult'), '15');
+    fireEvent.changeText(utils.getByTestId('price-child'), '8');
+    fireEvent.changeText(utils.getByTestId('price-child-age'), '12');
+    fireEvent.changeText(utils.getByTestId('price-socio'), '0');
+    expect(utils.queryByTestId('price-error')).toBeNull();
+    fireEvent.press(utils.getByTestId('event-form-primary'));
+    await waitFor(() => expect(createEvent).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(createEvent).mock.calls[0]![0]).toMatchObject({
+      requiresPayment: true,
+      prices: { orgId: 'org-1', socioCents: 0, adultCents: 1500, childCents: 800, childUpToAge: 12 },
+    });
+  });
+
+  it('offers no socio price to a creator who administers none of the organizing groups', async () => {
+    mockMyGroups.current = [{ org: { id: 'org-1', name: 'La Anduela', type: 'asociación' }, role: 'member' }];
+    const utils = render(<NewEventScreen />);
+    await waitFor(() => expect(utils.getByTestId('organizer-picker')).toBeTruthy());
+    fireEvent.press(utils.getByTestId('pick-one-org'));
+    await toDetailsStep(utils, null);
+    fireEvent.press(utils.getByTestId('requires-payment'));
+    expect(utils.getByTestId('price-adult')).toBeTruthy();
+    expect(utils.queryByTestId('price-socio')).toBeNull();
   });
 
   it("asks a yearly event's tasks for a month and writes them to the group, back every year", async () => {

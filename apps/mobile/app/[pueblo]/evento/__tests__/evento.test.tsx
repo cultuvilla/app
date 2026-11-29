@@ -112,6 +112,18 @@ describe('EventDetailScreen', () => {
     expect(await findByTestId('event-series-summary')).toHaveTextContent('event.seriesSummary');
   });
 
+  it('lists the prices of a priced event, and nothing for one without', async () => {
+    const { findByTestId, queryByTestId } = render(<EventDetailScreen />);
+    await waitFor(() => expect(queryByTestId('event-prices-summary')).toBeNull());
+    emitWatched('event', {
+      ...EVENT,
+      prices: { orgId: 'o1', socioCents: 0, adultCents: 1500, childCents: null, childUpToAge: null },
+    });
+    const summary = await findByTestId('event-prices-summary');
+    expect(summary).toHaveTextContent(/event\.prices\.line\.socio/);
+    expect(summary).toHaveTextContent(/event\.prices\.line\.adult/);
+  });
+
   it('says a yearly event comes back every year', async () => {
     setWatched('event', { ...EVENT, series: null, repeatsYearly: true });
     const { findByTestId, queryByTestId } = render(<EventDetailScreen />);

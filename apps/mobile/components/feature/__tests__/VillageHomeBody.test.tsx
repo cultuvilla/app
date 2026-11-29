@@ -38,6 +38,10 @@ jest.mock('../../../lib/auth/useIsAppAdmin', () => ({
   useIsAppAdmin: () => ({ isAppAdmin: mockIsAppAdmin }),
 }));
 jest.mock('../../../lib/deeplink/useShareDeepLink', () => ({ useShareDeepLink: () => jest.fn() }));
+const mockShareWeek = jest.fn(async (..._a: unknown[]) => undefined);
+jest.mock('../../../lib/deeplink/useShareWeekAgenda', () => ({
+  useShareWeekAgenda: () => (...a: unknown[]) => mockShareWeek(...a),
+}));
 jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -818,5 +822,44 @@ describe('VillageHomeBody — resumen de fiestas', () => {
     const { findByTestId } = render(<VillageHomeBody data={{ ...base, isMember: false }} reload={jest.fn()} />);
     fireEvent.press(await findByTestId('village-wrapped-strip'));
     expect(router.push).toHaveBeenCalledWith('/anaya/fiestas/2026');
+  });
+});
+
+describe('VillageHomeBody — Compartir la semana', () => {
+  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
+  const weekEvent = (id: string, startDate: Date, visibilityOrgId: string | null = null) =>
+    ({
+      id,
+      title: `Evento ${id}`,
+      startDate,
+      endDate: null,
+      status: 'published',
+      visibility: visibilityOrgId ? 'organization' : 'public',
+      visibilityOrgId,
+      confirmedCount: 0,
+      imageURL: null,
+      villageCoverImage: null,
+    }) as unknown as VillageHomeState['events'][number];
+
+  beforeEach(() => mockShareWeek.mockClear());
+
+  it('lets a member share the coming week, with only its public events', () => {
+    const events = [weekEvent('pub', inDays(2)), weekEvent('priv', inDays(3), 'org1'), weekEvent('far', inDays(20))];
+    const { getByTestId } = render(<VillageHomeBody data={{ ...base, events }} reload={jest.fn()} />);
+    fireEvent.press(getByTestId('village-share-week-action'));
+    expect(mockShareWeek).toHaveBeenCalledWith({ name: 'Anaya', slug: 'anaya' }, [events[0]]);
+  });
+
+  it('hides it when the week holds no public event', () => {
+    const events = [weekEvent('priv', inDays(1), 'org1'), weekEvent('far', inDays(20))];
+    const { queryByTestId } = render(<VillageHomeBody data={{ ...base, events }} reload={jest.fn()} />);
+    expect(queryByTestId('village-share-week-action')).toBeNull();
+  });
+
+  it('hides it from a non-member', () => {
+    const { queryByTestId } = render(
+      <VillageHomeBody data={{ ...base, isMember: false, events: [weekEvent('pub', inDays(1))] }} reload={jest.fn()} />,
+    );
+    expect(queryByTestId('village-share-week-action')).toBeNull();
   });
 });

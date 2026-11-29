@@ -4,9 +4,9 @@
 // price group (its year summary counts the income, its admins read the
 // sign-ups), that admin read is read-only, and a registrant cannot re-tier
 // their own row.
-import { describe, it, beforeEach } from 'vitest';
+import { describe, it, beforeEach, expect } from 'vitest';
 import { assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { collection, doc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { useRulesTestEnv } from '../helpers/rulesTestEnv';
 import { asUser, seed } from '../helpers/roles';
 
@@ -174,5 +174,27 @@ describe('event prices — the roster', () => {
   it('an organizer may change a row’s price', async () => {
     const db = asUser(getEnv(), 'organizer');
     await assertSucceeds(updateDoc(doc(db, `events/${EVENT}/registrations/r1`), { priceTier: 'child', priceCents: 800 }));
+  });
+});
+
+describe("event prices — the group's year summary queries", () => {
+  const inYear = [
+    where('prices.orgId', '==', ORG),
+    where('startDate', '>=', new Date('2026-01-01')),
+    where('startDate', '<', new Date('2027-01-01')),
+  ];
+
+  it("a group admin lists the group's public priced events, and those private to the group", async () => {
+    await seed(getEnv(), async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), 'events/private1'),
+        eventPayload('organizer', { prices: PRICES, visibility: 'organization', visibilityOrgId: ORG }),
+      );
+    });
+    const db = asUser(getEnv(), 'treasurer');
+    const pub = await assertSucceeds(getDocs(query(collection(db, 'events'), where('visibility', '==', 'public'), ...inYear)));
+    const priv = await assertSucceeds(getDocs(query(collection(db, 'events'), where('visibilityOrgId', '==', ORG), ...inYear)));
+    expect(pub.docs.map((d) => d.id)).toEqual([EVENT]);
+    expect(priv.docs.map((d) => d.id)).toEqual(['private1']);
   });
 });

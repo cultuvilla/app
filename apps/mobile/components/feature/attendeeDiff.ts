@@ -5,11 +5,15 @@ import {
 } from '@cultuvilla/shared/models/event/EventDataModel';
 
 import type { RegistrationStatus } from '@cultuvilla/shared/models/event/RegistrationDataModel';
+import type { EventPriceTier } from '@cultuvilla/shared/models/event/EventPricesModel';
 
 /** A persona's existing registration on the event: the doc id + its status. */
 export interface AttendeeRegistration {
   regId: string;
   status: RegistrationStatus;
+  /** What the server priced the sign-up at; null on an event without prices. */
+  priceTier?: EventPriceTier | null;
+  priceCents?: number | null;
 }
 
 export interface AttendeeDiff {
@@ -28,12 +32,19 @@ export interface AttendeeDiff {
  * surfaced separately as pending invitations.
  */
 export function indexRegistrationsByPerson(
-  registrations: { id: string; personId: string; status: RegistrationStatus; isOpenSeat: boolean }[],
+  registrations: {
+    id: string;
+    personId: string;
+    status: RegistrationStatus;
+    isOpenSeat: boolean;
+    priceTier?: EventPriceTier | null;
+    priceCents?: number | null;
+  }[],
 ): Map<string, AttendeeRegistration> {
   const map = new Map<string, AttendeeRegistration>();
   for (const r of registrations) {
     if (r.isOpenSeat || !r.personId) continue;
-    map.set(r.personId, { regId: r.id, status: r.status });
+    map.set(r.personId, { regId: r.id, status: r.status, priceTier: r.priceTier ?? null, priceCents: r.priceCents ?? null });
   }
   return map;
 }

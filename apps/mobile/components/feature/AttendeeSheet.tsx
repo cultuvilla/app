@@ -28,6 +28,8 @@ export interface AttendeeOption {
   name: string;
   /** Present when this persona is already registered on the event. */
   status?: RegistrationStatus;
+  /** What their sign-up pays ("Socio · gratis"), once registered on a priced event. */
+  priceLabel?: string | null;
 }
 
 export interface AttendeeSheetProps {
@@ -41,6 +43,8 @@ export interface AttendeeSheetProps {
   savedPhone?: string | null;
   /** The event's custom sign-up fields, asked once per ticked persona. */
   signupFields?: SignupFieldSpec[];
+  /** On a priced event: how the price is chosen, shown above the personas. */
+  priceNote?: string | null;
   busy: boolean;
   /** Personas to pre-tick (e.g. a dependent just created via onCreateNew). */
   autoSelectIds?: string[];
@@ -77,6 +81,7 @@ export function AttendeeSheet({
   telephoneRequired,
   savedPhone,
   signupFields = [],
+  priceNote = null,
   busy,
   autoSelectIds,
   onClose,
@@ -202,7 +207,11 @@ export function AttendeeSheet({
       testID="attendee-sheet"
     >
             <VStack gap={3} className="shrink px-5 pt-1">
-
+              {priceNote ? (
+                <Text variant="bodySm" tone="muted" testID="attendee-price-note">
+                  {priceNote}
+                </Text>
+              ) : null}
               <ScrollView ref={listRef} style={{ flexShrink: 1 }} testID="attendee-list">
                 <VStack gap={2}>
                   {attendees.map((a) => {
@@ -234,9 +243,12 @@ export function AttendeeSheet({
                         </HStack>
                         {a.status ? (
                           <Text tone={a.status === 'waitlisted' ? 'muted' : 'success'} variant="caption">
-                            {a.status === 'waitlisted'
-                              ? t('event.register.waitlisted')
-                              : t('event.register.signedUp')}
+                            {[
+                              a.status === 'waitlisted' ? t('event.register.waitlisted') : t('event.register.signedUp'),
+                              a.priceLabel ?? null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
                           </Text>
                         ) : null}
                       </RNPressable>
