@@ -31,6 +31,12 @@ const STALL_MS = 20_000;
  * watcher is idle. The watcher itself is read on key change only, so callers
  * need not memoise it.
  */
+// DIAG (h60, not for merge)
+const H60_LABELS = new Set(['groups:watchSocioPrivate', 'groups:watchCuotaSettings']);
+function h60(label: string, event: string, detail: Record<string, unknown>): void {
+  if (H60_LABELS.has(label)) console.error(`[h60-trace] ${String(Date.now())} hook-${event} ${JSON.stringify({ label, ...detail })}`);
+}
+
 export function useWatch<T>(label: string, key: string | null, watcher: Watcher<T> | null): WatchState<T> {
   const [state, setState] = useState<{ key: string | null; value: WatchState<T> }>({
     key,
@@ -47,6 +53,7 @@ export function useWatch<T>(label: string, key: string | null, watcher: Watcher<
         ? prev
         : { key, value: { data: undefined, status: 'loading', error: null } },
     );
+    h60(label, 'subscribe', { key });
     let answered = false;
     const stall = setTimeout(() => {
       if (!answered) reportWatchStall(label, STALL_MS);
@@ -58,6 +65,7 @@ export function useWatch<T>(label: string, key: string | null, watcher: Watcher<
     const unwatch = watcher(
       (data) => {
         answer();
+        h60(label, 'next', { key, isNull: data === null || data === undefined });
         setState({ key, value: { data, status: 'ready', error: null } });
       },
       (error) => {
@@ -67,6 +75,7 @@ export function useWatch<T>(label: string, key: string | null, watcher: Watcher<
       },
     );
     return () => {
+      h60(label, 'cleanup', { key });
       clearTimeout(stall);
       unwatch();
     };

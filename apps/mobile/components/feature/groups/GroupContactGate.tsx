@@ -177,6 +177,7 @@ export function GroupContactGate({
     applies && row ? (next, error) => watchSocioPrivate(orgId, row.id, next, error) : null,
   );
 
+  console.error(`[h60-trace] ${String(Date.now())} gate-render ${JSON.stringify({ applies, row: row?.id ?? null, status: contact.status, hasPhone: !!contact.data?.phone, missing: org ? socioContactMissing(org, contact.data) : null })}`);
   if (!applies || !org || !uid || !row || contact.status !== 'ready' || !socioContactMissing(org, contact.data)) {
     return <>{children}</>;
   }

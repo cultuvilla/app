@@ -94,14 +94,14 @@ export function watchDoc<T>(
   onNext: (row: (T & { id: string }) | null) => void,
   onError: WatchError,
 ): Unwatch {
-  const traced = ref.path.includes('cuotaSettings');
+  const traced = ref.path.includes('cuotaSettings') || ref.path.includes('socioPrivate');
   if (traced) h60Trace('doc-listen', { path: ref.path });
-  return onSnapshot(
+  const h60Unsub = onSnapshot(
     ref,
     (snap) => {
       if (traced) {
         const meta = (snap as unknown as { metadata: { fromCache: boolean; hasPendingWrites: boolean } }).metadata;
-        h60Trace('doc', { path: ref.path, exists: snap.exists(), fromCache: meta.fromCache, pending: meta.hasPendingWrites });
+        h60Trace('doc', { path: ref.path, exists: snap.exists(), fromCache: meta.fromCache, pending: meta.hasPendingWrites, keys: snap.exists() ? Object.keys((snap as unknown as { data: (o?: unknown) => Record<string, unknown> }).data() ?? {}) : [] });
       }
       // Check existence before `data()`: the native SDK runs the converter on a
       // missing doc too, and the strict schema throws on its empty data.
@@ -120,6 +120,10 @@ export function watchDoc<T>(
       onError(asError(err));
     },
   );
+  return () => {
+    if (traced) h60Trace('doc-unlisten', { path: ref.path });
+    h60Unsub();
+  };
 }
 
 /**

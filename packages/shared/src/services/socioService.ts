@@ -209,10 +209,12 @@ export async function saveSocioContactSharing(
   socioId: string,
   contact: SocioContactInput,
 ): Promise<void> {
+  console.error(`[h60-trace] ${String(Date.now())} save-start ${JSON.stringify({ orgId, socioId })}`);
   await setDoc(
     organizationSocioPrivateDoc(getDb(), orgId, socioId),
     buildSocioPrivateData({ ...contact, consentAnsweredAt: new Date() }),
   );
+  console.error(`[h60-trace] ${String(Date.now())} save-acked ${JSON.stringify({ orgId, socioId })}`);
 }
 
 /**
