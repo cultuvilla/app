@@ -44,9 +44,23 @@ describe('firestore.rules — event organizer (contacts, check-in, removal)', ()
     await assertFails(updateDoc(doc(stranger, `events/${E}/registrations/r1`), { checkedInAt: new Date() }));
   });
 
-  it('the registrant themselves can update their own registration', async () => {
+  it('the registrant cannot check themselves in — check-in is the organizer\'s', async () => {
     const alice = asUser(getEnv(), 'alice');
-    await assertSucceeds(updateDoc(doc(alice, `events/${E}/registrations/r1`), { checkedInAt: new Date() }));
+    await assertFails(updateDoc(doc(alice, `events/${E}/registrations/r1`), { checkedInAt: new Date() }));
+  });
+
+  it.each([
+    ['userId', { userId: 'mallory' }],
+    ['personId', { personId: 'someone-else' }],
+    ['groupOwnerId', { groupOwnerId: 'mallory' }],
+  ])('the organizer cannot rewrite a registration\'s %s', async (_field, patch) => {
+    const boss = asUser(getEnv(), 'boss');
+    await assertFails(updateDoc(doc(boss, `events/${E}/registrations/r1`), patch));
+  });
+
+  it('the organizer may still mark a registration paid', async () => {
+    const boss = asUser(getEnv(), 'boss');
+    await assertSucceeds(updateDoc(doc(boss, `events/${E}/registrations/r1`), { paidAt: new Date() }));
   });
 
   it('nobody deletes a registration from the client — not even the organizer', async () => {

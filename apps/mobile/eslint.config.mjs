@@ -42,11 +42,10 @@ export const RAW_SDK_EXEMPT = [
   'lib/observability/crashlytics.ts',
   'lib/observability/__tests__/crashlytics.native.test.ts',
 ];
-// Today's importers of seam internals. Moving errorBridge and useOwnerSummary
-// behind a service is a follow-up; a new entry here is a visible diff.
+// Today's importers of seam internals. Moving useOwnerSummary behind a
+// service is a follow-up; a new entry here is a visible diff.
 export const SEAM_ALLOWLIST = [
   'lib/auth/**',
-  'lib/observability/errorBridge.ts',
   'lib/useOwnerSummary.ts',
   'lib/__tests__/useOwnerSummary.test.ts',
   'components/feature/__tests__/LiveAvatar.test.tsx',

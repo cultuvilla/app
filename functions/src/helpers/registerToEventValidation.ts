@@ -1,4 +1,5 @@
 import { HttpsError } from 'firebase-functions/v2/https';
+import { MAX_SIGNUP_FIELDS, type RegistrationStatus } from '@cultuvilla/shared/models';
 
 export interface RegistrantInput {
   personId: string;
@@ -10,16 +11,13 @@ export interface RegistrantInput {
   answers?: Record<string, unknown>;
 }
 
-/** Mirrors MAX_SIGNUP_FIELDS; an event can never declare more than this. */
-const MAX_ANSWERS_PER_REGISTRANT = 10;
-
 function cleanAnswers(raw: unknown): Record<string, unknown> | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (typeof raw !== 'object' || Array.isArray(raw)) {
     throw new HttpsError('invalid-argument', 'Respuestas inválidas.');
   }
   const entries = Object.entries(raw as Record<string, unknown>);
-  if (entries.length > MAX_ANSWERS_PER_REGISTRANT) {
+  if (entries.length > MAX_SIGNUP_FIELDS) {
     throw new HttpsError('invalid-argument', 'Demasiadas respuestas.');
   }
   for (const [, value] of entries) {
@@ -101,8 +99,6 @@ export function validateRegisterInput(data: RegisterToEventData | undefined): Va
 
   return { eventId: data.eventId, registrants: cleaned, openSeats };
 }
-
-export type RegistrationStatus = 'confirmed' | 'waitlisted';
 
 export interface AssignedStatus {
   status: RegistrationStatus;

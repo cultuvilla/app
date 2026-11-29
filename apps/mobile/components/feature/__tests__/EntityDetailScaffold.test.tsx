@@ -25,6 +25,17 @@ describe('EntityDetailScaffold', () => {
     getByText('cuerpo');
   });
 
+  it('shows the view count only when the screen passes one', () => {
+    const { queryByTestId, rerender } = render(
+      <EntityDetailScaffold loading={false} imageUri={null} fallbackIcon="image-outline" title="Fiestas" />,
+    );
+    expect(queryByTestId('entity-view-count')).toBeNull();
+    rerender(
+      <EntityDetailScaffold loading={false} imageUri={null} fallbackIcon="image-outline" title="Fiestas" viewCount={0} />,
+    );
+    expect(queryByTestId('entity-view-count')).toBeTruthy();
+  });
+
   it('renders the not-found state', () => {
     const { getByText } = render(
       <EntityDetailScaffold loading={false} notFound imageUri={null} fallbackIcon="image-outline" />,

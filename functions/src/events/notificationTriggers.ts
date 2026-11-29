@@ -7,7 +7,11 @@ import {
   eventSeatTokensCollection,
   userNotificationsCollection,
 } from '@cultuvilla/shared/firebase/refs/admin';
-import { buildNotificationData, buildRegistrationEventData } from '@cultuvilla/shared/models';
+import {
+  buildNotificationData,
+  buildRegistrationEventData,
+  seatHolderUids,
+} from '@cultuvilla/shared/models';
 import { defineDocumentTrigger } from '../shared/define/defineDocumentTrigger';
 
 const db = getFirestore();
@@ -40,14 +44,16 @@ export const onEventUpdated = defineDocumentTrigger(
 
     if (beforeStatus !== 'cancelled' && afterStatus === 'cancelled') {
       const regs = await eventRegistrationsCollection(db, eventId).get();
-      const userIds = new Set(regs.docs.map((r) => r.data().userId));
-      const batch = db.batch();
+      const userIds = seatHolderUids(regs.docs.map((r) => r.data()));
+      // BulkWriter rather than a batch: a batch holds 500 writes, fewer than
+      // a popular event's registrants.
+      const writer = db.bulkWriter();
       for (const userId of userIds) {
-        // Typed converter ref — batch.set marshals through the schema, so
+        // Typed converter ref — set marshals through the schema, so
         // createdAt is a plain Date (FieldValue.serverTimestamp would be
         // rejected by the schema).
         const ref = userNotificationsCollection(db, userId).doc();
-        batch.set(
+        void writer.set(
           ref,
           buildNotificationData({
             type: 'event_cancelled',
@@ -58,7 +64,7 @@ export const onEventUpdated = defineDocumentTrigger(
           }),
         );
       }
-      await batch.commit();
+      await writer.close();
     }
 
     if (
@@ -72,11 +78,11 @@ export const onEventUpdated = defineDocumentTrigger(
       )
     ) {
       const regs = await eventRegistrationsCollection(db, eventId).get();
-      const userIds = new Set(regs.docs.map((r) => r.data().userId));
-      const batch = db.batch();
+      const userIds = seatHolderUids(regs.docs.map((r) => r.data()));
+      const writer = db.bulkWriter();
       for (const userId of userIds) {
         const ref = userNotificationsCollection(db, userId).doc();
-        batch.set(
+        void writer.set(
           ref,
           buildNotificationData({
             type: 'event_updated',
@@ -87,7 +93,7 @@ export const onEventUpdated = defineDocumentTrigger(
           }),
         );
       }
-      await batch.commit();
+      await writer.close();
     }
 
     // ── In-app sign-ups turned off on an event that already had some ────────
@@ -103,7 +109,7 @@ export const onEventUpdated = defineDocumentTrigger(
       if (!regs.empty) {
         // Unconsumed group-invite links point at seats that no longer exist.
         const tokens = await eventSeatTokensCollection(db, eventId).get();
-        const userIds = new Set(regs.docs.map((r) => r.data().userId));
+        const userIds = seatHolderUids(regs.docs.map((r) => r.data()));
 
         const writer = db.bulkWriter();
         // The sweep is the largest removal the product can perform, and it
