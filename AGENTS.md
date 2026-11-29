@@ -120,8 +120,12 @@ ALWAYS the role flag, never the founder pointer:
 demoted) only through the audited callables **`changeVillageMemberRole` /
 `changeOrgMemberRole`**, which verify authority, mutate the role, and append to the
 append-only **`membershipEvents/`** log (top-level, scoped by `municipalityId`,
-readable by the village/org admins) in one transaction. Organizer approval and org
-approval also emit events. Village/app admins are the backstop.
+readable by the village/org admins) in one transaction. The same callables remove
+someone else (`remove: true`, a `removed` event); leaving yourself stays a client
+delete. Neither ever leaves a group or village without an admin: demoting or removing
+its last admin is refused, whoever asks. Organizer approval and org approval also emit
+events. Village/app admins are the backstop: an admin of a group's home village may
+call `changeOrgMemberRole` on its members.
 
 ### 4. Denormalized read models for high fan-out
 
