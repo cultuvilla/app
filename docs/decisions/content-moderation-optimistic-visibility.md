@@ -75,7 +75,12 @@ flow.
   only `setContentVisibility` writes them. `ModeratedCollection` is the allow-list.
 - **Organizations and organizer requests keep their approval gate** — approval there
   *grants admin authority* (seeds the founder as admin), so it's a real safeguard,
-  not accidental soft-gating. They are explicitly out of scope. Events remain
+  not accidental soft-gating. They are explicitly out of scope — with one
+  exception (decided 2026-11-28, Álvaro): in a pueblo with **no Embajador**
+  (`community.organizerId == null`) nobody but a super admin could approve, so a
+  new peña/asociación is approved on creation by `onOrganizationUpdated`
+  (`autoApproveWithoutAmbassador`), which seeds the founder exactly as
+  `approveOrganization` does; the ayuntamiento keeps its callable. Events remain
   lifecycle-only (`published`/`cancelled`/`completed`), never a review gate.
 
 ## Revisit when

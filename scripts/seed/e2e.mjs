@@ -189,8 +189,12 @@ async function run() {
           slug: village.slug,
           coordinates: coords,
         }),
+        // Altozano has an Embajador, so a group proposed there waits for its
+        // Equipo to approve it (flow 70): in a pueblo without one it would go
+        // live at once (autoApproveWithoutAmbassador).
         community: buildVillageCommunity({
           description: village.description,
+          organizerId: users.admin.uid,
         }),
         communityActive: true,
       },

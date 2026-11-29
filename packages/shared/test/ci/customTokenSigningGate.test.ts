@@ -47,7 +47,7 @@ describe('deploy custom-token signing gate invariant', () => {
 
   it('runs before any firebase deploy, so a misconfigured project blocks the deploy', () => {
     const gatePos = workflow.indexOf(SCRIPT);
-    const firstDeployPos = workflow.search(/^\s*run: firebase deploy/m);
+    const firstDeployPos = workflow.search(/^\s*run: node scripts\/firebase-deploy\.mjs/m);
     expect(gatePos, 'signing gate step not found').toBeGreaterThanOrEqual(0);
     expect(firstDeployPos, '`firebase deploy` step not found').toBeGreaterThanOrEqual(0);
     expect(gatePos).toBeLessThan(firstDeployPos);

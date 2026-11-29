@@ -12,8 +12,13 @@ env:
     env:
       EMAIL: ${USER_EMAIL}
       PASSWORD: ${PASSWORD}
-- tapOn:
-    id: 'profile-edit-action'
+# The profile was just deep-linked and may still be settling, which drops a
+# tap on iOS (ios-e2e 46274035694: COMPLETED, edit form never opened).
+- runFlow:
+    file: ../subflows/tap-until.yaml
+    env:
+      TAP: 'profile-edit-action'
+      EXPECT: 'person-nickname'
 - extendedWaitUntil:
     visible:
       id: 'person-nickname'

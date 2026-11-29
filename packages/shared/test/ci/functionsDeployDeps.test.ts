@@ -28,13 +28,13 @@ describe('workflows that deploy Cloud Functions install the functions deps first
   for (const workflow of WORKFLOWS) {
     it(`${workflow} runs npm ci in functions/ before any functions deploy`, () => {
       const yaml = runnable(read(workflow));
-      expect(yaml).toMatch(/firebase deploy --only functions/);
+      expect(yaml).toMatch(/firebase-deploy\.mjs --only functions/);
 
       const install = yaml.indexOf('working-directory: functions');
       expect(install, 'no `working-directory: functions` install step').toBeGreaterThan(-1);
       expect(yaml.slice(0, install)).toMatch(/npm ci/);
 
-      const deploy = yaml.indexOf('firebase deploy --only functions');
+      const deploy = yaml.indexOf('firebase-deploy.mjs --only functions');
       expect(install, 'the install step must come before the deploy').toBeLessThan(deploy);
     });
   }

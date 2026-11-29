@@ -611,6 +611,13 @@
       "cta": "Quiero ser embajador",
       "pending": "Solicitud pendiente"
     },
+    "firstSteps": {
+      "title": "Empieza a llenar {name}",
+      "body": "Publica lo primero —la próxima fiesta, una quedada o una noticia— y mándalo al grupo de WhatsApp del pueblo para que se unan los vecinos.",
+      "createEvent": "Crear el primer evento",
+      "writeNews": "Escribir una noticia",
+      "shareWhatsapp": "Compartir en WhatsApp"
+    },
     "hub": {
       "events": "Eventos",
       "organizations": "Grupos",

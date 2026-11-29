@@ -244,7 +244,7 @@ jobs:
       # them and before hosting rewrites resolve the readSite function.
       - name: Deploy Firestore & Storage rules
         if: ${{ steps.release.outputs.hold_backend != 'true' }}
-        run: firebase deploy --only firestore:rules,storage --project "$FIREBASE_ALIAS" --non-interactive
+        run: node scripts/firebase-deploy.mjs --only firestore:rules,storage --project "$FIREBASE_ALIAS" --non-interactive
 
       # `--force` makes firestore.indexes.json the only source of truth: an
       # index missing from the file (an orphan, or one made by hand in the
@@ -256,13 +256,13 @@ jobs:
         run: node scripts/check-index-drift.mjs --project="$FIREBASE_ALIAS" --warn
 
       - name: Deploy Firestore indexes
-        run: firebase deploy --only firestore:indexes --project "$FIREBASE_ALIAS" --non-interactive --force
+        run: node scripts/firebase-deploy.mjs --only firestore:indexes --project "$FIREBASE_ALIAS" --non-interactive --force
 
       # production-release.yml reads this step's conclusion: `skipped` means the
       # backend is held, and it then holds the production OTA too. Rename both.
       - name: Deploy Cloud Functions
         if: ${{ steps.release.outputs.hold_backend != 'true' }}
-        run: firebase deploy --only functions --project "$FIREBASE_ALIAS" --non-interactive --force
+        run: node scripts/firebase-deploy.mjs --only functions --project "$FIREBASE_ALIAS" --non-interactive --force
 
       # The pass after the deploy: `post-deploy` backfills that opted into
       # autoApply, which correct data only the new code keeps right — e.g. a
@@ -307,7 +307,7 @@ jobs:
       # app's promotion. See hostingTargets.test.ts.
       - name: Deploy Hosting
         if: ${{ steps.release.outputs.hold_backend != 'true' }}
-        run: firebase deploy --only hosting:app --project "$FIREBASE_ALIAS" --non-interactive
+        run: node scripts/firebase-deploy.mjs --only hosting:app --project "$FIREBASE_ALIAS" --non-interactive
 
       # The read site must answer after every deploy, held or not. Before the
       # release is recorded, so a broken site never reaches store review.

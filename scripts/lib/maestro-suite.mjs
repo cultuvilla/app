@@ -77,8 +77,15 @@ export const MAESTRO_CALL_TIMEOUT_MS = Number(process.env.E2E_FLOW_TIMEOUT_MS ||
 // raised for the suite, a hang anywhere would hold every attempt on every shard
 // that much longer. Flow 13 passes on iOS in 14–15 minutes, so 15 killed it in
 // its own cleanup, and the retry then found the driver unreachable (ios-e2e
-// 43481140813, 43481145635).
-export const FLOW_TIMEOUT_OVERRIDES_MS = new Map([['13-group-cuota-socios.yaml', 20 * 60_000]]);
+// 43481140813, 43481145635). Flows 80 and 81 pass in 9–10.5 minutes, but on a
+// runner running everything about 1.5 times slower they reached 15 and were
+// killed one step from the end, and each retry then found the driver
+// unreachable (ios-e2e 46299996779).
+export const FLOW_TIMEOUT_OVERRIDES_MS = new Map([
+  ['13-group-cuota-socios.yaml', 20 * 60_000],
+  ['80-news-lifecycle.yaml', 20 * 60_000],
+  ['81-place-lifecycle.yaml', 20 * 60_000],
+]);
 
 export function flowTimeoutMs(name) {
   return Math.max(MAESTRO_CALL_TIMEOUT_MS, FLOW_TIMEOUT_OVERRIDES_MS.get(name) ?? 0);
