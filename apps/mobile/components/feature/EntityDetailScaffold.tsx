@@ -12,6 +12,7 @@ import { Text } from '../primitives/Text';
 import { DetailHeroImage } from './DetailHeroImage';
 import { useScrollEnabledWhileZooming } from '../primitives/ImageZoomOverlay';
 import { EntityDetailHeader, type EntityDetailAction } from './EntityDetailHeader';
+import { EntityViewCount } from './EntityViewCount';
 import { DetailScrollProvider } from '../../lib/keyboard/DetailScrollContext';
 import { useT } from '../../lib/i18n';
 
@@ -34,6 +35,8 @@ export type EntityDetailScaffoldProps = {
   onBack?: () => void;
   actions?: EntityDetailAction[];
   title?: string;
+  /** The entity's `readCount`, passed only when the viewer can edit it; `null` hides the line. */
+  viewCount?: number | null;
   children?: ReactNode;
   /** Absolutely-positioned bottom affordance (register / join). Styles must
    * live on `style`, not `className`, to render on RN-Web. */
@@ -53,6 +56,7 @@ export function EntityDetailScaffold({
   onBack,
   actions = [],
   title,
+  viewCount = null,
   children,
   fab,
   scrollContentClassName = 'pb-10',
@@ -109,6 +113,7 @@ export function EntityDetailScaffold({
               />
               <VStack gap={3} className="p-4">
                 {title ? <Text variant="h1">{title}</Text> : null}
+                {viewCount !== null ? <EntityViewCount count={viewCount} /> : null}
                 <DetailScrollProvider scrollRef={scrollRef}>{children}</DetailScrollProvider>
               </VStack>
             </ScrollView>

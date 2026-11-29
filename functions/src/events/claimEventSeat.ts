@@ -14,6 +14,7 @@ import {
 import { buildNotificationData, validateSignupAnswers } from '@cultuvilla/shared/models';
 import { isWellFormedSeatToken } from '../helpers/seatToken';
 import { writeRegistrationEvent } from '../helpers/registrationAudit';
+import { priceFields, resolveRegistrantPrices } from '../helpers/eventPrice';
 import { assertMayJoinEvent } from '../helpers/privateEventAccess';
 import { RESEND_API_KEY } from '../auth/secret';
 import { sendRegistrationEmail } from './sendRegistrationEmail';
@@ -149,7 +150,14 @@ export const claimEventSeat = defineCallable<ClaimEventSeatData, Promise<ClaimEv
       }
       const answers = answersResult.value;
 
-      const memberSnap = await tx.get(municipalityMemberDoc(db, eventData.municipalityId, uid));
+      const [memberSnap, [claimPrice]] = await Promise.all([
+        tx.get(municipalityMemberDoc(db, eventData.municipalityId, uid)),
+        // The seat was held at the adult price; now there is a person behind
+        // it, so it is priced for them.
+        resolveRegistrantPrices(db, tx, eventData, [
+          { personId, personUserId: person.userId, birthday: person.birthday ?? null },
+        ]),
+      ]);
 
       // update() rather than set(): status and position were decided when the
       // group was seated and must survive the claim untouched.
@@ -164,6 +172,7 @@ export const claimEventSeat = defineCallable<ClaimEventSeatData, Promise<ClaimEv
         personUserId: person.userId,
         isPersonPublic: person.isPublic,
         isOpenSeat: false,
+        ...priceFields(claimPrice ?? null),
       });
 
       // The claimer answers the event's questions for themselves — that is the

@@ -101,6 +101,7 @@ function BarrioDetailScreen() {
       fallbackIcon={ENTITY_FALLBACK_ICON.barrio}
       actions={actions}
       title={barrio?.name}
+      viewCount={barrio && can('edit', 'barrio', barrio) ? barrio.readCount : null}
       onRefresh={loadResidents}
     >
       {barrio ? (

@@ -15,6 +15,7 @@ import { DetailSectionHeading } from '../../../components/feature/DetailSectionH
 import { EntityComments } from '../../../components/feature/EntityComments';
 import { OtherVillagesSaying } from '../../../components/feature/vocabulary/OtherVillagesSaying';
 import { EntityContributors } from '../../../components/feature/EntityContributors';
+import { EntityViewCount } from '../../../components/feature/EntityViewCount';
 import { ReportSheet, type ReportTarget } from '../../../components/feature/ReportSheet';
 import { useT } from '../../../lib/i18n';
 import { useWatch } from '../../../lib/hooks/useWatch';
@@ -98,6 +99,9 @@ function VocabularyTermScreen() {
   }
 
   const canDeleteTerm = term != null && can('delete', 'vocabularyTerm', term);
+  // A term has no edit (its meanings do), so its count goes to whoever added the
+  // word and the pueblo's admins.
+  const showViews = term != null && (canManage || (user != null && term.createdBy === user.uid));
 
   return (
     <Screen padded={false} bottomInset={false}>
@@ -132,6 +136,7 @@ function VocabularyTermScreen() {
                   </Text>
                 </View>
                 <ScreenTitle className="text-center">{term.term}</ScreenTitle>
+                {showViews ? <EntityViewCount count={term.readCount} /> : null}
               </VStack>
 
               <EntityContributors
