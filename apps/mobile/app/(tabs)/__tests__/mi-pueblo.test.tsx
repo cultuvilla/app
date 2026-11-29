@@ -197,6 +197,8 @@ const activeNoOrganizer = {
   id: 'mun1',
   communityActive: true,
   community: buildVillageCommunity({ description: 'x' }),
+  // The Embajador ask waits for a lived-in village: a first post or a third member.
+  peopleCount: 3,
 };
 const inactiveMuni = { ...base, id: 'mun1' }; // communityActive: false, community: null
 

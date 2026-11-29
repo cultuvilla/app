@@ -279,19 +279,19 @@ describe('VillageHomeBody — Embajador', () => {
 
 describe('VillageHomeBody — first steps', () => {
   it('leads an empty village with the first-post card, for an integrante', () => {
-    const { getByTestId, getByText } = render(<VillageHomeBody data={base} reload={jest.fn()} />);
+    const { getByTestId } = render(<VillageHomeBody data={base} reload={jest.fn()} />);
     expect(getByTestId('village-first-steps')).toBeTruthy();
-    fireEvent.press(getByText('Crear el primer evento'));
+    fireEvent.press(getByTestId('village-first-steps-event'));
     expect(router.push).toHaveBeenCalledWith('/crear/evento?villageId=m1');
-    fireEvent.press(getByText('Escribir una noticia'));
+    fireEvent.press(getByTestId('village-first-steps-news'));
     expect(router.push).toHaveBeenCalledWith('/crear/noticia?villageId=m1');
   });
 
   it('sends the village link to WhatsApp', () => {
     const { Linking } = jest.requireActual('react-native');
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-    const { getByText } = render(<VillageHomeBody data={base} reload={jest.fn()} />);
-    fireEvent.press(getByText('Compartir en WhatsApp'));
+    const { getByTestId } = render(<VillageHomeBody data={base} reload={jest.fn()} />);
+    fireEvent.press(getByTestId('village-first-steps-share'));
     expect(open).toHaveBeenCalledWith(
       `https://wa.me/?text=${encodeURIComponent('Mira Anaya en Cultuvilla: https://example.test')}`,
     );
