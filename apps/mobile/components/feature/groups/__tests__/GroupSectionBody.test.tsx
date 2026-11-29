@@ -32,6 +32,7 @@ jest.mock('../GroupAccounts', () => ({ GroupAccounts: mockStub('accounts') }));
 jest.mock('../GroupSettings', () => ({ GroupSettings: () => null }));
 jest.mock('../MyActas', () => ({ MyActas: () => null }));
 jest.mock('../MyCuota', () => ({ MyCuota: mockStub('my-cuota') }));
+jest.mock('../CuotaCollectorCard', () => ({ CuotaCollectorCard: () => null }));
 jest.mock('../ActasAdmin', () => ({
   ActasAdmin: ({ header }: { header?: ReactNode }) => {
     const { Text: RNText, View } = jest.requireActual<typeof import('react-native')>('react-native');
