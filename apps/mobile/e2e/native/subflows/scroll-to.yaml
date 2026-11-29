@@ -7,6 +7,12 @@
 # the content cannot scroll further.
 #
 # For the footer's own button use close-keyboard.yaml: it never centres.
+#
+# At the very end of a screen Maestro does not always see that it can scroll no
+# further: on iOS it kept swiping at "Escribir en la Charla", fully visible at
+# the foot of a group's Ajustes, until the timeout (flow 12, ios-e2e
+# 46188947999). So a centring that runs out is not the failure; the target
+# not being fully on screen afterwards is.
 appId: com.cultuvilla.app.dev
 ---
 - runFlow: close-keyboard.yaml
@@ -16,3 +22,8 @@ appId: com.cultuvilla.app.dev
     direction: DOWN
     centerElement: true
     timeout: 20000
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: ${TARGET}
+    timeout: 5000

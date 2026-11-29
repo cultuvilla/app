@@ -6,7 +6,8 @@ import { pathToFileURL } from 'node:url';
 // The native E2E runner warms the Functions emulator's worker for every
 // callable a run's flows wait on, before the first flow: a cold worker queued
 // 53 s on a loaded macOS runner and outlasted flow 12's 60 s wait (ios-e2e
-// 44826311824). These pin the warm step and the flow → callable map it reads.
+// 44826311824), and again after each restore, which reloads the emulator.
+// These pin the warm step and the flow → callable map it reads.
 
 const repoRoot = resolve(__dirname, '../../../..');
 const read = (p: string) => readFileSync(resolve(repoRoot, p), 'utf8');
@@ -170,15 +171,30 @@ describe('warmCallables', () => {
 });
 
 describe('the suite loop', () => {
-  it("warms the planned flows' callables once, before the first flow", () => {
-    const lib = read('scripts/lib/maestro-suite.mjs');
-    const body = lib.slice(lib.indexOf('export async function runMaestroSuite'));
-    const warm = body.indexOf('await warmCallables(');
-    const loop = body.indexOf('for (const name of flows)');
-    expect(warm).toBeGreaterThan(-1);
-    expect(warm).toBeLessThan(loop);
-    const call = body.slice(warm, loop);
-    expect(call).toContain('names: callablesToWarm(flows, readFlowCallables(SUITE_DIR))');
-    expect(call).toContain('host: process.env.FIREBASE_FUNCTIONS_EMULATOR_HOST');
+  const lib = read('scripts/lib/maestro-suite.mjs');
+  const body = lib.slice(lib.indexOf('export async function runMaestroSuite'));
+  const loop = body.indexOf('for (const [index, name] of flows.entries())');
+
+  it("warms the planned flows' callables before the first flow", () => {
+    const helper = body.indexOf('const warmFor = (remaining) =>');
+    expect(helper).toBeGreaterThan(-1);
+    expect(loop).toBeGreaterThan(helper);
+    const before = body.slice(helper, loop);
+    expect(before).toContain('names: callablesToWarm(remaining, flowCallables)');
+    expect(before).toContain('host: process.env.FIREBASE_FUNCTIONS_EMULATOR_HOST');
+    expect(before).toContain('await warmFor(flows);');
+  });
+
+  // Resuming background triggers after a restore reloads the Functions
+  // emulator, and flow 12's retry then waited 68 s on a cold sendGroupMessage
+  // (ios-e2e 46188947999). So a restore is followed by warming this flow and
+  // every later one.
+  it('warms again, for this flow and the rest, after each restore', () => {
+    const inLoop = body.slice(loop);
+    const restore = inLoop.indexOf('await restoreAttemptStart(');
+    const rewarm = inLoop.indexOf('await warmFor(flows.slice(index));');
+    expect(restore).toBeGreaterThan(-1);
+    expect(rewarm).toBeGreaterThan(restore);
+    expect(rewarm).toBeLessThan(inLoop.indexOf('status = run('));
   });
 });

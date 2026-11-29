@@ -218,7 +218,7 @@ describe('flows start from a clean device', () => {
   // The reset is split: the device half is Android's per-flow hook, the
   // backend half runs inside the shared loop for every platform.
   const hook = runner.slice(runner.indexOf('function startOnline()'));
-  const loop = suiteLib.slice(suiteLib.indexOf('for (const name of flows)'));
+  const loop = suiteLib.slice(suiteLib.indexOf('for (const [index, name] of flows.entries())'));
 
   it('switches airplane mode off before every flow', () => {
     expect(hook).toMatch(/'airplane-mode',\s*'disable'/);
