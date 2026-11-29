@@ -1058,7 +1058,8 @@
       "locked": "Organizador",
       "remove": "Quitar",
       "confirm": "Confirmar",
-      "noGroups": "No hay grupos en este pueblo."
+      "noGroups": "No hay grupos en este pueblo.",
+      "noOwnGroups": "Solo puedes añadir grupos de los que eres integrante, y aún no eres de ninguno en este pueblo."
     },
     "eligibility": {
       "body": "Para crear un evento necesitas pertenecer a un grupo de este pueblo.",
