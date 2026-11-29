@@ -72,4 +72,17 @@ describe('sendEventEmail', () => {
       expect.objectContaining({ handler: 'registerToEvent', eventId: 'e1' }),
     );
   });
+
+  // A walk-in is stored with `userId: ''`, and `userDoc(db, '')` throws, which
+  // used to land in Error Reporting as "Could not load user for event email".
+  it('skips a walk-in, who has no account, at info and not error', async () => {
+    vi.stubEnv('FUNCTIONS_EMULATOR', '');
+    await sendEventEmail({ ...args, userId: '' });
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(loggerMock.error).not.toHaveBeenCalled();
+    expect(loggerMock.info).toHaveBeenCalledWith(
+      'Walk-in seat has no account; skipping event email',
+      expect.objectContaining({ handler: 'registerToEvent', eventId: 'e1' }),
+    );
+  });
 });

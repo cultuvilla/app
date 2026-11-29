@@ -1,16 +1,15 @@
 /**
  * The cuota reminder email, sent by the scheduled `sendCuotaReminders` job in
  * the treasurer's name — the signature is a person of the junta, not
- * Cultuvilla. Same constraints as the registration email: hand-written
- * table-based HTML with inline styles, and a plain-text twin that carries every
- * fact (the amount, the due day, how to pay, the concept).
+ * Cultuvilla. Renders into the shared email shell (./layout.ts), with a
+ * plain-text twin that carries every fact (the amount, the due day, how to
+ * pay, the concept).
  */
 import type { CuotaReminderStage } from '../models/organization/CuotaDataModel';
 import { ORG_ADMIN_TITLE_SIGNATURE, type OrgAdminTitle } from '../models/organization/SocioDataModel';
 import { escapeHtml } from './html';
+import { EMAIL_PALETTE, emailButton, emailParagraph, emailSignature, renderEmailShell } from './layout';
 
-const BRAND_GREEN = '#2f5233';
-const PAGE_BG = '#f4f1ec';
 const FOOTER_TEXT = 'Enviado con Cultuvilla en nombre de la junta. Cultuvilla no cobra ni guarda ningún pago.';
 
 export interface CuotaReminderLine {
@@ -96,71 +95,35 @@ export function renderCuotaReminderEmailText(content: CuotaReminderEmailContent)
 }
 
 export function renderCuotaReminderEmailHtml(content: CuotaReminderEmailContent): string {
-  const p = (text: string, style = '') =>
-    `<p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;${style}">${escapeHtml(text)}</p>`;
+  const p = emailParagraph;
   const lineRows = content.lines
     .map(
       (l) =>
-        `<tr><td style="padding:6px 0; font-size:15px; color:#2b2b2b;"><strong>${escapeHtml(l.name)}</strong>: ${escapeHtml(l.amountLabel)}<br /><span style="font-size:13px; color:#5a5a5a;">Concepto: ${escapeHtml(l.concept)}</span></td></tr>`,
+        `<tr><td style="padding:6px 0; font-size:15px; color:${EMAIL_PALETTE.text};"><strong>${escapeHtml(l.name)}</strong>: ${escapeHtml(l.amountLabel)}<br /><span style="font-size:13px; color:${EMAIL_PALETTE.muted};">Concepto: ${escapeHtml(l.concept)}</span></td></tr>`,
     )
     .join('\n                  ');
   const total = content.lines.length > 1 ? p(`Total: ${content.totalLabel}`, ' font-weight:bold;') : '';
   const pay = howToPay(content);
   const payBlock =
     pay.length > 0
-      ? `<p style="margin:16px 0 8px; font-size:14px; font-weight:bold; color:#5a5a5a; text-transform:uppercase; letter-spacing:0.5px;">Cómo pagar</p>
+      ? `<p style="margin:16px 0 8px; font-size:14px; font-weight:bold; color:${EMAIL_PALETTE.muted}; text-transform:uppercase; letter-spacing:0.5px;">Cómo pagar</p>
                 ${pay.map((r) => p(r)).join('\n                ')}`
       : '';
-  const signature = signatureLines(content)
-    .map((line, i) => `<p style="margin:0; font-size:15px; color:${i === 0 ? '#2b2b2b' : '#5a5a5a'};${i === 0 ? ' font-weight:bold;' : ''}">${escapeHtml(line)}</p>`)
-    .join('\n                ');
 
-  return `<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(cuotaReminderEmailSubject(content))}</title>
-  </head>
-  <body style="margin:0; padding:0; background-color:${PAGE_BG}; font-family:Helvetica, Arial, sans-serif;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:${PAGE_BG}; padding:24px 0;">
-      <tr>
-        <td align="center">
-          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden;">
-            <tr>
-              <td style="background-color:${BRAND_GREEN}; padding:20px 24px; text-align:center;">
-                <span style="color:#ffffff; font-size:20px; font-weight:bold;">${escapeHtml(content.orgName)}</span>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:28px 24px;">
-                ${p('Hola:')}
+  return renderEmailShell({
+    size: 'compact',
+    title: cuotaReminderEmailSubject(content),
+    header: content.orgName,
+    body: `${p('Hola:')}
                 ${p(leadLine(content))}
                 <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 12px;">
                   ${lineRows}
                 </table>
                 ${total}
                 ${payBlock}
-                ${p(PAID_HINT, ' color:#5a5a5a; font-size:14px;')}
-                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px auto 24px;">
-                  <tr>
-                    <td align="center" style="border-radius:8px; background-color:${BRAND_GREEN};">
-                      <a href="${escapeHtml(content.appUrl)}" target="_blank" style="display:inline-block; padding:12px 24px; color:#ffffff; text-decoration:none; font-size:15px; font-weight:bold; border-radius:8px;">Ver mi cuota</a>
-                    </td>
-                  </tr>
-                </table>
-                ${signature}
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:16px 24px; background-color:${PAGE_BG}; text-align:center; font-size:12px; color:#8a8a8a;">
-                ${escapeHtml(FOOTER_TEXT)}
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`;
+                ${p(PAID_HINT, ` color:${EMAIL_PALETTE.muted}; font-size:14px;`)}
+                ${emailButton({ size: 'compact', href: content.appUrl, label: 'Ver mi cuota', margin: '16px auto 24px' })}
+                ${emailSignature(signatureLines(content))}`,
+    footer: FOOTER_TEXT,
+  });
 }

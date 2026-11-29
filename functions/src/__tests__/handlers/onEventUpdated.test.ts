@@ -60,7 +60,8 @@ async function seedRegistration(id: string, userId: string): Promise<void> {
   await admin.firestore().doc(`events/${EVENT_ID}/registrations/${id}`).set({
     status: 'confirmed',
     userId,
-    personId: `${userId}-self`,
+    // A walk-in (addWalkInRegistration) has neither an account nor a persona.
+    personId: userId === '' ? '' : `${userId}-self`,
     name: 'Alguien',
     position: 1,
     isMember: true,
@@ -167,5 +168,42 @@ describe('onEventUpdated — sign-ups turned off', () => {
     );
 
     expect(await registrationIds()).toEqual(['r1']);
+  });
+});
+
+describe('onEventUpdated — a walk-in on the roster', () => {
+  // addWalkInRegistration stores a walk-in with `userId: ''`; a notification
+  // ref built from it (`users//notifications`) throws.
+  const WALK_IN = '';
+
+  beforeEach(async () => {
+    await resetEmulators();
+    await seedRegistration('r-user', 'sd-alice');
+    await seedRegistration('r-walkin', WALK_IN);
+  });
+
+  afterAll(() => {
+    ft.cleanup();
+  });
+
+  it('tells the account holders when the event is cancelled', async () => {
+    await fireTrigger(event(), event({ status: 'cancelled' }));
+
+    const alice = await notificationsFor('sd-alice');
+    expect(alice.docs.map((d) => d.data()['type'])).toEqual(['event_cancelled']);
+  });
+
+  it('tells the account holders when the event is edited', async () => {
+    await fireTrigger(event({ title: 'Antes' }), event({ title: 'Después' }));
+
+    const alice = await notificationsFor('sd-alice');
+    expect(alice.docs.map((d) => d.data()['type'])).toEqual(['event_updated']);
+  });
+
+  it('sweeps the walk-in with everyone else when sign-ups go off', async () => {
+    await fireTrigger(event({ signupEnabled: true }), event({ signupEnabled: false }));
+
+    expect(await registrationIds()).toEqual([]);
+    expect((await notificationsFor('sd-alice')).size).toBe(1);
   });
 });
