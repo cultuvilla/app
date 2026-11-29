@@ -200,10 +200,27 @@ export const organizationCuotaPaymentsCollection = (db: Firestore, organizationI
 export const organizationCuotaRemindersCollection = (db: Firestore, organizationId: string) =>
   typedCollection(db, C.organizationCuotaReminders, organizationId);
 
+// Who may collect cash, the admins' ticks on payments, and receipt photos
+// (see CuotaCustodyModel).
+export const organizationCuotaCollectorsCollection = (db: Firestore, organizationId: string) =>
+  typedCollection(db, C.organizationCuotaCollectors, organizationId);
+
+export const organizationCuotaCollectorDoc = (db: Firestore, organizationId: string, uid: string) =>
+  typedDoc(db, C.organizationCuotaCollectors, organizationId, uid);
+
+export const organizationCuotaPaymentChecksCollection = (db: Firestore, organizationId: string) =>
+  typedCollection(db, C.organizationCuotaPaymentChecks, organizationId);
+
+export const organizationReceiptDoc = (db: Firestore, organizationId: string, id: string) =>
+  typedDoc(db, C.organizationReceipts, organizationId, id);
+
 const CUOTA_WRITE = {
   cuotaSettings: C.organizationCuotaSettings,
   cuotaAssignments: C.organizationCuotaAssignments,
   cuotaPayments: C.organizationCuotaPayments,
+  cuotaCollectors: C.organizationCuotaCollectors,
+  cuotaPaymentChecks: C.organizationCuotaPaymentChecks,
+  receipts: C.organizationReceipts,
 } as const;
 
 /** Unconverted, for cuota writes only — see `rawDoc`. */

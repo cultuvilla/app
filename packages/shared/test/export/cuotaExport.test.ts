@@ -36,11 +36,14 @@ describe('buildCuotaExport', () => {
   });
 
   it('has one row per socio with tier, amounts, status and the live payment', () => {
-    expect(model.columns.map((c) => c.header)).toEqual(['Nº', 'Socio', 'Tipo', 'Cuota', 'Importe', 'Pagado', 'Estado', 'Método', 'Fecha de pago']);
+    expect(model.columns.map((c) => c.header)).toEqual([
+      'Nº', 'Socio', 'Tipo', 'Cuota', 'Importe', 'Pagado', 'Estado', 'Método', 'Fecha de pago',
+      'Anotado por', 'Origen', 'En manos de', 'Ingresado o comprobado',
+    ]);
     expect(model.rows).toEqual([
-      [1, 'Ana', 'Con la app', 'Familiar', 50, 50, 'Al día', 'Bizum', new Date('2026-02-10T00:00:00Z')],
-      [2, 'Benito', 'Sin la app', 'General', 30, 0, 'Vencida', null, null],
-      [3, 'Nene', 'A cargo de otro socio', 'Familiar de Ana', 0, 0, 'Al día', null, null],
+      [1, 'Ana', 'Con la app', 'Familiar', 50, 50, 'Al día', 'Bizum', new Date('2026-02-10T00:00:00Z'), '—', 'Junta', null, 'No'],
+      [2, 'Benito', 'Sin la app', 'General', 30, 0, 'Vencida', null, null, null, null, null, null],
+      [3, 'Nene', 'A cargo de otro socio', 'Familiar de Ana', 0, 0, 'Al día', null, null, null, null, null, null],
     ]);
     expect(model.summary).toContain('Al día: 2');
     expect(model.summary).toContain('Vencidas: 1');
@@ -51,5 +54,20 @@ describe('buildCuotaExport', () => {
     // Intl puts a no-break space before the euro sign.
     const csv = toCsv(model).replace(/\u00a0/g, ' ');
     expect(csv).toContain('1;Ana;Con la app;Familiar;50,00 €;50,00 €;Al día;Bizum;10/02/2026');
+  });
+
+  it('says who reported or collected each cuota, who still holds the cash, and what the junta ticked', () => {
+    const two = [socio('Ana', { uid: 'u-ana' }), socio('Benito', { uid: 'u-ben' }), socio('Cobra', { uid: 'u-cob' })];
+    const entries = [
+      { id: 'r1', ...buildCuotaPaymentData({ socioId: 'Ana', periodKey: '2026', amountCents: 3000, method: 'bizum', paidOn: '2026-02-10', recordedBy: 'u-ana', source: 'socio' }) },
+      { id: 'c1', ...buildCuotaPaymentData({ socioId: 'Benito', periodKey: '2026', amountCents: 3000, method: 'efectivo', paidOn: '2026-02-11', recordedBy: 'u-cob', source: 'cobrador', heldBy: 'u-cob' }) },
+    ];
+    const st = computeCuotaStatuses({ settings, periodKey: '2026', today: '2026-02-15', socios: two, assignments: {}, payments: entries });
+    const m = buildCuotaExport({
+      orgName: 'X', periodKey: '2026', settings, statuses: st, socios: two, assignments: {}, payments: entries, checkedIds: new Set(['r1']),
+    });
+    const tail = (name: string) => m.rows.find((r) => r[1] === name)?.slice(9);
+    expect(tail('Ana')).toEqual(['Ana', 'Socio', null, 'Sí']);
+    expect(tail('Benito')).toEqual(['Cobra', 'Cobrador', 'Cobra', 'No']);
   });
 });

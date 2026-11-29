@@ -19,11 +19,13 @@ import {
   saveCuotaSettings,
   setCuotaAssignment,
   watchCuotaAssignments,
+  watchCuotaPaymentChecks,
   watchCuotaPeriodPayments,
   watchCuotaPeriodReminders,
   watchCuotaSettings,
   type CuotaAssignment,
   type CuotaPayment,
+  type CuotaPaymentCheck,
   type CuotaReminder,
   type CuotaSettings,
 } from '@cultuvilla/shared/services/cuotaService';
@@ -32,6 +34,7 @@ import { colors, iconSizes } from '@cultuvilla/shared/design-system';
 import { formatDayKey } from '@cultuvilla/shared/utils';
 import { Button, HStack, Input, Pressable, Text, VStack } from '../../primitives';
 import { CuotaCashDesk, type DeskSocio } from './CuotaCashDesk';
+import { CuotaCollectorsSheet, CuotaCustodyCards } from './CuotaCustody';
 import { CuotaSettingsSheet } from './CuotaSettingsSheet';
 import { CuotaSocioSheet } from './CuotaSocioSheet';
 import { OptionsSheet } from './OptionsSheet';
@@ -57,6 +60,7 @@ type Sheet =
   | { kind: 'settings' }
   | { kind: 'menu' }
   | { kind: 'desk' }
+  | { kind: 'collectors' }
   | { kind: 'socio'; socio: Socio }
   | { kind: 'payment'; socio: Socio; status: SocioCuotaStatus; quick: boolean }
   | { kind: 'assign'; socio: Socio }
@@ -159,6 +163,12 @@ export function CuotaAdmin({
     periodKey ? `${orgId}|${periodKey}` : null,
     periodKey ? (next, error) => watchCuotaPeriodReminders(orgId, periodKey, next, error) : null,
   );
+  const checks = useWatch<CuotaPaymentCheck[]>(
+    'groups:watchCuotaPaymentChecks',
+    cuota ? `${orgId}|all` : null,
+    cuota ? (next, error) => watchCuotaPaymentChecks(orgId, null, next, error) : null,
+  );
+  const checkedIds = useMemo(() => new Set((checks.data ?? []).map((c) => c.id)), [checks.data]);
   const [filter, setFilter] = useState<CollectionFilter>('pending');
   const [query, setQuery] = useState('');
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -192,8 +202,9 @@ export function CuotaAdmin({
       socios: rows,
       assignments: assignmentById,
       payments: payments.data ?? [],
+      checkedIds,
     });
-  }, [orgName, periodKey, cuota, statuses, rows, assignmentById, payments.data]);
+  }, [orgName, periodKey, cuota, statuses, rows, assignmentById, payments.data, checkedIds]);
 
   // Held while the age bands resolve, so no socio flashes the wrong amount.
   if (settings.status !== 'ready' || socios.status !== 'ready' || age.status === 'loading') return null;
@@ -276,6 +287,7 @@ export function CuotaAdmin({
   const pickMenu = (key: string) => {
     setSheet(null);
     if (key === 'settings') setSheet({ kind: 'settings' });
+    else if (key === 'collectors') setSheet({ kind: 'collectors' });
     else if (key === 'export-xlsx') exportAs('xlsx');
     else if (key === 'export-csv') exportAs('csv');
     else if (key === 'reminders') {
@@ -373,6 +385,7 @@ export function CuotaAdmin({
             {t('groups.cuota.admin.ageChanges', { year: periodKey.slice(0, 4), names: changingNames.join(', ') })}
           </Text>
         ) : null}
+        <CuotaCustodyCards orgId={orgId} uid={uid} socios={rows} />
 
         <Button testID="cuota-desk-open" variant="secondary" fullWidth onPress={() => setSheet({ kind: 'desk' })}>
           {t('groups.cuota.desk.title')}
@@ -461,6 +474,7 @@ export function CuotaAdmin({
           testID="cuota-menu"
           options={[
             { key: 'settings', label: t('groups.cuota.admin.menu.settings') },
+            { key: 'collectors', label: t('groups.cuota.admin.menu.collectors') },
             { key: 'export-xlsx', label: t('groups.cuota.admin.menu.exportXlsx') },
             { key: 'export-csv', label: t('groups.cuota.admin.menu.exportCsv') },
             {
@@ -486,6 +500,9 @@ export function CuotaAdmin({
               : []
           }
           reversed={reversed}
+          orgId={orgId}
+          checked={checkedIds}
+          memberName={(memberUid) => rows.find((r) => r.kind === 'member' && r.uid === memberUid)?.displayName ?? '—'}
           onRecord={() => {
             if (socioSheet && socioSheetStatus) setSheet({ kind: 'payment', socio: socioSheet.socio, status: socioSheetStatus, quick: false });
           }}
@@ -499,8 +516,17 @@ export function CuotaAdmin({
           visible={sheet?.kind === 'desk'}
           socios={deskSocios}
           onRecord={async (socioId, amountCents, method) => {
-            await recordCuotaPayment(orgId, { socioId, periodKey, amountCents, method, paidOn: todayKey(), note: '' }, uid);
+            // Cash taken at the desk is in this admin's hands until it is ingresado.
+            await recordCuotaPayment(orgId, { socioId, periodKey, amountCents, method, paidOn: todayKey(), note: '' }, uid, { holdsCash: true });
           }}
+          onClose={() => setSheet(null)}
+        />
+        <CuotaCollectorsSheet
+          visible={sheet?.kind === 'collectors'}
+          orgId={orgId}
+          uid={uid}
+          socios={rows}
+          adminUids={adminUids}
           onClose={() => setSheet(null)}
         />
         <RecordPaymentSheet

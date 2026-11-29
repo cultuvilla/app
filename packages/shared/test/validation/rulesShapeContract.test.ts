@@ -108,7 +108,7 @@ const SHAPE_CONTRACTS: ShapeContract[] = [
       buildCuotaPaymentData({ socioId: 's1', periodKey: '2026', amountCents: 3000, method: 'bizum', paidOn: '2026-02-20', recordedBy: 'u1' }),
     ruleKeys: [
       'socioId', 'periodKey', 'kind', 'reversesId', 'amountCents', 'method', 'paidOn',
-      'note', 'recordedBy', 'recordedAt',
+      'note', 'recordedBy', 'recordedAt', 'source', 'heldBy', 'hasReceipt',
     ],
   },
   {

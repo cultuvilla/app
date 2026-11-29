@@ -2275,7 +2275,21 @@
           "exportXlsx": "Exportar a Excel",
           "exportCsv": "Exportar a CSV",
           "remindersOn": "Activar recordatorios",
-          "remindersOff": "Desactivar recordatorios"
+          "remindersOff": "Desactivar recordatorios",
+          "collectors": "Quién puede cobrar"
+        },
+        "toCheck": {
+          "title": "Pagos avisados por socios",
+          "count": "{count, plural, one {1 pago por comprobar} other {# pagos por comprobar}}",
+          "hint": "Ya cuentan como pagados. Compruébalos en el banco y márcalos; si alguno no llegó, anúlalo.",
+          "mark": "Comprobado"
+        },
+        "cash": {
+          "title": "Efectivo sin ingresar",
+          "markDeposited": "Marcar como ingresado",
+          "confirmTitle": "¿Ya está ingresado?",
+          "confirmBody": "{name} ha entregado o ingresado {amount}. Dejará de figurar en su mano.",
+          "undo": "Deshacer"
         }
       },
       "settings": {
@@ -2337,6 +2351,36 @@
         "none": "Nadie con ese nombre",
         "recorded": "Anotado: {name} · {amount}",
         "tally": "{count, plural, one {1 pago} other {# pagos}} · {cash} en efectivo"
+      },
+      "report": {
+        "open": "He pagado",
+        "title": "He pagado",
+        "hint": "Avisa a la junta de que ya has pagado. Tu cuota queda al día al momento; la junta lo comprobará.",
+        "forWhom": "¿De quién es la cuota?",
+        "receipt": "Añadir justificante (opcional)",
+        "receiptAdded": "Justificante añadido",
+        "receiptRemove": "Quitar",
+        "save": "Avisar a la junta"
+      },
+      "source": {
+        "socio": "Avisado por el socio",
+        "cobrador": "Cobrado por {name}"
+      },
+      "heldBy": "En manos de {name}",
+      "deposited": "Ingresado",
+      "checked": "Comprobado",
+      "receipt": "Ver justificante",
+      "collector": {
+        "title": "Cobras cuotas en efectivo",
+        "open": "Cobrar en efectivo",
+        "holding": "Tienes {amount} en mano, sin entregar",
+        "nothing": "No tienes efectivo pendiente de entregar",
+        "hint": "Lo que cobres queda a tu nombre hasta que la junta lo marque como ingresado."
+      },
+      "collectors": {
+        "title": "Quién puede cobrar en efectivo",
+        "hint": "La junta siempre puede. Elige qué integrantes más pueden anotar cuotas cobradas en mano.",
+        "empty": "No hay más integrantes en el grupo"
       }
     },
     "myCuota": {

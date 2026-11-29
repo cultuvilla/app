@@ -3,9 +3,12 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { buildSocioData, type SocioDataInput } from '@cultuvilla/shared/models/organization';
 import { madridDayKey } from '@cultuvilla/shared/models/event';
 import {
+  checkCuotaPayments,
   fetchCuotaAgeTiers,
   recordCuotaPayment,
   reverseCuotaPayment,
+  setCuotaCollector,
+  uncheckCuotaPayment,
   saveCuotaSettings,
   setCuotaAssignment,
 } from '@cultuvilla/shared/services/cuotaService';
@@ -40,6 +43,15 @@ jest.mock('@cultuvilla/shared/services/cuotaService', () =>
         watchCuotaAssignments: mockWatcher('assignments'),
         watchCuotaPeriodPayments: mockWatcher('payments'),
         watchCuotaPeriodReminders: mockWatcher('reminders'),
+        watchCuotaPaymentChecks: mockWatcher('checks'),
+        watchCuotaReportedPayments: mockWatcher('reported'),
+        watchCuotaHeldPayments: mockWatcher('held'),
+        watchCuotaReversals: mockWatcher('reversals'),
+        watchCuotaCollectors: mockWatcher('collectors'),
+        watchReceipt: mockWatcher('receipt'),
+        checkCuotaPayments: async () => undefined,
+        uncheckCuotaPayment: async () => undefined,
+        setCuotaCollector: async () => undefined,
         saveCuotaSettings: async () => undefined,
         setCuotaAssignment: async () => undefined,
         recordCuotaPayment: async () => 'new',
@@ -99,6 +111,8 @@ beforeEach(() => {
   ]);
   setWatched('assignments', []);
   setWatched('payments', [PAID]);
+  for (const name of ['checks', 'reported', 'held', 'reversals', 'collectors']) setWatched(name, []);
+  setWatched('receipt', null);
   setWatched('reminders', [{ id: `${YEAR}_after_Paco`, socioId: 'Paco', periodKey: YEAR, stage: 'after', recipientUid: null, push: false, email: true, signerName: 'Tesorera', sentAt: new Date() }]);
 });
 
@@ -453,6 +467,7 @@ describe('CuotaAdmin', () => {
         'org1',
         { socioId: 'Paco', periodKey: YEAR, amountCents: 3000, method: 'efectivo', paidOn: TODAY, note: '' },
         'u-admin',
+        { holdsCash: true },
       ),
     );
     await waitFor(() => expect(getByTestId('cuota-desk-tally')).toHaveTextContent(/1\|30,00/));
@@ -471,5 +486,66 @@ describe('CuotaAdmin', () => {
     fireEvent.press(getByTestId('cuota-desk-result-Ana'));
     fireEvent.press(getByTestId('cuota-desk-method-transferencia'));
     expect(recordCuotaPayment).toHaveBeenCalledTimes(2);
+  });
+
+  it('lists the cash each member holds and marks it ingresado after confirming', async () => {
+    setWatched('settings', SETTINGS);
+    const cash = (id: string, amountCents: number) => ({
+      ...PAID, id, socioId: 'Paco', amountCents, method: 'efectivo', recordedBy: 'u-ana', source: 'cobrador', heldBy: 'u-ana', hasReceipt: false,
+    });
+    setWatched('held', [cash('c1', 3000), cash('c2', 1500), cash('c3', 900)]);
+    setWatched('reversals', [{ ...PAID, id: 'rev_c3', kind: 'reversal', reversesId: 'c3' }]);
+    setWatched('checks', [{ id: 'c2', heldBy: 'u-ana', checkedBy: 'u-admin', checkedAt: new Date() }]);
+    const { getByTestId } = renderAdmin();
+    expect(getByTestId('cuota-cash')).toHaveTextContent(/groups.cuota.admin.cash.title/);
+    expect(getByTestId('cuota-cash-u-ana')).toHaveTextContent(/Ana.*30,00/);
+    fireEvent.press(getByTestId('cuota-cash-u-ana'));
+    expect(getByTestId('cuota-cash-sheet')).toBeTruthy();
+    // Only the open cash: c2 is ingresado, c3 reversed.
+    expect(getByTestId('cuota-cash-entry-c1')).toBeTruthy();
+    fireEvent.press(getByTestId('cuota-cash-deposit'));
+    pressConfirm();
+    await waitFor(() => expect(checkCuotaPayments).toHaveBeenCalledWith('org1', [expect.objectContaining({ id: 'c1' })], 'u-admin'));
+  });
+
+  it('lists the payments socios reported until each is checked', async () => {
+    setWatched('settings', SETTINGS);
+    setWatched('reported', [{ ...PAID, id: 'r1', recordedBy: 'u-ana', source: 'socio', heldBy: null, hasReceipt: true }]);
+    setWatched('receipt', { id: 'r1', url: 'https://x.test/r.jpg', uploadedBy: 'u-ana', uploadedAt: new Date() });
+    const { getByTestId } = renderAdmin();
+    expect(getByTestId('cuota-to-check')).toHaveTextContent(/groups.cuota.admin.toCheck.count:1/);
+    fireEvent.press(getByTestId('cuota-to-check'));
+    expect(getByTestId('cuota-to-check-sheet')).toBeTruthy();
+    expect(getByTestId('cuota-to-check-r1')).toHaveTextContent(/Ana/);
+    expect(getByTestId('cuota-receipt-r1')).toBeTruthy();
+    fireEvent.press(getByTestId('cuota-check-r1'));
+    await waitFor(() => expect(checkCuotaPayments).toHaveBeenCalledWith('org1', [expect.objectContaining({ id: 'r1' })], 'u-admin'));
+  });
+
+  it('lets the junta choose which integrantes may collect cash', async () => {
+    setWatched('settings', SETTINGS);
+    const { getByTestId, queryByTestId } = renderAdmin();
+    fireEvent.press(getByTestId('cuota-more'));
+    fireEvent.press(getByTestId('cuota-menu-collectors'));
+    expect(getByTestId('cuota-collectors-sheet')).toBeTruthy();
+    // The junta always may: only Ana gets a switch.
+    expect(queryByTestId('cuota-collector-u-admin')).toBeNull();
+    fireEvent.press(getByTestId('cuota-collector-u-ana'));
+    await waitFor(() => expect(setCuotaCollector).toHaveBeenCalledWith('org1', 'u-ana', true, 'u-admin'));
+  });
+
+  it('marks a ticked entry on the socio record and lets the junta undo it', async () => {
+    setWatched('settings', SETTINGS);
+    setWatched('socios', [socio('Tesorera', { uid: 'u-admin' })]);
+    setWatched('payments', [{ ...PAID, socioId: 'Tesorera' }]);
+    setWatched('checks', [{ id: 'p1', heldBy: null, checkedBy: 'u-admin', checkedAt: new Date() }]);
+    const { getByTestId } = renderAdmin();
+    fireEvent.press(getByTestId('cuota-filter-paid'));
+    fireEvent.press(getByTestId('cuota-row-Tesorera'));
+    fireEvent.press(getByTestId('cuota-uncheck-p1'));
+    await waitFor(() => expect(uncheckCuotaPayment).toHaveBeenCalledWith('org1', 'p1'));
+    fireEvent.press(getByTestId('cuota-more'));
+    fireEvent.press(getByTestId('cuota-menu-collectors'));
+    expect(getByTestId('cuota-collectors-empty')).toBeTruthy();
   });
 });

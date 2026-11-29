@@ -5,6 +5,7 @@ export * from './OrgPresenceRequestDataModel';
 export * from './OrgRequestFormSchema';
 export * from './SocioDataModel';
 export * from './CuotaDataModel';
+export * from './CuotaCustodyModel';
 export * from './cuotaStatus';
 export * from './cuotaAgeTiers';
 export * from './GroupTaskDataModel';
