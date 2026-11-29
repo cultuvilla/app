@@ -775,11 +775,26 @@
         "draftTitle": "El resumen de Fiestas {year} está listo",
         "draftBody": "Revísalo, descarga la portada o compártela, y publícalo para que aparezca en el pueblo.",
         "review": "Revisar resumen"
+      },
+      "otherYears": {
+        "title": "Fiestas de otros años",
+        "row": "Fiestas {year}"
       }
     },
     "otherVillages": {
       "title": "Descubre otros pueblos",
       "seeAll": "Ver todos"
+    },
+    "familyVillage": {
+      "titleOne": "¿{names} es de {village}?",
+      "titleOther": "¿{names} son de {village}?",
+      "bodyOne": "Aún no tiene pueblo en Cultuvilla. Si lo marcas, saldrá con la gente de {village}.",
+      "bodyOther": "Aún no tienen pueblo en Cultuvilla. Si lo marcas, saldrán con la gente de {village}.",
+      "confirmOne": "Sí, es de {village}",
+      "confirmOther": "Sí, son de {village}",
+      "dismiss": "Ahora no",
+      "namesAnd": "{list} y {last}",
+      "namesMore": "{list} y {count} más"
     }
   },
   "villages": {
