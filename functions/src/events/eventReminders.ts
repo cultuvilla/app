@@ -5,7 +5,7 @@ import {
   eventsCollection,
   userNotificationsCollection,
 } from '@cultuvilla/shared/firebase/refs/admin';
-import { buildNotificationData, EVENT_TZ } from '@cultuvilla/shared/models';
+import { buildNotificationData, EVENT_TZ, seatHolderUids } from '@cultuvilla/shared/models';
 import { formatDate } from '@cultuvilla/shared/utils';
 import { expireReservaBookings, sendReservaReminders } from '../organizations/sendReservaReminders';
 import { defineSchedule } from '../shared/define/defineSchedule';
@@ -67,12 +67,13 @@ export const sendEventReminders = defineSchedule('sendEventReminders', { schedul
     if (regs.empty) continue;
 
     // One person can hold several seats (their family). One reminder each.
-    // Walk-ins have no account, so an empty userId is skipped.
-    const userIds = new Set<string>();
-    for (const r of regs.docs) {
-      const uid: unknown = r.get('userId');
-      if (typeof uid === 'string' && uid.length > 0) userIds.add(uid);
-    }
+    // Walk-ins have no account, so they are skipped.
+    const userIds = seatHolderUids(
+      regs.docs.flatMap((r) => {
+        const uid: unknown = r.get('userId');
+        return typeof uid === 'string' ? [{ userId: uid }] : [];
+      }),
+    );
 
     const when = formatDate(event.startDate, 'short', EVENT_TZ);
     const writer = db.bulkWriter();

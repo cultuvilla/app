@@ -16,6 +16,7 @@ import {
   buildNotificationData,
   buildSeatTokenData,
   OPEN_SEAT_NAME,
+  seatHolderUid,
 } from '@cultuvilla/shared/models';
 import type { EventData } from '@cultuvilla/shared';
 import type { CancelledEmailAttendee } from '@cultuvilla/shared/email';
@@ -225,15 +226,18 @@ export async function cancelRegistrationAs({
     const lostSeats = (groupSeats?.docs.map((d) => d.data()) ?? [reg]).filter((r) => !r.isOpenSeat);
     const recipients: CancellationRecipient[] = [];
     for (const seat of lostSeats) {
-      const existing = recipients.find((r) => r.userId === seat.userId);
+      // A walk-in has no account to tell; the seat still goes.
+      const holder = seatHolderUid(seat);
+      if (holder === null) continue;
+      const existing = recipients.find((r) => r.userId === holder);
       if (existing) {
         existing.attendees.push({ name: seat.name });
         continue;
       }
       recipients.push({
-        userId: seat.userId,
+        userId: holder,
         attendees: [{ name: seat.name }],
-        selfInflicted: seat.userId === uid,
+        selfInflicted: holder === uid,
       });
     }
 

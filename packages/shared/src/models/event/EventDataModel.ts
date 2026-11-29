@@ -337,6 +337,16 @@ export function madridDayKey(d: Date): string {
 }
 
 /**
+ * The day key `days` calendar days after `key` (both `YYYY-MM-DD`, as
+ * `madridDayKey` returns). Pure calendar arithmetic, so neither the device's
+ * timezone nor a DST switch can move it.
+ */
+export function addDaysToDayKey(key: string, days: number): string {
+  // ISO date-only strings parse as UTC midnight; a UTC day is always 24 h.
+  return new Date(Date.parse(key) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
  * The instant the Europe/Madrid day containing `now` began. Exactly the cut
  * `isStartDayOver` makes, as a Date a query can range on: `d` is a past day
  * iff `d < startOfMadridDay(now)`. Independent of the device's timezone.
