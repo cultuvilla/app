@@ -19,6 +19,12 @@ import { observability } from './observability/observabilityService';
 export type Unwatch = Unsubscribe;
 export type WatchError = (error: Error) => void;
 
+// DIAG (h60, not for merge): trace the cuota settings listener to the Simulator log.
+function h60Trace(event: string, detail: Record<string, unknown>): void {
+  // console.error: the only console level a Release build sends to os_log.
+  console.error(`[h60-trace] ${String(Date.now())} ${event} ${JSON.stringify(detail)}`);
+}
+
 function allAnswered<T>(parts: (T[] | undefined)[]): parts is T[][] {
   return parts.every((rows) => rows !== undefined);
 }
@@ -88,9 +94,15 @@ export function watchDoc<T>(
   onNext: (row: (T & { id: string }) | null) => void,
   onError: WatchError,
 ): Unwatch {
+  const traced = ref.path.includes('cuotaSettings');
+  if (traced) h60Trace('doc-listen', { path: ref.path });
   return onSnapshot(
     ref,
     (snap) => {
+      if (traced) {
+        const meta = (snap as unknown as { metadata: { fromCache: boolean; hasPendingWrites: boolean } }).metadata;
+        h60Trace('doc', { path: ref.path, exists: snap.exists(), fromCache: meta.fromCache, pending: meta.hasPendingWrites });
+      }
       // Check existence before `data()`: the native SDK runs the converter on a
       // missing doc too, and the strict schema throws on its empty data.
       readOrReport(
@@ -104,6 +116,7 @@ export function watchDoc<T>(
       );
     },
     (err: unknown) => {
+      if (traced) h60Trace('doc-error', { path: ref.path, err: String(err) });
       onError(asError(err));
     },
   );

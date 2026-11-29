@@ -117,7 +117,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        # DIAG (h60, not for merge): a dispatch that names flows uses one shard.
+        shard: ${{ fromJSON(inputs.flows == '' && '[1, 2, 3, 4, 5]' || '[1]') }}
     # Job-level, not just on the suite step: the boot step reads them too, so a
     # shard a dispatched selection leaves empty skips its cold boot.
     env:
@@ -126,7 +127,7 @@ jobs:
       # firebase-tools logged "Failed to load function." and the app's callable
       # came back as "No hemos podido contactar con el servidor" (flows 11, 72).
       FUNCTIONS_DISCOVERY_TIMEOUT: '120'
-      E2E_SHARD: ${{ matrix.shard }}/5
+      E2E_SHARD: ${{ inputs.flows == '' && format('{0}/5', matrix.shard) || '' }}
       # Empty on every event but a dispatch that names flows.
       E2E_NATIVE_FLOW: ${{ inputs.flows }}
 
@@ -250,7 +251,30 @@ jobs:
           # as an "Unexpected rules runtime error" warning; it is harmless.
           EMULATOR_JAVA_TOOL_OPTIONS: >-
             -Xlog:gc:file=${{ github.workspace }}/apps/mobile/e2e/native/report/emulator-gc-%p.log:uptime,time
-        run: pnpm test:e2e:ios
+          H60_REPS: ${{ inputs.flows == '' && '1' || '3' }}
+        run: |
+          if [ "$H60_REPS" = 1 ]; then pnpm test:e2e:ios; exit $?; fi
+          set +e
+          udid="$(xcrun simctl list devices booted -j | jq -r '[.devices[][] | select(.state == "Booted")][0].udid')"
+          for sub in com.google.firebase com.google.firebase.firestore; do
+            xcrun simctl spawn "$udid" log config --subsystem "$sub" --mode "level:debug,persist:debug"
+          done
+          R=apps/mobile/e2e/native/report
+          mkdir -p "$R"
+          failed=0
+          for rep in $(seq 1 "$H60_REPS"); do
+            start="$(date '+%Y-%m-%d %H:%M:%S')"
+            echo "== rep $rep start $start" | tee -a "$R/h60-reps.log"
+            pnpm test:e2e:ios; rc=$?
+            echo "== rep $rep end rc=$rc" | tee -a "$R/h60-reps.log"
+            [ "$rc" = 0 ] || failed=1
+            d="$R/rep-$rep"; mkdir -p "$d"
+            cp firestore-debug.log "$d/" 2>/dev/null || true
+            xcrun simctl spawn "$udid" log show --start "$start" --style compact --info --debug \
+              --predicate 'process == "Dev" AND (eventMessage CONTAINS "[h60-trace]" OR composedMessage CONTAINS "FirebaseFirestore")' \
+              2>/dev/null | gzip > "$d/app-firestore.log.gz" || true
+          done
+          exit $failed
 
       # Why the Simulator ended an app process: runningboardd and SpringBoard
       # log the reason (a crash, a memory limit, a launch watchdog). Maestro's
