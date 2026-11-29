@@ -230,13 +230,13 @@ describe('prod deep-link association files', () => {
     }
   });
 
-  it('claims the whole host except sign-in, like dev and beta', () => {
+  it('claims the whole host except sign-in and the view beacon, like dev and beta', () => {
     // A village-first URL can start with any pueblo slug, so the app claims every
-    // path; `/entrar` stays in the browser. The association file applies to EVERY
+    // path; `/entrar` stays in the browser, and `/_v` is the read site's view beacon. The association file applies to EVERY
     // installed version of the app, so this claim is safe only because every iOS
     // binary at or above `minSupported` (first: 1.2.1) routes the village-first URLs.
     for (const detail of association.applinks.details) {
-      expect(detail.paths).toEqual(['NOT /entrar', 'NOT /entrar/*', '*']);
+      expect(detail.paths).toEqual(['NOT /entrar', 'NOT /entrar/*', 'NOT /_v/*', '*']);
     }
   });
 });
