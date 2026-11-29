@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,9 +14,10 @@ import { DetailSectionHeading } from './DetailSectionHeading';
 import { userHref } from '../../lib/navigation/routes';
 import { showAlert } from '../../lib/dialogs';
 import { useT } from '../../lib/i18n';
+import { useWatch } from '../../lib/hooks/useWatch';
 import {
-  getPendingOrgJoinRequests,
   respondToOrgJoinRequest,
+  watchPendingOrgJoinRequests,
   type OrgJoinDecision,
 } from '@cultuvilla/shared/services/orgJoinRequestService';
 import { getPersonByUserId } from '@cultuvilla/shared/services/personService';
@@ -103,29 +104,35 @@ export function OrgJoinRequests({
   banner?: boolean;
 }) {
   const { t } = useT();
-  const [requests, setRequests] = useState<OrgJoinRequestData[]>([]);
+  // Live, not read once: a one-shot read that came back empty or failed left the
+  // section blank until the screen was rebuilt (ios-e2e flow 70 found no
+  // approve button for a request filed seconds before).
+  const pending = useWatch<OrgJoinRequestData[]>('orgJoinRequests:watchPending', orgId, (next, error) =>
+    watchPendingOrgJoinRequests(orgId, next, error),
+  );
+  const requests = pending.data ?? [];
   const [requesters, setRequesters] = useState<Record<string, Requester>>({});
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState(false);
 
-  const load = useCallback(async () => {
-    const pending = await getPendingOrgJoinRequests(orgId).catch(() => []);
-    setRequests(pending);
-    const resolved = await Promise.all(
-      pending.map(async (r) => [r.userId, await resolveRequester(r.userId, r.userId)] as const),
-    );
-    setRequesters(Object.fromEntries(resolved));
-  }, [orgId]);
-
+  const requesterIds = requests.map((r) => r.userId).join(',');
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!requesterIds) return;
+    let current = true;
+    void Promise.all(
+      requesterIds.split(',').map(async (uid) => [uid, await resolveRequester(uid, uid)] as const),
+    ).then((resolved) => {
+      if (current) setRequesters(Object.fromEntries(resolved));
+    });
+    return () => {
+      current = false;
+    };
+  }, [requesterIds]);
 
   const decide = (request: OrgJoinRequestData, decision: OrgJoinDecision) => {
     setBusyUserId(request.userId);
     respondToOrgJoinRequest(request.orgId, request.userId, decision)
-      .then(async () => {
-        await load();
+      .then(() => {
         onResolved?.();
       })
       .catch((e: unknown) => showAlert(e instanceof Error ? e.message : String(e)))
