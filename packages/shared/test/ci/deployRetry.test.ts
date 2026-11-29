@@ -33,12 +33,7 @@ describe('deploy-firebase.yml deploys through the retry wrapper', () => {
     expect(step).toContain(`run: node scripts/firebase-deploy.mjs ${only} --project "$FIREBASE_ALIAS" --non-interactive`);
   });
 
-  // production-release.yml reads this step's conclusion by name.
-  it('keeps the step name production-release.yml reads', () => {
-    const release = readFileSync(resolve(repoRoot, '.github/workflows/production-release.yml'), 'utf-8');
-    expect(release).toContain('select(.name == "Deploy Cloud Functions")');
-    expect(deploy).toMatch(/^ {6}- name: Deploy Cloud Functions$/m);
-  });
+  // The step name production-release reads is pinned by announceWhenLive.test.ts.
 
   // Two retries of a full functions deploy (~4 min each) plus 3 min of waits
   // must still fit the job.
