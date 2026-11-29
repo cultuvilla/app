@@ -63,6 +63,7 @@ import { MAP_ZOOM_DEFAULT } from '@cultuvilla/shared/services/mapsService';
 import { useScrollEnabledWhileZooming } from '../primitives/ImageZoomOverlay';
 import { newsImageDownloadURL } from '@cultuvilla/shared/services/imageService';
 import type { NewsPostData } from '@cultuvilla/shared/models/news/NewsPostDataModel';
+import { orgHubRow, showsTypeInsteadOfCount } from '@cultuvilla/shared/models/organization/OrganizationDataModel';
 import { formatDate, formatFestivalPosterDates, selectWeekAgenda } from '@cultuvilla/shared/utils';
 import {
   escudoFullUrl,
@@ -201,12 +202,12 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
   // pending state left to filter here. Organizations keep the real
   // pending/approved/rejected review flow, so they still need the filter.
   const visibleOrgs = organizations.filter((o) => isProposalVisible(o.status, o.requestedBy, caps));
-  const penas = visibleOrgs.filter((o) => o.type === 'peña');
+  const penas = visibleOrgs.filter((o) => orgHubRow(o.type) === 'peñas');
+  const agrupaciones = visibleOrgs.filter((o) => orgHubRow(o.type) === 'grupos');
   // The week's public events, for «Compartir la semana». Members only: they are
   // the ones in the pueblo's WhatsApp group. Hidden while events load.
   const weekEvents =
     isMember && sectionStatus.events === 'ready' ? selectWeekAgenda(events, new Date()) : [];
-  const agrupaciones = visibleOrgs.filter((o) => o.type !== 'peña');
 
   // Censo CTA label: "Editar censo" once every current question has a non-empty
   // answer; "Rellenar censo" otherwise. A newly-added (still-unanswered)
@@ -399,7 +400,11 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
               org={o}
               villageId={village.id}
               villageSlug={villageSlug}
-              sub={o.type === 'comisión' ? t('organization.comisión') : t('village.hub.memberCount', { count: o.memberCount })}
+              sub={
+                showsTypeInsteadOfCount(o.type)
+                  ? t(`organization.${o.type}`)
+                  : t('village.hub.memberCount', { count: o.memberCount })
+              }
               icon={o.type === 'comisión' ? 'sparkles-outline' : 'business-outline'}
             />
           ))}

@@ -47,9 +47,11 @@ async function seedEvent(opts: {
   signupEnabled?: boolean;
   visibilityOrgId?: string | null;
   status?: 'published' | 'cancelled' | 'completed';
+  prices?: Record<string, unknown> | null;
 }): Promise<void> {
   const now = new Date();
   await admin.firestore().doc(`events/${EVENT_ID}`).set({
+    ...(opts.prices !== undefined ? { prices: opts.prices } : {}),
     signupFields: opts.signupFields ?? [],
     signupEnabled: opts.signupEnabled ?? true,
     visibility: opts.visibilityOrgId ? 'organization' : 'public',
@@ -795,5 +797,93 @@ describe('registerToEvent — private events', () => {
       data: { eventId: EVENT_ID, registrants: [{ personId: 'p3', name: 'Carmen' }] },
     });
     expect(result.registrations.map((r) => r.status)).toEqual(['confirmed']);
+  });
+
+  describe('prices', () => {
+    const PRICES = { orgId: 'org1', socioCents: 0, adultCents: 1500, childCents: 800, childUpToAge: 12 };
+
+    async function seedPerson(personId: string, userId: string | null, year: number): Promise<void> {
+      await admin.firestore().doc(`persons/${personId}`).set({
+        givenName: personId,
+        middleNames: [],
+        firstSurname: 'Gómez',
+        secondSurname: null,
+        nickname: null,
+        sex: null,
+        birthday: { year, month: 1, day: 1 },
+        deathDate: null,
+        birthPlace: null,
+        burialPlace: null,
+        municipalityLinks: [],
+        occupations: [],
+        biography: null,
+        photoURL: null,
+        userId,
+        isPublic: true,
+        createdBy: USER_ID,
+        createdAt: new Date(),
+      });
+    }
+
+    async function seedSocio(id: string, row: { uid?: string; personId?: string; baja?: boolean }): Promise<void> {
+      await admin.firestore().doc(`organizations/org1/socios/${id}`).set({
+        kind: row.uid ? 'member' : 'persona',
+        socioNumber: null,
+        displayName: id,
+        uid: row.uid ?? null,
+        personId: row.personId ?? null,
+        responsibleUid: row.uid ? null : USER_ID,
+        adminTitle: null,
+        altaAt: new Date(),
+        bajaAt: row.baja ? new Date() : null,
+        memberJoinedAt: null,
+        createdBy: USER_ID,
+      });
+    }
+
+    it('stamps each attendee with the cheapest tier they qualify for, from the roster and their age', async () => {
+      await seedEvent({ maxAttendees: null, prices: PRICES });
+      const year = new Date().getFullYear();
+      await seedPerson('alice-self', USER_ID, 1985);
+      await seedPerson('kid', null, year - 6);
+      await seedPerson('guest', null, 1980);
+      await seedPerson('ex-socio', null, 1970);
+      await seedSocio('s-alice', { uid: USER_ID });
+      await seedSocio('s-ex', { personId: 'ex-socio', baja: true });
+
+      const result = await callRegister({
+        uid: USER_ID,
+        data: {
+          eventId: EVENT_ID,
+          registrants: [
+            { personId: 'alice-self', name: 'Alice' },
+            { personId: 'kid', name: 'Kid' },
+            { personId: 'guest', name: 'Guest' },
+            { personId: 'ex-socio', name: 'Ex' },
+          ],
+        },
+      });
+
+      const rows = await Promise.all(
+        result.registrations.map(async (r) => (await admin.firestore().doc(`events/${EVENT_ID}/registrations/${r.id}`).get()).data()),
+      );
+      expect(rows.map((r) => [r?.personId, r?.priceTier, r?.priceCents])).toEqual([
+        ['alice-self', 'socio', 0],
+        ['kid', 'child', 800],
+        ['guest', 'adult', 1500],
+        ['ex-socio', 'adult', 1500],
+      ]);
+    });
+
+    it('leaves the price null on an event without prices', async () => {
+      await seedEvent({ maxAttendees: null });
+      await seedPerson('alice-self', USER_ID, 1985);
+      const result = await callRegister({
+        uid: USER_ID,
+        data: { eventId: EVENT_ID, registrants: [{ personId: 'alice-self', name: 'Alice' }] },
+      });
+      const row = (await admin.firestore().doc(`events/${EVENT_ID}/registrations/${result.registrations[0]?.id ?? ''}`).get()).data();
+      expect(row).toMatchObject({ priceTier: null, priceCents: null });
+    });
   });
 });
