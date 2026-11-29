@@ -40,12 +40,14 @@ onFlowComplete:
 - assertVisible: ${COMMENT_BODY}
 
 # Report.
-- tapOn:
-    id: 'comment-report-${COMMENT_ID}'
-- extendedWaitUntil:
-    visible:
-      id: 'report-reason-spam'
-    timeout: 10000
+# The flag is a 24 pt target at the end of the screen, and the scroll that
+# brought it up can still be bouncing back: a tap aimed at it missed by 30 pt
+# and the sheet never opened (ios-e2e 46287198622, passed on retry).
+- runFlow:
+    file: ../subflows/tap-until.yaml
+    env:
+      TAP: 'comment-report-${COMMENT_ID}'
+      EXPECT: 'report-reason-spam'
 - tapOn:
     id: 'report-reason-spam'
 - extendedWaitUntil:
@@ -74,12 +76,11 @@ onFlowComplete:
 - assertTrue: ${output.ok == 'true'}
 
 # Block: the author's comment disappears for the viewer.
-- tapOn:
-    id: 'comment-report-${COMMENT_ID}'
-- extendedWaitUntil:
-    visible:
-      id: 'report-block-user'
-    timeout: 10000
+- runFlow:
+    file: ../subflows/tap-until.yaml
+    env:
+      TAP: 'comment-report-${COMMENT_ID}'
+      EXPECT: 'report-block-user'
 - tapOn:
     id: 'report-block-user'
 - extendedWaitUntil:
