@@ -1,0 +1,500 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`email HTML is pinned byte for byte > cuota reminder: afterHouseholdNoPayNoSigner 1`] = `
+"<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cuota 2026 de Asociación &lt;La Anduela&gt;: pendiente de pago</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f4f1ec; font-family:Helvetica, Arial, sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f1ec; padding:24px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden;">
+            <tr>
+              <td style="background-color:#2f5233; padding:20px 24px; text-align:center;">
+                <span style="color:#ffffff; font-size:20px; font-weight:bold;">Asociación &lt;La Anduela&gt;</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 24px;">
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Hola:</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">La cuota 2026 de Asociación &lt;La Anduela&gt; venció el 1 de marzo de 2026 y todavía no nos consta el pago.</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 12px;">
+                  <tr><td style="padding:6px 0; font-size:15px; color:#2b2b2b;"><strong>Ana</strong>: 30,00 €<br /><span style="font-size:13px; color:#5a5a5a;">Concepto: Cuota 2026 — Ana</span></td></tr>
+                  <tr><td style="padding:6px 0; font-size:15px; color:#2b2b2b;"><strong>Leo</strong>: 15,00 €<br /><span style="font-size:13px; color:#5a5a5a;">Concepto: Cuota 2026 — Leo</span></td></tr>
+                </table>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b; font-weight:bold;">Total: 45,00 €</p>
+                
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b; color:#5a5a5a; font-size:14px;">Si ya la has pagado, no hagas caso de este mensaje: la anotaremos en cuanto la veamos.</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px auto 24px;">
+                  <tr>
+                    <td align="center" style="border-radius:8px; background-color:#2f5233;">
+                      <a href="https://cultuvilla.es/grupos?grupo=org1&amp;x=1" target="_blank" style="display:inline-block; padding:12px 24px; color:#ffffff; text-decoration:none; font-size:15px; font-weight:bold; border-radius:8px;">Ver mi cuota</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0; font-size:15px; color:#2b2b2b; font-weight:bold;">La junta de Asociación &lt;La Anduela&gt;</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 24px; background-color:#f4f1ec; text-align:center; font-size:12px; color:#8a8a8a;">
+                Enviado con Cultuvilla en nombre de la junta. Cultuvilla no cobra ni guarda ningún pago.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>"
+`;
+
+exports[`email HTML is pinned byte for byte > cuota reminder: before 1`] = `
+"<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cuota 2026 de Asociación &lt;La Anduela&gt;: vence el 1 de marzo de 2026</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f4f1ec; font-family:Helvetica, Arial, sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f1ec; padding:24px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden;">
+            <tr>
+              <td style="background-color:#2f5233; padding:20px 24px; text-align:center;">
+                <span style="color:#ffffff; font-size:20px; font-weight:bold;">Asociación &lt;La Anduela&gt;</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 24px;">
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Hola:</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Te recordamos que la cuota 2026 de Asociación &lt;La Anduela&gt; vence el 1 de marzo de 2026.</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 12px;">
+                  <tr><td style="padding:6px 0; font-size:15px; color:#2b2b2b;"><strong>Ana García</strong>: 30,00 €<br /><span style="font-size:13px; color:#5a5a5a;">Concepto: Cuota 2026 — Ana García</span></td></tr>
+                </table>
+                
+                <p style="margin:16px 0 8px; font-size:14px; font-weight:bold; color:#5a5a5a; text-transform:uppercase; letter-spacing:0.5px;">Cómo pagar</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Bizum: 600111222</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Transferencia: ES12 3456</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Paga en el bar &amp; avisa</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b; color:#5a5a5a; font-size:14px;">Si ya la has pagado, no hagas caso de este mensaje: la anotaremos en cuanto la veamos.</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px auto 24px;">
+                  <tr>
+                    <td align="center" style="border-radius:8px; background-color:#2f5233;">
+                      <a href="https://cultuvilla.es/grupos?grupo=org1&amp;x=1" target="_blank" style="display:inline-block; padding:12px 24px; color:#ffffff; text-decoration:none; font-size:15px; font-weight:bold; border-radius:8px;">Ver mi cuota</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0; font-size:15px; color:#2b2b2b; font-weight:bold;">Luis Pérez</p>
+                <p style="margin:0; font-size:15px; color:#5a5a5a;">Tesorería · Asociación &lt;La Anduela&gt;</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 24px; background-color:#f4f1ec; text-align:center; font-size:12px; color:#8a8a8a;">
+                Enviado con Cultuvilla en nombre de la junta. Cultuvilla no cobra ni guarda ningún pago.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>"
+`;
+
+exports[`email HTML is pinned byte for byte > cuota reminder: untitledSigner 1`] = `
+"<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cuota 2026 de Asociación &lt;La Anduela&gt;: vence el 1 de marzo de 2026</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f4f1ec; font-family:Helvetica, Arial, sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f1ec; padding:24px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden;">
+            <tr>
+              <td style="background-color:#2f5233; padding:20px 24px; text-align:center;">
+                <span style="color:#ffffff; font-size:20px; font-weight:bold;">Asociación &lt;La Anduela&gt;</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 24px;">
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Hola:</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Te recordamos que la cuota 2026 de Asociación &lt;La Anduela&gt; vence el 1 de marzo de 2026.</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 12px;">
+                  <tr><td style="padding:6px 0; font-size:15px; color:#2b2b2b;"><strong>Ana García</strong>: 30,00 €<br /><span style="font-size:13px; color:#5a5a5a;">Concepto: Cuota 2026 — Ana García</span></td></tr>
+                </table>
+                
+                <p style="margin:16px 0 8px; font-size:14px; font-weight:bold; color:#5a5a5a; text-transform:uppercase; letter-spacing:0.5px;">Cómo pagar</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Bizum: 600111222</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Transferencia: ES12 3456</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Paga en el bar &amp; avisa</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b; color:#5a5a5a; font-size:14px;">Si ya la has pagado, no hagas caso de este mensaje: la anotaremos en cuanto la veamos.</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px auto 24px;">
+                  <tr>
+                    <td align="center" style="border-radius:8px; background-color:#2f5233;">
+                      <a href="https://cultuvilla.es/grupos?grupo=org1&amp;x=1" target="_blank" style="display:inline-block; padding:12px 24px; color:#ffffff; text-decoration:none; font-size:15px; font-weight:bold; border-radius:8px;">Ver mi cuota</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0; font-size:15px; color:#2b2b2b; font-weight:bold;">Marta</p>
+                <p style="margin:0; font-size:15px; color:#5a5a5a;">Asociación &lt;La Anduela&gt;</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 24px; background-color:#f4f1ec; text-align:center; font-size:12px; color:#8a8a8a;">
+                Enviado con Cultuvilla en nombre de la junta. Cultuvilla no cobra ni guarda ningún pago.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>"
+`;
+
+exports[`email HTML is pinned byte for byte > group message: message 1`] = `
+"<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Asamblea anual · Asociación La Anduela</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f4f1ec; font-family:Helvetica, Arial, sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f1ec; padding:24px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden;">
+            <tr>
+              <td style="background-color:#2f5233; padding:20px 24px; text-align:center;">
+                <span style="color:#ffffff; font-size:20px; font-weight:bold;">Asociación La Anduela</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 24px;">
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b; font-size:18px; font-weight:bold;">Asamblea anual</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Será el sábado a las 18:00.<br />En el local.</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Traed &lt;ideas&gt; &amp; ganas.</p>
+                
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px auto 24px;">
+                  <tr>
+                    <td align="center" style="border-radius:8px; background-color:#2f5233;">
+                      <a href="https://cultuvilla.es/grupos?grupo=org1" target="_blank" style="display:inline-block; padding:12px 24px; color:#ffffff; text-decoration:none; font-size:15px; font-weight:bold; border-radius:8px;">Abrir en la app</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0; font-size:15px; color:#2b2b2b; font-weight:bold;">Luis Pérez</p>
+                <p style="margin:0; font-size:15px; color:#5a5a5a;">Secretaría · Asociación La Anduela</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 24px; background-color:#f4f1ec; text-align:center; font-size:12px; color:#8a8a8a;">
+                Enviado con Cultuvilla en nombre de la junta del grupo.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>"
+`;
+
+exports[`email HTML is pinned byte for byte > group message: poll 1`] = `
+"<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Asamblea anual · Asociación La Anduela</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f4f1ec; font-family:Helvetica, Arial, sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f1ec; padding:24px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden;">
+            <tr>
+              <td style="background-color:#2f5233; padding:20px 24px; text-align:center;">
+                <span style="color:#ffffff; font-size:20px; font-weight:bold;">Asociación La Anduela</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 24px;">
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b; font-size:18px; font-weight:bold;">Asamblea anual</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Será el sábado a las 18:00.<br />En el local.</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b;">Traed &lt;ideas&gt; &amp; ganas.</p>
+                <p style="margin:16px 0 8px; font-size:15px; font-weight:bold; color:#2b2b2b;">¿Venís?</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b; margin-bottom:4px;">· Sí</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b; margin-bottom:4px;">· No</p>
+                <p style="margin:0 0 12px; font-size:15px; line-height:22px; color:#2b2b2b; margin-bottom:4px;">· Quizá &lt;tarde&gt;</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px auto 24px;">
+                  <tr>
+                    <td align="center" style="border-radius:8px; background-color:#2f5233;">
+                      <a href="https://cultuvilla.es/grupos?grupo=org1" target="_blank" style="display:inline-block; padding:12px 24px; color:#ffffff; text-decoration:none; font-size:15px; font-weight:bold; border-radius:8px;">Responder en la app</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0; font-size:15px; color:#2b2b2b; font-weight:bold;">Luis Pérez</p>
+                <p style="margin:0; font-size:15px; color:#5a5a5a;">Asociación La Anduela</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 24px; background-color:#f4f1ec; text-align:center; font-size:12px; color:#8a8a8a;">
+                Enviado con Cultuvilla en nombre de la junta del grupo.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>"
+`;
+
+exports[`email HTML is pinned byte for byte > registration: cancellation 1`] = `
+"<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inscripción cancelada: Fiesta de &lt;San Juan&gt; &amp; &quot;amigos&quot;</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f4f1ec; font-family:Helvetica, Arial, sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f1ec; padding:24px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden;">
+            <tr>
+              <td style="background-color:#2f5233; padding:24px; text-align:center;">
+                <span style="color:#ffffff; font-size:24px; font-weight:bold; letter-spacing:0.5px;">Cultuvilla</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:0;">
+                <img src="https://storage.example/flyer.jpg" alt="Fiesta de &lt;San Juan&gt; &amp; &quot;amigos&quot;" width="480" style="display:block; width:100%; max-width:480px; height:auto; border:0;" />
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px 24px; color:#2b2b2b; font-size:16px; line-height:24px;">
+                <p style="margin:0 0 16px; font-size:16px; color:#2f5233; font-weight:bold;">Has anulado tu inscripción en este evento.</p>
+                <h1 style="margin:0 0 8px; font-size:22px; line-height:28px; color:#2f5233;">Fiesta de &lt;San Juan&gt; &amp; &quot;amigos&quot;</h1>
+                <p style="margin:0 0 4px; font-size:15px;">24 de junio de 2026, 20:00</p>
+                <p style="margin:0 0 4px; font-size:15px; color:#5a5a5a;">Plaza Mayor</p>
+                <p style="margin:0 0 24px; font-size:15px; color:#5a5a5a;">Villarriba</p>
+
+                <p style="margin:0 0 8px; font-size:14px; font-weight:bold; color:#5a5a5a; text-transform:uppercase; letter-spacing:0.5px;">Plazas anuladas</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 16px;">
+                  <tr><td style="padding:4px 0; font-size:15px; color:#2b2b2b;">Ana</td></tr>
+                </table>
+                
+                
+
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 8px;">
+                  <tr>
+                    <td align="center" style="border-radius:8px; background-color:#2f5233;">
+                      <a href="https://villa-events.web.app/villarriba/evento/fiesta_e1?a=1&amp;b=2" target="_blank" style="display:inline-block; padding:14px 28px; color:#ffffff; text-decoration:none; font-size:16px; font-weight:bold; border-radius:8px;">Ver el evento</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0; font-size:13px; color:#5a5a5a; text-align:center;">Puedes volver a apuntarte desde la página del evento.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 24px; background-color:#f4f1ec; text-align:center; font-size:12px; color:#8a8a8a;">
+                Cultuvilla · cultuvilla.app@gmail.com
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>"
+`;
+
+exports[`email HTML is pinned byte for byte > registration: registration 1`] = `
+"<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inscripción confirmada: Fiesta de &lt;San Juan&gt; &amp; &quot;amigos&quot;</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f4f1ec; font-family:Helvetica, Arial, sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f1ec; padding:24px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden;">
+            <tr>
+              <td style="background-color:#2f5233; padding:24px; text-align:center;">
+                <span style="color:#ffffff; font-size:24px; font-weight:bold; letter-spacing:0.5px;">Cultuvilla</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:0;">
+                <img src="https://storage.example/flyer.jpg" alt="Fiesta de &lt;San Juan&gt; &amp; &quot;amigos&quot;" width="480" style="display:block; width:100%; max-width:480px; height:auto; border:0;" />
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px 24px; color:#2b2b2b; font-size:16px; line-height:24px;">
+                
+                <h1 style="margin:0 0 8px; font-size:22px; line-height:28px; color:#2f5233;">Fiesta de &lt;San Juan&gt; &amp; &quot;amigos&quot;</h1>
+                <p style="margin:0 0 4px; font-size:15px;">24 de junio de 2026, 20:00</p>
+                <p style="margin:0 0 4px; font-size:15px; color:#5a5a5a;">Plaza Mayor</p>
+                <p style="margin:0 0 24px; font-size:15px; color:#5a5a5a;">Villarriba</p>
+
+                <p style="margin:0 0 8px; font-size:14px; font-weight:bold; color:#5a5a5a; text-transform:uppercase; letter-spacing:0.5px;">Tu inscripción</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 16px;">
+                  <tr><td style="padding:4px 0; font-size:15px; color:#2b2b2b;">Ana — plaza confirmada</td></tr>
+                  <tr><td style="padding:4px 0; font-size:15px; color:#2b2b2b;">Luis — en lista de espera (nº 2)</td></tr>
+                </table>
+                <p style="margin:0 0 16px; font-size:14px; color:#5a5a5a;">Si se libera una plaza te avisaremos automáticamente por orden de lista.</p>
+                <p style="margin:0 0 24px; font-size:15px; color:#5a5a5a;">3 de 50 plazas ocupadas</p>
+
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 8px;">
+                  <tr>
+                    <td align="center" style="border-radius:8px; background-color:#2f5233;">
+                      <a href="https://villa-events.web.app/villarriba/evento/fiesta_e1?a=1&amp;b=2" target="_blank" style="display:inline-block; padding:14px 28px; color:#ffffff; text-decoration:none; font-size:16px; font-weight:bold; border-radius:8px;">Ver el evento</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0; font-size:13px; color:#5a5a5a; text-align:center;">Puedes anular tu inscripción desde la página del evento.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 24px; background-color:#f4f1ec; text-align:center; font-size:12px; color:#8a8a8a;">
+                Cultuvilla · cultuvilla.app@gmail.com
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>"
+`;
+
+exports[`email HTML is pinned byte for byte > registration: removedNoImage 1`] = `
+"<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Te han dado de baja: Fiesta de &lt;San Juan&gt; &amp; &quot;amigos&quot;</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f4f1ec; font-family:Helvetica, Arial, sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f1ec; padding:24px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden;">
+            <tr>
+              <td style="background-color:#2f5233; padding:24px; text-align:center;">
+                <span style="color:#ffffff; font-size:24px; font-weight:bold; letter-spacing:0.5px;">Cultuvilla</span>
+              </td>
+            </tr>
+            
+            <tr>
+              <td style="padding:32px 24px; color:#2b2b2b; font-size:16px; line-height:24px;">
+                <p style="margin:0 0 16px; font-size:16px; color:#2f5233; font-weight:bold;">La organización te ha dado de baja de este evento.</p>
+                <h1 style="margin:0 0 8px; font-size:22px; line-height:28px; color:#2f5233;">Fiesta de &lt;San Juan&gt; &amp; &quot;amigos&quot;</h1>
+                <p style="margin:0 0 4px; font-size:15px;">24 de junio de 2026, 20:00</p>
+                <p style="margin:0 0 4px; font-size:15px; color:#5a5a5a;">Plaza Mayor</p>
+                <p style="margin:0 0 24px; font-size:15px; color:#5a5a5a;">Villarriba</p>
+
+                <p style="margin:0 0 8px; font-size:14px; font-weight:bold; color:#5a5a5a; text-transform:uppercase; letter-spacing:0.5px;">Plazas anuladas</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 16px;">
+                  <tr><td style="padding:4px 0; font-size:15px; color:#2b2b2b;">Ana</td></tr>
+                  <tr><td style="padding:4px 0; font-size:15px; color:#2b2b2b;">Eva</td></tr>
+                </table>
+                
+                
+
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 8px;">
+                  <tr>
+                    <td align="center" style="border-radius:8px; background-color:#2f5233;">
+                      <a href="https://villa-events.web.app/villarriba/evento/fiesta_e1?a=1&amp;b=2" target="_blank" style="display:inline-block; padding:14px 28px; color:#ffffff; text-decoration:none; font-size:16px; font-weight:bold; border-radius:8px;">Ver el evento</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0; font-size:13px; color:#5a5a5a; text-align:center;">Puedes volver a apuntarte desde la página del evento.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 24px; background-color:#f4f1ec; text-align:center; font-size:12px; color:#8a8a8a;">
+                Cultuvilla · cultuvilla.app@gmail.com
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>"
+`;
+
+exports[`email HTML is pinned byte for byte > registration: waitlistPromotionNoImage 1`] = `
+"<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>¡Plaza confirmada!: Fiesta de &lt;San Juan&gt; &amp; &quot;amigos&quot;</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f4f1ec; font-family:Helvetica, Arial, sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f1ec; padding:24px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden;">
+            <tr>
+              <td style="background-color:#2f5233; padding:24px; text-align:center;">
+                <span style="color:#ffffff; font-size:24px; font-weight:bold; letter-spacing:0.5px;">Cultuvilla</span>
+              </td>
+            </tr>
+            
+            <tr>
+              <td style="padding:32px 24px; color:#2b2b2b; font-size:16px; line-height:24px;">
+                <p style="margin:0 0 16px; font-size:16px; color:#2f5233; font-weight:bold;">Se ha liberado una plaza y ya tienes sitio en este evento.</p>
+                <h1 style="margin:0 0 8px; font-size:22px; line-height:28px; color:#2f5233;">Fiesta de &lt;San Juan&gt; &amp; &quot;amigos&quot;</h1>
+                <p style="margin:0 0 4px; font-size:15px;">24 de junio de 2026, 20:00</p>
+                <p style="margin:0 0 4px; font-size:15px; color:#5a5a5a;">Plaza Mayor</p>
+                <p style="margin:0 0 24px; font-size:15px; color:#5a5a5a;">Villarriba</p>
+
+                <p style="margin:0 0 8px; font-size:14px; font-weight:bold; color:#5a5a5a; text-transform:uppercase; letter-spacing:0.5px;">Tu inscripción</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 16px;">
+                  <tr><td style="padding:4px 0; font-size:15px; color:#2b2b2b;">Ana — plaza confirmada</td></tr>
+                </table>
+                
+                <p style="margin:0 0 24px; font-size:15px; color:#5a5a5a;">7 personas apuntadas</p>
+
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 8px;">
+                  <tr>
+                    <td align="center" style="border-radius:8px; background-color:#2f5233;">
+                      <a href="https://villa-events.web.app/villarriba/evento/fiesta_e1?a=1&amp;b=2" target="_blank" style="display:inline-block; padding:14px 28px; color:#ffffff; text-decoration:none; font-size:16px; font-weight:bold; border-radius:8px;">Ver el evento</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0; font-size:13px; color:#5a5a5a; text-align:center;">Puedes anular tu inscripción desde la página del evento.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 24px; background-color:#f4f1ec; text-align:center; font-size:12px; color:#8a8a8a;">
+                Cultuvilla · cultuvilla.app@gmail.com
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>"
+`;

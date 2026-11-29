@@ -104,6 +104,17 @@ dropped (the index deploy never deleted anything).
   on the next deploy unless it is also added to the file. Orphans had built up
   because the deploy ran without `--force`; the cleanup left all three envs at
   live == file (prod and beta 54/54 on the 1.10.0 promotion, 2026-10-09).
+- **Billing budgets are declared there too, but checked apart.** A budget
+  lives on the billing account, not in a project, and the deploy identities
+  cannot read the billing account, so `budgets` in `infra/env-parity.json` is
+  not a config dimension. `pnpm billing:budgets --env=<env> [--apply]`
+  (`scripts/setup-budget-alerts.mjs`) writes each env's monthly budget, and
+  `--check` compares every live budget with the declaration. They are alerts
+  by email to the billing account's admins, never caps. The Budget API's quota
+  is charged to dev, the only project with it enabled (a declared exception).
+  Amounts were set 2026-11-28 from measured spend: October 2026 cost EUR 0.40
+  for the whole account, so dev 2, beta 2, prod 5 and the account 8 — growth in
+  Storage or egress trips one within the month.
 - **During a held breaking release** prod's rules and functions are
   deliberately the previous release, so the artifacts check skips them while
   `_admin/announce/pending/prod.holdBackend` is true.

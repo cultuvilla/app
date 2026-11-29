@@ -405,7 +405,7 @@ describe('firestore.rules — authority-field locks', () => {
   });
 
   // registerToEvent writes the roster's copy of the person; the registrant may
-  // not restate it (self check-in stays allowed — see seatTokenRules).
+  // not restate it, nor check themselves in (organizer-only).
   describe('events/{eventId}/registrations/{regId} — registrant-written fields', () => {
     beforeEach(async () => {
       await seed(getEnv(), async (ctx) => {
