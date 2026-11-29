@@ -29,9 +29,9 @@ describe('storage upload smoke check', () => {
 
   it('runs on every dev and beta deploy, after the rules have had the slow deploys to propagate', () => {
     const smoke = deploy.indexOf(run);
-    expect(smoke).toBeGreaterThan(deploy.indexOf('firebase deploy --only firestore:rules,storage'));
-    expect(smoke).toBeGreaterThan(deploy.indexOf('firebase deploy --only functions'));
-    expect(smoke).toBeGreaterThan(deploy.indexOf('firebase deploy --only hosting:app'));
+    expect(smoke).toBeGreaterThan(deploy.indexOf('firebase-deploy.mjs --only firestore:rules,storage'));
+    expect(smoke).toBeGreaterThan(deploy.indexOf('firebase-deploy.mjs --only functions'));
+    expect(smoke).toBeGreaterThan(deploy.indexOf('firebase-deploy.mjs --only hosting:app'));
     const step = deploy.slice(deploy.lastIndexOf('- name:', smoke), smoke);
     // Gated only by env — never by the backend hold, which a beta deploy never sets.
     expect(step).toContain("if: ${{ inputs.firebase_alias != 'prod' }}");
