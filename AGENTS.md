@@ -46,7 +46,7 @@ If a rule here makes the repo worse for a specific change, break the rule and up
 Components, pages, and hooks **must not** import from `firebase/firestore`, `firebase/storage`, `firebase/functions`, or `firebase/auth` directly. All Firebase access goes through a service in [packages/shared/src/services/](packages/shared/src/services/). See [_services-map.md](packages/shared/src/services/_services-map.md) for the catalogue.
 
 - Need `GeoPoint`, `Timestamp`, or the `User` type? Import from `@cultuvilla/shared/firebase` (the shared package re-exports them).
-- The auth boundary, [apps/mobile/lib/auth/AuthContext.tsx](apps/mobile/lib/auth/AuthContext.tsx) (sign-in/out, listeners), is the one screen-side owner of Firebase. Only the bootstrap (`lib/firebaseInit.ts`, `lib/appCheck.ts`, `app.config.ts`) and native analytics (`lib/observability/analytics.ts`, which has no seam twin) share its exemption. Everything else routes through services.
+- The auth boundary, [apps/mobile/lib/auth/AuthContext.tsx](apps/mobile/lib/auth/AuthContext.tsx) (sign-in/out, listeners), is the one screen-side owner of Firebase. Only the bootstrap (`lib/firebaseInit.ts`, `lib/appCheck.ts`, `app.config.ts`) and native analytics and crash reporting (`lib/observability/analytics.ts`, `lib/observability/crashlytics.ts`, which have no seam twin) share its exemption. Everything else routes through services.
 - **Services import Firebase from the SDK seam** ([packages/shared/src/firebase/sdk/](packages/shared/src/firebase/sdk/README.md)), never `firebase/*`. On device the seam resolves to `@react-native-firebase/*` — the persistent offline cache, and the native Auth session the other SDKs authenticate with; Node tests resolve it to the JS SDK against the emulators. A lint rule forbids direct imports, and `sdkParity.test.ts` fails when a name the code imports is missing from a `.native.ts` twin. Compare error codes with `firebaseErrorCode()` — the two SDKs prefix them differently.
 
 All four workspaces are ESLint-gated by `pnpm lint` in CI: [packages/shared](packages/shared/eslint.config.mjs), [functions](functions/eslint.config.mjs), and, with invariant rules only, [apps/mobile](apps/mobile/eslint.config.mjs) and [apps/studio](apps/studio/eslint.config.mjs). In the apps a raw SDK import (type imports included) fails anywhere but the files above, and so does reaching the seam or `refs/*` instead of a service (`sdk/errors` aside); the few files that still do are an explicit allowlist in the config, pinned by [appLintRules.test.ts](packages/shared/test/eslint/appLintRules.test.ts). Don't widen it — add a service instead.
@@ -71,7 +71,7 @@ This is the result of the migration recorded in [docs/decisions/open-feed-archit
 
 ### Request types (solicitudes)
 
-Three user-initiated requests exist. They surface in the **Buzón** (mobile):
+Four user-initiated requests exist. They surface in the **Buzón** (mobile):
 *Necesita tu acción* lists what you can resolve, scoped to what you administer,
 and the activity feed shows the requests you've sent while they're pending.
 Requests are created from in-context screens; outcomes arrive as notifications.
@@ -81,6 +81,7 @@ Requests are created from in-context screens; outcomes arrive as notifications.
 | Organizer (be the pueblo's **Embajador**) | `organizerRequests/` | any user | super admin (`respondToOrganizerRequest` callable) |
 | Organization (create peña/asociación/ayuntamiento) | `organizations/` (status `pending`) | village member | village admin (own village) or super admin (`approveOrganization` callable; `rejectOrganization` stays a client write) |
 | Join a group | `organizations/{orgId}/joinRequests/{uid}` | any user | org admin, admin of its village, or super admin (`respondToOrgJoinRequest` callable) |
+| List a group in another pueblo | `organizations/{orgId}/presenceRequests/{municipalityId}` | group admin | admin of the pueblo asked, or super admin (`respondToOrgPresenceRequest` callable) |
 
 Every Embajador request and every `/embajadores` web lead (`ambassadorLeads/`) is
 posted to the founders' *Cultuvilla Overview* Telegram group by
@@ -282,6 +283,11 @@ It is a native module, and bundling it emits a `createRequire(import.meta.url)`
 call into CJS output that throws at load — which the emulator reports only as
 "codebase could not be analyzed successfully", with every unrelated trigger
 silently absent. Any other native dependency needs the same treatment.
+`satori` is external too ([functions/esbuild.shared.mjs](functions/esbuild.shared.mjs)):
+its text shaper, harfbuzzjs, reads `hb.wasm` from its own folder the moment it
+is required, so bundled it looks in `dist/` and the whole codebase fails to
+load. Any dependency that reads a file next to itself at load is the same case;
+it must sit in `dependencies`, not `devDependencies`, so the runtime installs it.
 
 ### Cloud Functions logging
 
@@ -386,6 +392,7 @@ Reads route through a **strict** Zod converter ([makeConverter](packages/shared/
 - Write the backfill as a one-off, idempotent `scripts/backfill-<thing>.mjs` **registered on the harness** (mirror `scripts/backfill-municipality-namelower.mjs`): only patch docs missing the field, set the same default the model builder uses, and give it `phase: 'pre-deploy'` so the promotion to beta/prod blocks until it has run there. See *Backfills* above.
 - Verify with **`pnpm check:dev-conformance`** ([scripts/check-dev-conformance.mjs](scripts/check-dev-conformance.mjs)) — it walks every dev collection through its converter and reports nonconforming docs. Run it before and after the backfill. It needs credentials, so it is **not** part of the `pnpm check` CI gate; run it manually against dev after schema changes.
 - **Beta/prod are gated automatically, twice.** Every `develop → beta` and `beta → main` deploy runs, *before* any `firebase deploy` and against the target env's live data (via the WIF service account): the **conformance gate** (this same check — does the stored data parse under the shipped converters?) and the **backfill gate** (`pnpm backfills:verify` — has every `pre-deploy` backfill actually run here?). Either one failing blocks the whole promotion instead of shipping a converter crash. See the "Conformance gate" and "Backfill gate" steps in [.github/workflows/deploy-firebase.yml](.github/workflows/deploy-firebase.yml); the wiring is locked in by [conformanceGate.test.ts](packages/shared/test/ci/conformanceGate.test.ts) and [backfillGate.test.ts](packages/shared/test/ci/backfillGate.test.ts). So the practical rule is: backfill the target env before promoting, or the promotion's deploy will block.
+- **And weekly, between deploys.** [firestore-schema-audit.yml](.github/workflows/firestore-schema-audit.yml) runs the same walker on beta and prod with each branch's converters (dispatched onto `beta` and `main`, as env-parity does, since each environment admits only its own branch). Schema drift fails closed unless [the allowlist](scripts/audit-firestore-schemas.allowlist.json) accepts it with a reason; a stored field the schema drops fails unless [the baseline](scripts/audit-firestore-schemas.baseline.json) records it, and CI fails a PR that grows that baseline — model the field or clean the data. Run it locally with `env -u GOOGLE_APPLICATION_CREDENTIALS pnpm audit:schemas --env=beta`; `pnpm census:fields --collection=<c> --env=<e>` tallies what a collection really stores before you tighten its converter.
 
 - **Backfill the source before the projection, then the projection again.** A projection trigger (`syncMunicipalityPeople`, `syncPersonDenormalization`, …) writes its read model with a full `set()`, not a merge. On beta/prod the *currently deployed* trigger predates the new field, so patching the source collection fires it and it rewrites every projected row **without** the field — silently undoing a projection backfill you already ran. Backfilling `persons.isPublic` on beta wiped the `municipalityPeople.isPublic`/`barrioId` rows it had just written. The deploy can't go first (the gates block on the un-backfilled data), so the order is: **source collection first → let the old trigger clobber → re-run the projection backfills → verify conformance → promote.** Re-check conformance immediately before merging the promotion PR: any write to the source in between re-clobbers the projection until the new trigger is deployed.
 
@@ -656,7 +663,7 @@ pnpm wrapped:preview --municipality=digSmD1NFyaOJCPQ99cC \
 
 It bundles its entry with **the deploy's own esbuild options** (`functions/esbuild.shared.mjs`),
 so a preview that renders proves the deployed bundle renders: fonts inlined,
-Satori's layout engine bundled, `sharp` external. Keep those options shared —
+`sharp` and `satori` external (satori's text shaper reads its `hb.wasm` from its own folder at load, so bundled it takes every function down). Keep those options shared —
 a preview built differently would prove nothing. Reads use the same ADC as the
 mirror (`~/.config/cultuvilla/adc.json`).
 
@@ -719,8 +726,8 @@ device — to verify a change, read its logs, reproduce a bug. `pnpm app:start` 
 `:8081`, or the next free port of 8091, 8101 … 8171 ([scripts/metro-port.sh](scripts/metro-port.sh);
 `METRO_PORT` overrides it; other apps on the machine own 8082, 8083 and their series). Every
 script that starts Metro goes through that script, never a bare `expo start`. If the user's
-Metro is already up (`ss -ltn`), use theirs; `scripts/avd-dev.sh reverse|open` need
-`METRO_PORT` set when yours landed off 8081. Run it in the
+Metro is already up (`ss -ltn`), use theirs; `scripts/avd-dev.sh reverse|open` find the
+port of the Metro running from their own checkout (`METRO_PORT` overrides). Run it in the
 background (`scripts/avd-dev.sh metro`, or `pnpm app:start`), and stop it when you
 are done: it is an indefinite server, so a Metro you leave running holds the port
 the user's next session needs.

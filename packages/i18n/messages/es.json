@@ -49,7 +49,21 @@
       "retryLater": "Inténtalo de nuevo más tarde.",
       "retry": "Reintentar"
     },
-    "offline": "Sin conexión — mostrando datos guardados"
+    "offline": "Sin conexión — mostrando datos guardados",
+    "remove": "Quitar",
+    "errorTitle": "Error",
+    "actionFailed": "No se pudo completar la acción.",
+    "password": {
+      "show": "Mostrar contraseña",
+      "hide": "Ocultar contraseña"
+    },
+    "dateRange": {
+      "pickFirstDay": "Toca el primer día",
+      "pickLastDay": "Ahora toca el último día"
+    },
+    "villagePicker": {
+      "search": "Buscar pueblo"
+    }
   },
   "auth": {
     "signIn": "Iniciar sesión",
@@ -311,7 +325,7 @@
         "mote": "Mote del día",
         "toponimo": "Topónimo del día"
       },
-      "seeAll": "Ver las {count}",
+      "seeAll": "{count, plural, one {Ver la palabra} other {Ver las #}}",
       "search": "Busca en el diccionario",
       "empty": "Todavía no hay ninguna palabra recogida. Añade la primera.",
       "noMatches": "Ninguna palabra coincide con esa búsqueda.",
@@ -682,6 +696,8 @@
     "wrapped": {
       "entry": "Resumen de fiestas",
       "title": "Resumen de Fiestas {year}",
+      "eventCount": "{count, plural, one {# evento} other {# eventos}}",
+      "personCount": "{count, plural, one {# persona apuntada} other {# personas apuntadas}}",
       "formHelp": "Elige las fechas en que se celebró cada fiesta este año. Aparecen en la portada del resumen.",
       "blockDates": "Fechas de este año",
       "blockSkipped": "No se incluye en el resumen de este año.",
@@ -1201,6 +1217,24 @@
       "confirm": "Salir",
       "soleAdminBody": "Eres el único administrador del grupo. Haz administrador a otro integrante antes de salir.",
       "error": "No se pudo salir del grupo. Inténtalo de nuevo."
+    },
+    "villages": {
+      "title": "Pueblos",
+      "from": "De {village}",
+      "homeLabel": "De",
+      "alsoInLabel": "· También en",
+      "settingsHint": "El grupo es de {village}. Puede aparecer también entre los grupos de otros pueblos si su equipo lo acepta.",
+      "add": "Añadir pueblo",
+      "pending": "Esperando a que lo acepte su equipo",
+      "cancel": "Retirar",
+      "leave": "Quitar",
+      "leaveTitle": "¿Quitar el grupo de {village}?",
+      "leaveBody": "{org} dejará de aparecer entre los grupos de {village}. Para volver, tendrá que aceptarlo otra vez su equipo.",
+      "removeHere": "Quitar de {village}",
+      "alreadyThere": "El grupo ya está en ese pueblo, o ya se lo ha pedido.",
+      "notActiveTitle": "{village} aún no está en marcha",
+      "notActive": "Todavía no tiene equipo en Cultuvilla que pueda aceptar el grupo.",
+      "error": "No se ha podido guardar. Inténtalo de nuevo."
     }
   },
   "partialDate": {
@@ -1475,7 +1509,8 @@
         "unsupported": "Las notificaciones al móvil solo están disponibles en la app."
       },
       "saveError": "No se han podido guardar los cambios."
-    }
+    },
+    "unread": "No leído"
   },
   "tabs": {
     "explora": "Explora",
@@ -1543,7 +1578,8 @@
       "organizer": "Embajadores",
       "org": "Grupos",
       "orgJoin": "Solicitudes para unirse",
-      "reports": "Denuncias"
+      "reports": "Denuncias",
+      "orgPresence": "Grupos de otros pueblos"
     },
     "reportsCount": "{count, plural, one {# denuncia pendiente} other {# denuncias pendientes}}",
     "approve": "Aprobar",
@@ -1556,8 +1592,10 @@
       "org": "Quieres crear {name}",
       "waiting": "Esperando aprobación",
       "orgJoin": "Quieres unirte a {name}",
-      "cosa": "Pediste «{name}»"
-    }
+      "cosa": "Pediste «{name}»",
+      "orgPresence": "Quieres que {name} aparezca en {village}"
+    },
+    "presenceRow": "{org}, de {home}, quiere aparecer en {village}"
   },
   "requests": {
     "organizer": {
@@ -2274,7 +2312,7 @@
         "shiftOpen": "Turnos con hueco",
         "done": "Hechas",
         "all": "Filtros",
-        "allWithCount": "Filtros ({count} activos)",
+        "allWithCount": "Filtros ({count, plural, one {# activo} other {# activos}})",
         "sheetTitle": "Filtrar tareas",
         "clear": "Quitar filtros"
       },
@@ -3037,6 +3075,21 @@
       "smallPrint": "Nunca incluye lo que escribes, tus fotos ni tus datos de contacto. Puedes cambiarlo cuando quieras en Ajustes → Privacidad.",
       "yes": "Sí, claro",
       "no": "No, gracias"
-    }
+    },
+    "legalDocMeta": "Versión {version} · Última actualización: {updated}"
+  },
+  "orphanedSession": {
+    "accountGone": {
+      "title": "Tu cuenta ya no está disponible",
+      "body": "Hemos cerrado la sesión en este dispositivo."
+    },
+    "sessionExpired": {
+      "title": "Tu sesión ha caducado",
+      "body": "Vuelve a iniciar sesión para seguir."
+    },
+    "ok": "Entendido"
+  },
+  "entity": {
+    "views": "{count, plural, one {# visita} other {# visitas}}"
   }
 }

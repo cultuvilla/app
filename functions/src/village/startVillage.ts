@@ -6,10 +6,12 @@ import {
   type DocumentData,
   type UpdateData,
 } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { municipalityDoc, municipalityMemberDoc } from '@cultuvilla/shared/firebase/refs/admin';
 import type { VillageMemberData } from '@cultuvilla/shared';
 import { readResidenceTarget, upsertResidenceLink } from './residenceProjection';
 import { seedVillageSettlements } from './seedVillageSettlements';
+import { isDownloadUrlUnder } from '../helpers/storageDownloadUrl';
 import { defineCallable } from '../shared/define/defineCallable';
 
 const db = getFirestore();
@@ -70,6 +72,18 @@ export const startVillage = defineCallable<StartVillageData, Promise<StartVillag
       // Only set the manual escudo when the village has none yet, so the
       // starter's optional upload can't clobber an existing crest.
       const trimmedEscudo = escudoManualUrl?.trim();
+      // The escudo is shown on the public village page: only an image uploaded
+      // to this pueblo's own folder (uploadMunicipalityImage) may become it.
+      if (
+        trimmedEscudo &&
+        !isDownloadUrlUnder(
+          trimmedEscudo,
+          getStorage().bucket().name,
+          `municipalities/${municipalityId}/images/`,
+        )
+      ) {
+        throw new HttpsError('invalid-argument', 'El escudo no es una imagen subida a este pueblo.');
+      }
       const setEscudo = Boolean(trimmedEscudo) && muniData?.escudoManualUrl == null;
 
       // tx.update bypasses the converter, so the nested community object can

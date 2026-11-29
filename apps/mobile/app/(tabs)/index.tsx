@@ -13,6 +13,7 @@ import {
   type NativeSyntheticEvent,
   type NativeScrollEvent,
 } from 'react-native';
+import { TEXT_SCALING } from '../../lib/text/textScaling';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '../../components/primitives/Screen';
@@ -33,17 +34,22 @@ import { useRegisterGate } from '../../lib/auth/RegisterGateContext';
 import { useMyRegistrations } from '../../lib/registrations/MyRegistrationsContext';
 import { useT } from '../../lib/i18n';
 import { useWatch } from '../../lib/hooks/useWatch';
-import { hasActiveFeedFilter, type DatePreset, type FeedTab } from '../../lib/feed/feedFilters';
+import {
+  filterFeedEvents,
+  filterFeedNews,
+  hasActiveFeedFilter,
+  type DatePreset,
+  type FeedTab,
+} from '../../lib/feed/feedFilters';
 import { observability, OBSERVABILITY_EVENTS } from '@cultuvilla/shared';
 import {
-  haversineKm,
   watchPrivateUpcomingFeed,
   watchUpcomingFeed,
 } from '@cultuvilla/shared/services/feedService';
 import { watchAllVillagesFeed } from '@cultuvilla/shared/services/newsService';
 import { getActiveCommunities } from '@cultuvilla/shared/services/municipalityService';
 import { madridDayKey, type EventData } from '@cultuvilla/shared/models/event/EventDataModel';
-import { firstOfEachSeries, grownFeedSize } from '@cultuvilla/shared/models/event/EventSeriesModel';
+import { grownFeedSize } from '@cultuvilla/shared/models/event/EventSeriesModel';
 import {
   NEWS_POST_CATEGORIES,
   type NewsPostData,
@@ -67,15 +73,6 @@ type Village = {
   name: string;
   coordinates: LatLng | null;
 };
-
-/** True when `d` falls inside the upcoming window named by `preset`. */
-function inDatePreset(d: Date, preset: DatePreset): boolean {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const end = new Date(start);
-  end.setDate(end.getDate() + (preset === 'hoy' ? 1 : preset === 'semana' ? 7 : 30));
-  return d >= start && d < end;
-}
 
 // Feed tab order — the single source of truth. The toggle labels, the pager
 // pages, the default tab and the swipe→tab mapping all derive from this array,
@@ -224,41 +221,20 @@ export default function FeedScreen() {
     [villages, activeMunicipalityId],
   );
 
-  const query = search.trim().toLowerCase();
+  const visibleEvents = useMemo(
+    () =>
+      filterFeedEvents(
+        events ?? [],
+        { search, villageId: villageFilter, date: dateFilter, sortByProximity },
+        { now: new Date(), referenceCoords },
+      ),
+    [events, villageFilter, dateFilter, search, sortByProximity, referenceCoords],
+  );
 
-  const visibleEvents = useMemo(() => {
-    let list = events ?? [];
-    if (villageFilter) list = list.filter((e) => e.municipalityId === villageFilter);
-    if (dateFilter) list = list.filter((e) => inDatePreset(e.startDate, dateFilter));
-    if (query) {
-      list = list.filter(
-        (e) =>
-          e.title.toLowerCase().includes(query) || e.description.toLowerCase().includes(query),
-      );
-    }
-    if (sortByProximity && referenceCoords) {
-      const dist = (e: FeedEvent) =>
-        e.villageCoordinates
-          ? haversineKm(referenceCoords, e.villageCoordinates)
-          : Number.POSITIVE_INFINITY;
-      list = [...list].sort((a, b) => dist(a) - dist(b));
-    }
-    // After the filters, so a date filter still finds the matching occurrence
-    // of a weekly series; then one card per series.
-    return firstOfEachSeries(list);
-  }, [events, villageFilter, dateFilter, query, sortByProximity, referenceCoords]);
-
-  const visibleNews = useMemo(() => {
-    let list = news ?? [];
-    if (villageFilter) list = list.filter((n) => n.municipalityId === villageFilter);
-    if (categoryFilter) list = list.filter((n) => n.category === categoryFilter);
-    if (query) {
-      list = list.filter(
-        (n) => n.title.toLowerCase().includes(query) || n.body.toLowerCase().includes(query),
-      );
-    }
-    return list;
-  }, [news, villageFilter, categoryFilter, query]);
+  const visibleNews = useMemo(
+    () => filterFeedNews(news ?? [], { search, villageId: villageFilter, category: categoryFilter }),
+    [news, villageFilter, categoryFilter, search],
+  );
 
   // ── filter sheet option lists ──
   const villageOptions: FilterSheetOption[] = villages.map((v) => ({ value: v.id, label: v.name }));
@@ -392,7 +368,7 @@ export default function FeedScreen() {
           }}
         >
           <Ionicons name="search" size={15} color={ACCENT} />
-          <TextInput
+          <TextInput {...TEXT_SCALING.body}
             autoFocus
             testID="filter-search-input"
             value={search}

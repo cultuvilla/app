@@ -1,19 +1,11 @@
-import { httpsCallable } from '@cultuvilla/shared/firebase/sdk/functions';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getFirebaseFunctions } from '@cultuvilla/shared/firebase';
+import {
+  getUserIdHash,
+  logClientError,
+  type ClientErrorPayload,
+} from '@cultuvilla/shared/services/observability/clientErrorService';
 
-export type ClientErrorPayload = {
-  message?: string;
-  name?: string;
-  code?: string;
-  stack?: string;
-  route?: string;
-  appVersion?: string;
-  platform?: string;
-  operation?: string;
-  operation_id?: string;
-  surface?: string;
-};
+export type { ClientErrorPayload };
 
 const memHashCache = new Map<string, string>();
 
@@ -24,8 +16,7 @@ export function __resetHashCacheForTest(): void {
 
 export async function sendClientError(payload: ClientErrorPayload): Promise<void> {
   try {
-    const fn = httpsCallable(getFirebaseFunctions(), 'logClientError');
-    await fn(payload);
+    await logClientError(payload);
   } catch {
     // Fire-and-forget: observability must never break a user flow.
   }
@@ -41,12 +32,11 @@ export async function fetchUserIdHash(uid: string): Promise<string | null> {
       memHashCache.set(uid, stored);
       return stored;
     }
-    const fn = httpsCallable<unknown, { hash: string }>(getFirebaseFunctions(), 'getUserIdHash');
-    const { data } = await fn();
-    if (data?.hash) {
-      memHashCache.set(uid, data.hash);
-      await AsyncStorage.setItem(key, data.hash);
-      return data.hash;
+    const hash = await getUserIdHash();
+    if (hash) {
+      memHashCache.set(uid, hash);
+      await AsyncStorage.setItem(key, hash);
+      return hash;
     }
     return null;
   } catch {

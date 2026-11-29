@@ -36,6 +36,9 @@ export default function LoginScreen() {
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
+  // Both fields are uncontrolled (see UncontrolledInputProps): emptying the
+  // code box means remounting it under a new key.
+  const [codeField, setCodeField] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -86,6 +89,7 @@ export default function LoginScreen() {
     try {
       await sendOtpCode(email);
       setCode('');
+      setCodeField((n) => n + 1);
       setResent(true);
     } catch (e) {
       reportAuthError('auth:sendOtpCode', e);
@@ -186,8 +190,9 @@ export default function LoginScreen() {
             {t('auth.otp.sent', { email })}
           </Text>
           <Input
+            key={codeField}
             label={t('auth.otp.codeLabel')}
-            value={code}
+            defaultValue={code}
             onChangeText={onChangeCodeText}
             keyboardType="number-pad"
             autoComplete="one-time-code"
@@ -219,7 +224,8 @@ export default function LoginScreen() {
       <AuthHeader title={t('auth.login.title')} />
       <VStack gap={3}>
         <Input
-          value={email}
+          key="email"
+          defaultValue={email}
           onChangeText={onChangeEmailText}
           onBlur={onEmailBlur}
           error={emailError ?? undefined}

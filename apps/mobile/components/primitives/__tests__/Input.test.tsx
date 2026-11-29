@@ -15,6 +15,18 @@ describe('<Input>', () => {
     expect(onChange).toHaveBeenCalledWith('abcd');
   });
 
+  it('leaves the text to the field when given a defaultValue', () => {
+    const onChange = jest.fn();
+    const { getByTestId } = render(
+      <Input defaultValue="ab" onChangeText={onChange} testID="field" />
+    );
+    const field = getByTestId('field');
+    expect(field.props.value).toBeUndefined();
+    expect(field.props.defaultValue).toBe('ab');
+    fireEvent.changeText(field, 'abc');
+    expect(onChange).toHaveBeenCalledWith('abc');
+  });
+
   it('renders label and error', () => {
     const { getByText } = render(
       <Input label="Email" value="" onChangeText={() => {}} error="Required" />

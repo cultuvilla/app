@@ -10,7 +10,6 @@ import {
   type AmbassadorView,
   type Card,
   type DefinitionView,
-  COMISION_LABEL,
   type EventView,
   type HistoryView,
   type NewsView,
@@ -33,8 +32,9 @@ import { richText } from './richText';
 import type { AmbassadorForm, AmbassadorFormErrors, AmbassadorFormField } from './ambassadorLead';
 
 // The read site is Spanish-only server output. Enum labels the app shares come
-// from its catalog (./copy); these have no catalog entry the web can use —
-// ORG_TYPE's `otros` reads «Entidad» here and «Otros» in the app.
+// from its catalog (./copy); BARRIO_KIND has no catalog entry the web can use,
+// and ORG_TYPE takes the catalog's labels except `otros`, which reads «Entidad»
+// here and «Otros» in the app.
 const NEWS_CATEGORY = 'news.compose.category';
 const PLACE_KIND = 'village.admin.places.kind';
 const TERM_KIND = 'village.vocabulary.kind';
@@ -45,11 +45,11 @@ const BARRIO_KIND: Readonly<Partial<Record<string, string>>> = {
   parroquia: 'Parroquia',
 };
 const ORG_TYPE: Readonly<Partial<Record<string, string>>> = {
-  ayuntamiento: 'Ayuntamiento',
-  peña: 'Peña',
-  asociación: 'Asociación',
+  ayuntamiento: msg('organization.ayuntamiento'),
+  peña: msg('organization.peña'),
+  asociación: msg('organization.asociación'),
   otros: 'Entidad',
-  comisión: COMISION_LABEL,
+  comisión: msg('organization.comisión'),
 };
 const SECTION_TITLE: Readonly<Record<PublicSection, string>> = {
   carteles: 'Carteles de fiestas',
@@ -95,6 +95,12 @@ function section(title: string, items: Card[], more?: string): Child {
 
 function backTo(v: Village): SafeHtml {
   return html`<p class="meta"><a href="${villagePath(v.slug)}">← ${v.name}</a></p>`;
+}
+
+/** A group present in several pueblos says where else it is; its page stays under its home. */
+function alsoInVillages(villages: Village[]): Child {
+  if (villages.length === 0) return null;
+  return html`<p class="meta">También en ${villages.map((x, i) => html`${i > 0 ? ', ' : ''}<a href="${villagePath(x.slug)}">${x.name}</a>`)}</p>`;
 }
 
 function paragraphs(text: string | null): Child {
@@ -251,7 +257,7 @@ export function newsPage(v: Village, n: NewsView, appPath: string): Page {
   };
 }
 
-export function orgPage(v: Village, o: OrgView, appPath: string, invite: boolean, events: Card[]): Page {
+export function orgPage(v: Village, o: OrgView, appPath: string, invite: boolean, events: Card[], alsoIn: Village[] = []): Page {
   const kind = label(ORG_TYPE, o.type) ?? 'Entidad';
   const facts = [kind, o.memberCount ? msg('organization.membersCount', { count: o.memberCount }) : null].filter(Boolean).join(' · ');
   return {
@@ -263,7 +269,7 @@ export function orgPage(v: Village, o: OrgView, appPath: string, invite: boolean
       noindex: invite,
       jsonLd: invite ? null : { '@type': 'Organization', name: o.name, ...(o.description ? { description: excerpt(o.description, 300) } : {}) },
     },
-    body: html`${backTo(v)}${invite ? html`<div class="notice"><strong>Te han invitado a unirte a ${o.name}.</strong></div>` : null}${img(o.images[0] ?? null, o.name, 'hero')}<h1>${o.name}</h1><p class="meta">${facts}</p>${paragraphs(o.description)}${o.images.slice(1).map((u) => html`<p>${img(u, o.name)}</p>`)}${section('Eventos', events)}${appCta(appPath, invite ? 'Únete desde la app' : `Sigue a ${o.name} en la app`)}`,
+    body: html`${backTo(v)}${invite ? html`<div class="notice"><strong>Te han invitado a unirte a ${o.name}.</strong></div>` : null}${img(o.images[0] ?? null, o.name, 'hero')}<h1>${o.name}</h1><p class="meta">${facts}</p>${alsoInVillages(alsoIn)}${paragraphs(o.description)}${o.images.slice(1).map((u) => html`<p>${img(u, o.name)}</p>`)}${section('Eventos', events)}${appCta(appPath, invite ? 'Únete desde la app' : `Sigue a ${o.name} en la app`)}`,
   };
 }
 
@@ -329,8 +335,8 @@ export function wordPage(v: Village, term: TermView, definitions: DefinitionView
 export function wrappedPage(v: Village, w: WrappedView, appPath: string): Page {
   const title = `Fiestas ${String(w.year)}`;
   const figures = [
-    w.eventCount ? `${String(w.eventCount)} eventos` : null,
-    w.personCount ? `${String(w.personCount)} personas apuntadas` : null,
+    w.eventCount ? msg('village.wrapped.eventCount', { count: w.eventCount }) : null,
+    w.personCount ? msg('village.wrapped.personCount', { count: w.personCount }) : null,
   ].filter((f): f is string => f !== null);
   const lead = figures.length ? `${figures.join(', ')}. ` : '';
   return {

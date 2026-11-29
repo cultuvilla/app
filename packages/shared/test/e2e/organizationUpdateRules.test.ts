@@ -4,9 +4,10 @@
 // status AND seeds the founding admin + audits it via the admin SDK. So the
 // rule now FORBIDS a client from setting `status: 'approved'` (for anyone,
 // including app admins); clients may still reject or edit other fields:
-//   allow update: if (isVillageAdmin(mid) || isAppAdmin())
+//   allow update: if (isVillageAdmin(mid) || isAppAdmin() || isOrgAdmin(orgId))
 //     && (request.resource.data.status == resource.data.status
-//         || request.resource.data.status == 'rejected');
+//         || (request.resource.data.status == 'rejected'
+//             && (isVillageAdmin(mid) || isAppAdmin())));
 // where isVillageAdmin(mid) requires a `municipalities/{mid}/members/{uid}` doc
 // with `role == 'admin'`, and isAppAdmin requires an `admins/{uid}` doc.
 //
@@ -127,6 +128,22 @@ describe('firestore.rules — /organizations/{orgId} update + delete', () => {
       await seedOrgAndMembers();
       const db = asUser(getEnv(), ORG_ADMIN);
       await assertSucceeds(updateDoc(doc(db, `organizations/${ORG_ID}`), { imageURL: 'https://example.com/new.jpg' }));
+    });
+
+    // Rejecting a group is its pueblo's call, not the group's own.
+    it('an org admin (not a village admin) cannot reject their own group', async () => {
+      await seedOrgAndMembers();
+      const db = asUser(getEnv(), ORG_ADMIN);
+      await assertFails(updateDoc(doc(db, `organizations/${ORG_ID}`), rejectPatch));
+    });
+
+    it('an org admin cannot reject their group once it is approved', async () => {
+      await seedOrgAndMembers();
+      await seed(getEnv(), async (ctx) => {
+        await updateDoc(doc(ctx.firestore(), `organizations/${ORG_ID}`), { status: 'approved' });
+      });
+      const db = asUser(getEnv(), ORG_ADMIN);
+      await assertFails(updateDoc(doc(db, `organizations/${ORG_ID}`), rejectPatch));
     });
 
     it('an anonymous user cannot update', async () => {

@@ -1,5 +1,6 @@
 import { logger } from 'firebase-functions/v2';
 import { getFirestore } from 'firebase-admin/firestore';
+import { isPubliclyListed } from '@cultuvilla/shared/policy';
 import { entityPath, villagePath, webOriginForProject } from '@cultuvilla/shared/utils';
 import { buildSitemapXml, toLastmod, toDate, type SitemapUrl } from './urls';
 import { defineHttpFunction } from '../shared/define/defineHttpFunction';
@@ -74,8 +75,10 @@ async function collectUrls(origin: string): Promise<Fetched> {
   for (const doc of events.docs) {
     // Private events are noindex'd by the renderer; listing them would only
     // spend crawl budget to reach a page that refuses to say anything.
-    if (doc.get('visibilityOrgId')) continue;
-    if (doc.get('status') !== 'published') continue;
+    // Completed events stay listed: `completeExpiredEvents` flips an event to
+    // `completed` within the hour after it ends, and EVENT_TAIL_DAYS is what
+    // retires it from here.
+    if (!isPubliclyListed('event', doc.data())) continue;
     const boundary = toDate(doc.get('endBoundary'));
     if (boundary && boundary < cutoff) continue;
     const villageSlug = stringField(doc.get('villageSlug'));
@@ -98,7 +101,7 @@ async function collectUrls(origin: string): Promise<Fetched> {
   let newsCount = 0;
   for (const doc of news.docs) {
     // Hidden posts stay readable to members, and the read site 404s them.
-    if (doc.get('status') !== 'active') continue;
+    if (!isPubliclyListed('news', doc.data())) continue;
     const villageSlug = stringField(doc.get('villageSlug'));
     if (!villageSlug) continue;
     newsCount += 1;
@@ -118,7 +121,7 @@ async function collectUrls(origin: string): Promise<Fetched> {
     .get();
   let orgCount = 0;
   for (const doc of orgs.docs) {
-    if (doc.get('status') !== 'approved') continue;
+    if (!isPubliclyListed('organization', doc.data())) continue;
     const villageSlug = stringField(doc.get('villageSlug'));
     if (!villageSlug) continue;
     const path = entityPath('organization', {

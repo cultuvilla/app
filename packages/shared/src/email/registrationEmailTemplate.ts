@@ -2,10 +2,7 @@ import { entityPath, type EntityLinkTarget } from '../utils/urls';
 /**
  * Branded HTML/text templates for the event-registration confirmation email,
  * sent via Resend by the `registerToEvent`, waitlist-promotion and cancellation
- * Cloud Functions. Same constraints as the auth templates
- * (functions/src/auth/authEmailTemplate.ts): hand-written table-based HTML with
- * inline styles, no external CSS/JS, so it survives Gmail/Outlook/Apple Mail's
- * markup stripping.
+ * Cloud Functions. Renders into the shared email shell (./layout.ts).
  *
  * The event flyer is a remote <img>. Gmail proxies it and Outlook/Apple Mail
  * block remote images until the reader opts in, so the email must be complete
@@ -15,11 +12,9 @@ import { entityPath, type EntityLinkTarget } from '../utils/urls';
 
 import { webOriginForProject } from '../utils/webOrigin';
 import { escapeHtml } from './html';
+import { EMAIL_PALETTE as P, emailButton, renderEmailShell } from './layout';
 
 const FOOTER_TEXT = 'Cultuvilla · cultuvilla.app@gmail.com';
-
-const BRAND_GREEN = '#2f5233';
-const PAGE_BG = '#f4f1ec';
 
 export type RegistrationEmailStatus = 'confirmed' | 'waitlisted';
 
@@ -124,7 +119,9 @@ export function capacityLabel(confirmedCount: number, maxAttendees: number | nul
       ? '1 persona apuntada'
       : `${String(confirmedCount)} personas apuntadas`;
   }
-  return `${String(confirmedCount)} de ${String(maxAttendees)} plazas ocupadas`;
+  return maxAttendees === 1
+    ? `${String(confirmedCount)} de 1 plaza ocupada`
+    : `${String(confirmedCount)} de ${String(maxAttendees)} plazas ocupadas`;
 }
 
 const SEAT_HEADING = 'Tu inscripción';
@@ -147,16 +144,15 @@ function attendeeLines(content: RegistrationEmailContent): string[] {
 
 export function renderRegistrationEmailHtml(content: RegistrationEmailContent): string {
   const title = escapeHtml(content.eventTitle);
-  const url = escapeHtml(content.eventUrl);
   const cancelled = isCancellation(content);
   const capacityRow = isCancellation(content)
     ? ''
-    : `<p style="margin:0 0 24px; font-size:15px; color:#5a5a5a;">${escapeHtml(capacityLabel(content.confirmedCount, content.maxAttendees))}</p>`;
+    : `<p style="margin:0 0 24px; font-size:15px; color:${P.muted};">${escapeHtml(capacityLabel(content.confirmedCount, content.maxAttendees))}</p>`;
   const anyWaitlisted =
     !isCancellation(content) && content.attendees.some((a) => a.status === 'waitlisted');
   const lead = leadLine(content);
   const leadRow = lead
-    ? `<p style="margin:0 0 16px; font-size:16px; color:${BRAND_GREEN}; font-weight:bold;">${escapeHtml(lead)}</p>`
+    ? `<p style="margin:0 0 16px; font-size:16px; color:${P.brand}; font-weight:bold;">${escapeHtml(lead)}</p>`
     : '';
 
   const heroRow = content.imageURL
@@ -170,68 +166,36 @@ export function renderRegistrationEmailHtml(content: RegistrationEmailContent): 
   const attendeeRows = attendeeLines(content)
     .map(
       (line) =>
-        `<tr><td style="padding:4px 0; font-size:15px; color:#2b2b2b;">${escapeHtml(line)}</td></tr>`,
+        `<tr><td style="padding:4px 0; font-size:15px; color:${P.text};">${escapeHtml(line)}</td></tr>`,
     )
     .join('\n                  ');
 
   const waitlistNote = anyWaitlisted
-    ? `<p style="margin:0 0 16px; font-size:14px; color:#5a5a5a;">Si se libera una plaza te avisaremos automáticamente por orden de lista.</p>`
+    ? `<p style="margin:0 0 16px; font-size:14px; color:${P.muted};">Si se libera una plaza te avisaremos automáticamente por orden de lista.</p>`
     : '';
 
-  return `<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(registrationEmailSubject(content))}</title>
-  </head>
-  <body style="margin:0; padding:0; background-color:${PAGE_BG}; font-family:Helvetica, Arial, sans-serif;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:${PAGE_BG}; padding:24px 0;">
-      <tr>
-        <td align="center">
-          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden;">
-            <tr>
-              <td style="background-color:${BRAND_GREEN}; padding:24px; text-align:center;">
-                <span style="color:#ffffff; font-size:24px; font-weight:bold; letter-spacing:0.5px;">Cultuvilla</span>
-              </td>
-            </tr>
-            ${heroRow}
-            <tr>
-              <td style="padding:32px 24px; color:#2b2b2b; font-size:16px; line-height:24px;">
-                ${leadRow}
-                <h1 style="margin:0 0 8px; font-size:22px; line-height:28px; color:${BRAND_GREEN};">${title}</h1>
+  return renderEmailShell({
+    size: 'large',
+    title: registrationEmailSubject(content),
+    header: 'Cultuvilla',
+    hero: heroRow,
+    body: `${leadRow}
+                <h1 style="margin:0 0 8px; font-size:22px; line-height:28px; color:${P.brand};">${title}</h1>
                 <p style="margin:0 0 4px; font-size:15px;">${escapeHtml(content.dateLabel)}</p>
-                <p style="margin:0 0 4px; font-size:15px; color:#5a5a5a;">${escapeHtml(content.locationName)}</p>
-                <p style="margin:0 0 24px; font-size:15px; color:#5a5a5a;">${escapeHtml(content.villageName)}</p>
+                <p style="margin:0 0 4px; font-size:15px; color:${P.muted};">${escapeHtml(content.locationName)}</p>
+                <p style="margin:0 0 24px; font-size:15px; color:${P.muted};">${escapeHtml(content.villageName)}</p>
 
-                <p style="margin:0 0 8px; font-size:14px; font-weight:bold; color:#5a5a5a; text-transform:uppercase; letter-spacing:0.5px;">${escapeHtml(cancelled ? CANCELLED_SEAT_HEADING : SEAT_HEADING)}</p>
+                <p style="margin:0 0 8px; font-size:14px; font-weight:bold; color:${P.muted}; text-transform:uppercase; letter-spacing:0.5px;">${escapeHtml(cancelled ? CANCELLED_SEAT_HEADING : SEAT_HEADING)}</p>
                 <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 16px;">
                   ${attendeeRows}
                 </table>
                 ${waitlistNote}
                 ${capacityRow}
 
-                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 8px;">
-                  <tr>
-                    <td align="center" style="border-radius:8px; background-color:${BRAND_GREEN};">
-                      <a href="${url}" target="_blank" style="display:inline-block; padding:14px 28px; color:#ffffff; text-decoration:none; font-size:16px; font-weight:bold; border-radius:8px;">Ver el evento</a>
-                    </td>
-                  </tr>
-                </table>
-                <p style="margin:0; font-size:13px; color:#5a5a5a; text-align:center;">${escapeHtml(cancelled ? RESIGNUP_HINT : CANCEL_HINT)}</p>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:16px 24px; background-color:${PAGE_BG}; text-align:center; font-size:12px; color:#8a8a8a;">
-                ${escapeHtml(FOOTER_TEXT)}
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`;
+                ${emailButton({ size: 'large', href: content.eventUrl, label: 'Ver el evento', margin: '0 auto 8px' })}
+                <p style="margin:0; font-size:13px; color:${P.muted}; text-align:center;">${escapeHtml(cancelled ? RESIGNUP_HINT : CANCEL_HINT)}</p>`,
+    footer: FOOTER_TEXT,
+  });
 }
 
 export function renderRegistrationEmailText(content: RegistrationEmailContent): string {

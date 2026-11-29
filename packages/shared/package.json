@@ -92,8 +92,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.config.integration.ts",
-    "test:rules": "vitest run --config vitest.config.e2e.ts",
-    "test:all": "vitest run --config vitest.config.all.ts",
+    "test:rules": "rm -rf .rules-coverage && RULES_COVERAGE_DIR=.rules-coverage vitest run --config vitest.config.e2e.ts && node ../../scripts/check-rules-coverage.mjs .rules-coverage",
+    "test:all": "rm -rf .rules-coverage && RULES_COVERAGE_DIR=.rules-coverage vitest run --config vitest.config.all.ts && node ../../scripts/check-rules-coverage.mjs .rules-coverage",
     "test:coverage": "vitest run --coverage",
     "test:coverage:all": "vitest run --config vitest.config.all.ts --coverage",
     "lint": "eslint . --max-warnings 0"
@@ -146,9 +146,9 @@
     "@react-native-firebase/storage": "^26.4.0",
     "@types/react": "^19.0.0",
     "firebase": "^11.0.0",
-    "react": "^19.1.0",
+    "react": "19.2.3",
     "react-native": "0.85.3",
     "typescript": "~5.8.3",
-    "vitest": "^4.0.15"
+    "vitest": "^4.1.12"
   }
 }

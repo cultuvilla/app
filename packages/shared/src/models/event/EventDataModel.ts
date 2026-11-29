@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { LocationDataSchema, LatLngSchema, type LatLng } from '../core/LocationDataModel';
 import { SignupFieldsSchema, type SignupFieldSpec } from './SignupFieldModel';
 import { EventSeriesSchema, type EventSeries } from './EventSeriesModel';
+import { EventPricesSchema, type EventPrices } from './EventPricesModel';
+import { isOrgPrivateEvent } from '../../policy/eventPrivacy';
 
 /**
  * Upper bound on `signupGroupSize`. Groups are seated atomically, so a large
@@ -60,6 +62,11 @@ export const EventDataSchema = z.object({
   // docs created before this field parse instead of throwing the strict
   // converter (existing dev docs are backfilled to false in this same change).
   requiresPayment: z.boolean().default(false),
+  // What the event charges per head (socio, adult, child), or null when it
+  // names no price. registerToEvent stamps each registration with the tier it
+  // pays (see EventPricesModel). `.default(null)` for events that predate it
+  // (backfilled by `event-prices`) and for binaries that never send it.
+  prices: EventPricesSchema.nullable().default(null),
   // Creator-defined per-attendee questions asked at sign-up (t-shirt size, DNI,
   // …). Answers never land here or on the public registration doc — they go to
   // the organizer-gated registrationPrivate doc. `.default([])` so events
@@ -185,6 +192,7 @@ export interface EventDataInput {
   maxAttendees?: number | null;
   telephoneRequired?: boolean;
   requiresPayment?: boolean;
+  prices?: EventPrices | null;
   signupFields?: SignupFieldSpec[];
   signupEnabled?: boolean;
   signupInfo?: string | null;
@@ -233,6 +241,7 @@ export function buildEventData(input: EventDataInput): EventData {
     maxAttendees: input.maxAttendees ?? null,
     telephoneRequired: input.telephoneRequired ?? false,
     requiresPayment: input.requiresPayment ?? false,
+    prices: input.prices ?? null,
     signupFields: input.signupFields ?? [],
     signupEnabled: input.signupEnabled ?? true,
     signupInfo: input.signupInfo ?? null,
@@ -268,14 +277,12 @@ export function buildEventData(input: EventDataInput): EventData {
 
 /**
  * True when the event is restricted to one organization's members.
- * Reads `visibilityOrgId`, not the enum: a doc that somehow carries
- * `visibility: 'organization'` with no org id is unreadable by anyone, so
- * treating it as public would be the only failure mode worse than hiding it.
+ * Reads `visibilityOrgId`, not the enum, exactly as the `events` read rule
+ * does (`isOrgPrivateEvent`): a doc carrying an org id is private whatever its
+ * `visibility` says, so a half-written doc fails closed.
  */
-export function isPrivateEvent(
-  event: Pick<EventData, 'visibility' | 'visibilityOrgId'>,
-): boolean {
-  return event.visibility === 'organization' && event.visibilityOrgId !== null;
+export function isPrivateEvent(event: Pick<EventData, 'visibilityOrgId'>): boolean {
+  return isOrgPrivateEvent(event);
 }
 
 /** Everything about a viewer that decides whether a private event is theirs to see. */
@@ -327,6 +334,16 @@ export function madridDayKey(d: Date): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: EVENT_TZ, year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(d);
+}
+
+/**
+ * The day key `days` calendar days after `key` (both `YYYY-MM-DD`, as
+ * `madridDayKey` returns). Pure calendar arithmetic, so neither the device's
+ * timezone nor a DST switch can move it.
+ */
+export function addDaysToDayKey(key: string, days: number): string {
+  // ISO date-only strings parse as UTC midnight; a UTC day is always 24 h.
+  return new Date(Date.parse(key) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
 /**
