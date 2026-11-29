@@ -173,7 +173,13 @@ describe('a hung Maestro call is bounded', () => {
     expect(MAESTRO_CALL_TIMEOUT_MS).toBe(15 * 60_000);
     expect(flowTimeoutMs('10-auth-login.yaml')).toBe(MAESTRO_CALL_TIMEOUT_MS);
     expect(flowTimeoutMs('13-group-cuota-socios.yaml')).toBe(20 * 60_000);
-    expect([...FLOW_TIMEOUT_OVERRIDES_MS.keys()]).toEqual(['13-group-cuota-socios.yaml']);
+    expect(flowTimeoutMs('80-news-lifecycle.yaml')).toBe(20 * 60_000);
+    expect(flowTimeoutMs('81-place-lifecycle.yaml')).toBe(20 * 60_000);
+    expect([...FLOW_TIMEOUT_OVERRIDES_MS.keys()]).toEqual([
+      '13-group-cuota-socios.yaml',
+      '80-news-lifecycle.yaml',
+      '81-place-lifecycle.yaml',
+    ]);
   });
 
   it('names only flows that exist', () => {
