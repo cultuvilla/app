@@ -5,13 +5,15 @@ import { buildNotificationData } from '@cultuvilla/shared/models';
 import { broadcastToVillage } from '../village/entityPublishedTriggers';
 import { syncCosaAudience } from './syncCosaAudience';
 import { cascadeDeletedOrganization } from './cascadeDeletedOrganization';
+import { autoApproveWithoutAmbassador } from './autoApproveWithoutAmbassador';
 import { defineDocumentTrigger } from '../shared/define/defineDocumentTrigger';
 
 const db = getFirestore();
 
 // Fires on every write to a group, so its delete runs the cascade
 // (cascadeDeletedOrganization) here rather than in a second trigger on the same
-// document. Creates are ignored.
+// document. A create in a pueblo with no Embajador is approved on the spot
+// (autoApproveWithoutAmbassador); the update that writes then lands here again.
 //
 // Also keeps the group's cosas on its cosateca audience (syncCosaAudience) —
 // folded in here rather than a second trigger on the same document.
@@ -34,6 +36,12 @@ export const onOrganizationUpdated = defineDocumentTrigger(
       const actorUserId = authType === 'app_user' ? (event.authId ?? '') : '';
       const counts = await cascadeDeletedOrganization(db, orgId, municipalityId, actorUserId);
       logger.info('Deleted group cascaded', { handler: 'onOrganizationUpdated', orgId, cascaded: counts !== null, ...counts });
+      return;
+    }
+    if (!before && after) {
+      const { orgId } = event.params;
+      const approved = await autoApproveWithoutAmbassador(db, orgId);
+      if (approved) logger.info('Group approved without an Embajador', { handler: 'onOrganizationUpdated', orgId });
       return;
     }
     if (!before || !after) return;
@@ -75,12 +83,17 @@ export const onOrganizationUpdated = defineDocumentTrigger(
       return;
     }
 
-    const ref = userNotificationsCollection(db, requestedBy).doc();
-    // An approved group carries its id so the tap opens it. A rejected one has
-    // no page to open, so it carries none and the route lands on the village.
-    const entity =
-      type === 'org_approved' ? { entityKind: 'organization' as const, entityId: event.params.orgId } : {};
-    await ref.set(buildNotificationData({ type, title, body, municipalityId, ...entity }));
+    // Approved with nobody reviewing (a pueblo with no Embajador): the founder
+    // made it a moment ago and is told nothing; the village still hears of it.
+    const reviewed = !(type === 'org_approved' && after['reviewedBy'] === null);
+    if (reviewed) {
+      const ref = userNotificationsCollection(db, requestedBy).doc();
+      // An approved group carries its id so the tap opens it. A rejected one has
+      // no page to open, so it carries none and the route lands on the village.
+      const entity =
+        type === 'org_approved' ? { entityKind: 'organization' as const, entityId: event.params.orgId } : {};
+      await ref.set(buildNotificationData({ type, title, body, municipalityId, ...entity }));
+    }
 
     // Approval is also the moment the org becomes visible to the village —
     // creation was only a request. Broadcast here rather than from a second

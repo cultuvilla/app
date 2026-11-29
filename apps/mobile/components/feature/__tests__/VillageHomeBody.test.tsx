@@ -62,6 +62,7 @@ jest.mock('@cultuvilla/shared/services/deepLinkService', () =>
       '@cultuvilla/shared/services/deepLinkService',
       () => ({
         getVillageViewLink: jest.fn().mockReturnValue('https://example.test'),
+        buildShareMessage: jest.fn().mockReturnValue('Mira Anaya en Cultuvilla: https://example.test'),
       }),
     ),
 );
@@ -197,9 +198,29 @@ beforeEach(() => {
   mockEnsureVillageMembership.mockClear();
   mockRefreshProfile.mockClear();
   mockRequireAuth.mockClear();
+  (router.push as jest.Mock).mockClear();
   mockUser = { uid: 'u1' };
   mockIsAppAdmin = false;
 });
+
+const aNewsPost = () => {
+  const at = new Date(2026, 5, 15);
+  return {
+    id: 'n1',
+    ...buildNewsPostData({
+      municipalityId: 'm1',
+      villageSlug: 'anaya',
+      createdBy: 'u1',
+      organizerUserIds: ['u1'],
+      title: 'Fiesta',
+      body: 'Programa',
+      category: 'gastronomia',
+      createdAt: at,
+      publishedAt: at,
+      updatedAt: at,
+    }),
+  };
+};
 
 const withAmbassador = (sex: 'male' | 'female' | null): VillageHomeState => ({
   ...base,
@@ -211,8 +232,44 @@ const withAmbassador = (sex: 'male' | 'female' | null): VillageHomeState => ({
 
 describe('VillageHomeBody — Embajador', () => {
   it('invites a vecino to become Embajador when the pueblo has none', () => {
-    const { getByText } = render(<VillageHomeBody data={base} reload={jest.fn()} />);
+    const { getByText, getByTestId } = render(<VillageHomeBody data={base} reload={jest.fn()} />);
+    expect(getByTestId('village-ambassador-ask')).toBeTruthy();
     expect(getByText('Quiero ser embajador')).toBeTruthy();
+  });
+
+  it('waits for the first post or the third integrante before asking', () => {
+    const { queryByText } = render(
+      <VillageHomeBody data={{ ...base, peopleCount: 2 }} reload={jest.fn()} />,
+    );
+    expect(queryByText('Quiero ser embajador')).toBeNull();
+  });
+
+  it('asks once the village has its first post, even with one integrante', () => {
+    const post = aNewsPost();
+    const { getByText } = render(
+      <VillageHomeBody data={{ ...base, peopleCount: 1, news: [post] }} reload={jest.fn()} />,
+    );
+    expect(getByText('Quiero ser embajador')).toBeTruthy();
+  });
+
+  it('shows a request already sent as pending, whatever the activity', () => {
+    const { getByText } = render(
+      <VillageHomeBody data={{ ...base, peopleCount: 1, pendingOrganizerRequest: true }} reload={jest.fn()} />,
+    );
+    expect(getByText('Solicitud pendiente')).toBeTruthy();
+  });
+
+  it('asks below the content, after the places', () => {
+    const { toJSON } = render(<VillageHomeBody data={base} reload={jest.fn()} />);
+    const texts: string[] = [];
+    const walk = (node: unknown): void => {
+      if (typeof node === 'string') texts.push(node);
+      else if (Array.isArray(node)) node.forEach(walk);
+      else if (node && typeof node === 'object' && 'children' in node) walk((node as { children: unknown }).children);
+    };
+    walk(toJSON());
+    expect(texts.lastIndexOf('Lugares')).toBeLessThan(texts.indexOf('Quiero ser embajador'));
+    expect(texts.indexOf('Artículos')).toBeLessThan(texts.indexOf('Quiero ser embajador'));
   });
 
   it('carries no Embajador card on the village home', () => {
@@ -221,6 +278,45 @@ describe('VillageHomeBody — Embajador', () => {
     );
     expect(queryByText('Embajadora')).toBeNull();
     expect(queryByText('Quiero ser embajador')).toBeNull();
+  });
+});
+
+describe('VillageHomeBody — first steps', () => {
+  it('leads an empty village with the first-post card, for an integrante', () => {
+    const { getByTestId } = render(<VillageHomeBody data={base} reload={jest.fn()} />);
+    expect(getByTestId('village-first-steps')).toBeTruthy();
+    fireEvent.press(getByTestId('village-first-steps-event'));
+    expect(router.push).toHaveBeenCalledWith('/crear/evento?villageId=m1');
+    fireEvent.press(getByTestId('village-first-steps-news'));
+    expect(router.push).toHaveBeenCalledWith('/crear/noticia?villageId=m1');
+  });
+
+  it('sends the village link to WhatsApp', () => {
+    const { Linking } = jest.requireActual('react-native');
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const { getByTestId } = render(<VillageHomeBody data={base} reload={jest.fn()} />);
+    fireEvent.press(getByTestId('village-first-steps-share'));
+    expect(open).toHaveBeenCalledWith(
+      `https://wa.me/?text=${encodeURIComponent('Mira Anaya en Cultuvilla: https://example.test')}`,
+    );
+    open.mockRestore();
+  });
+
+  it('is not shown to a non-member, who is offered to join instead', () => {
+    const { queryByTestId } = render(
+      <VillageHomeBody data={{ ...base, isMember: false }} reload={jest.fn()} />,
+    );
+    expect(queryByTestId('village-first-steps')).toBeNull();
+  });
+
+  it('waits for events and news to load, and goes once there is a post', () => {
+    const loading = render(
+      <VillageHomeBody data={{ ...base, sectionStatus: { ...base.sectionStatus, news: 'loading' } }} reload={jest.fn()} />,
+    );
+    expect(loading.queryByTestId('village-first-steps')).toBeNull();
+    const post = aNewsPost();
+    const withPost = render(<VillageHomeBody data={{ ...base, news: [post] }} reload={jest.fn()} />);
+    expect(withPost.queryByTestId('village-first-steps')).toBeNull();
   });
 });
 
