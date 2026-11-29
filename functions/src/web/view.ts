@@ -37,6 +37,7 @@ const TOP_LEVEL: Record<Exclude<ViewKind, 'place' | 'barrio'>, string> = {
 function docFor(db: Firestore, kind: ViewKind, municipalityId: string, id: string): DocumentReference {
   // typed-refs: allowed — converter-less, like every read-site read (data.ts).
   if (kind === 'place') return db.collection('municipalities').doc(municipalityId).collection('places').doc(id);
+  // typed-refs: allowed — as above.
   if (kind === 'barrio') return db.collection('municipalities').doc(municipalityId).collection('barrios').doc(id);
   return db.collection(TOP_LEVEL[kind]).doc(id);
 }
