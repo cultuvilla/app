@@ -4,7 +4,7 @@ import {
   addOrgMember,
   getOrgMembers,
   isOrgMember,
-  removeOrgMember,
+  leaveOrg,
 } from '@cultuvilla/shared/services/orgMemberService';
 import {
   cancelOrgJoinRequest,
@@ -52,7 +52,7 @@ jest.mock('@cultuvilla/shared/services/orgMemberService', () =>
       () => ({
         isOrgMember: jest.fn().mockResolvedValue(false),
         addOrgMember: jest.fn().mockResolvedValue(undefined),
-        removeOrgMember: jest.fn().mockResolvedValue(undefined),
+        leaveOrg: jest.fn().mockResolvedValue(undefined),
         getOrgMembers: jest.fn().mockResolvedValue([]),
         getUserOrgIds: jest.fn().mockResolvedValue([]),
       }),
@@ -291,9 +291,9 @@ describe('OrgDetailScreen — leaving', () => {
     const { findByTestId } = render(<OrgDetailScreen />);
     fireEvent.press(await findByTestId('org-leave-action'));
 
-    expect(removeOrgMember).not.toHaveBeenCalled();
+    expect(leaveOrg).not.toHaveBeenCalled();
     pressConfirm();
-    await waitFor(() => expect(removeOrgMember).toHaveBeenCalledWith('o1', 'u2'));
+    await waitFor(() => expect(leaveOrg).toHaveBeenCalledWith('o1', 'u2'));
   });
 
   it('warns a member that coming back takes a new request', async () => {
@@ -310,7 +310,7 @@ describe('OrgDetailScreen — leaving', () => {
 
   it('tells the member when leaving fails', async () => {
     (isOrgMember as jest.Mock).mockResolvedValue(true);
-    (removeOrgMember as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    (leaveOrg as jest.Mock).mockRejectedValueOnce(new Error('offline'));
     const { findByTestId } = render(<OrgDetailScreen />);
     fireEvent.press(await findByTestId('org-leave-action'));
     pressConfirm();
@@ -328,6 +328,6 @@ describe('OrgDetailScreen — leaving', () => {
     fireEvent.press(await findByTestId('org-leave-action'));
 
     expect(Alert.alert).toHaveBeenCalledWith('organization.leave.title', 'organization.leave.soleAdminBody');
-    expect(removeOrgMember).not.toHaveBeenCalled();
+    expect(leaveOrg).not.toHaveBeenCalled();
   });
 });

@@ -148,6 +148,17 @@ export async function deletePerson(personId: string): Promise<void> {
 }
 
 /**
+ * Mark the given personas (dependents the caller created) as being from one
+ * village, the whole village with no barrio. Only for personas with no village
+ * yet: it replaces `municipalityLinks`, so it never merges into existing links.
+ * The people-wall projection follows from the persons trigger.
+ */
+export async function setPersonsVillage(personIds: readonly string[], municipalityId: string): Promise<void> {
+  const municipalityLinks = buildResidenceLinks(municipalityId, null);
+  await Promise.all(personIds.map((id) => updatePerson(id, { municipalityLinks })));
+}
+
+/**
  * Set an account-holder's residence barrio within a village. Residence is
  * single-source-of-truth on the person's `municipalityLinks`, so this upserts
  * the entry for `municipalityId` directly (the caller owns their person doc).

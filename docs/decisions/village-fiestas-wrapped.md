@@ -74,6 +74,11 @@ a missed run delays publication instead of skipping it.
   bundled festive SVG and "Resumen Fiestas {año}", not a preview of the
   cards, which cost a download per visit and read as clutter. It used to be a banner that left after 60 days; a pueblo's last
   fiestas are a showcase, not news, and a newer year replaces them.
+- **Older years are listed under the banner, never instead of it** (decided
+  2026-11-28, user). Once a village has more than one published year, a quiet
+  "Fiestas de otros años" list follows the banner, one row per year. It reuses
+  the banner's read, so it costs nothing extra. It lives only in the app: the
+  web reader arrives by a year's own link.
 - **Admins are invited on the village home once there has been movement**
   (`fiestaMovement`, decided 2026-10-07, user). The admin still makes it — the
   dates and the decision stay theirs — but a reminder notification a month
@@ -90,6 +95,19 @@ a missed run delays publication instead of skipping it.
 - **A card can be saved or shared as an image from the draft on.** The admin
   may want to print the cover or send it round before publishing; only the
   link waits for publication, since until then it leads nowhere.
+
+## Participants with no village are asked for, not drawn
+
+The people wall is the censo, and a persona a parent added without a village
+is not on it, though it signed up (37 of Matabuena's 227 participants in 2026).
+Drawing them anyway would make the wall something other than the censo, so
+the parent is asked instead (decided 2026-11-28, user). The ask is a card on
+the village home, for a signed-in user whose active village or membership is
+that pueblo: most of those parents never joined the village, so a members-only
+ask would miss them, and a stranger browsing a pueblo is never asked about it.
+"Sí" links every living dependent without a village to the whole village;
+"Ahora no" is kept on the device only, since repeating the question is
+harmless and a stored flag would be a new field for a nudge.
 
 ## Revisit when
 

@@ -27,6 +27,7 @@ import { getUserIdHash } from '../observability/getUserIdHash';
 import { approveOrganization } from '../organizations/approveOrganization';
 import { bookReservaSlot } from '../organizations/bookReservaSlot';
 import { changeOrgMemberRole } from '../organizations/changeOrgMemberRole';
+import { getCuotaAgeTiers } from '../organizations/getCuotaAgeTiers';
 import { getGroupTransparency } from '../organizations/getGroupTransparency';
 import { linkSocioToMember } from '../organizations/linkSocioToMember';
 import { nudgeGroupMessage } from '../organizations/nudgeGroupMessage';
@@ -61,6 +62,7 @@ const ROUTED_CALLABLES: Record<string, HttpsFunction> = {
   deleteNewsPost,
   geocodeSearch,
   getBusinessSnapshot,
+  getCuotaAgeTiers,
   getGroupTransparency,
   getUserIdHash,
   inspectStudioPairing,

@@ -9,6 +9,7 @@
 import { formatDate } from '../../utils/format';
 import { madridDayKey } from '../event/EventDataModel';
 import type { OrgAdminTitle, SocioData } from './SocioDataModel';
+import { effectiveTierId } from './cuotaAgeTiers';
 import type {
   CuotaAssignmentData,
   CuotaPaymentData,
@@ -132,16 +133,20 @@ export function cuotaPriceFor(priced: Pick<CuotaTier, 'amountCents' | 'yearAmoun
   return priced.yearAmounts.find((y) => y.year === year)?.amountCents ?? priced.amountCents;
 }
 
-/** What a socio owes for one period, before any household cover. */
+/**
+ * What a socio owes for one period, before any household cover. `ageTierId` is
+ * the age-resolved tier (see `effectiveTierId`), undefined when unknown.
+ */
 export function owedCents(
   settings: Pick<CuotaSettingsData, 'amountCents' | 'yearAmounts' | 'tiers'>,
   assignment: Pick<CuotaAssignmentData, 'tierId' | 'exempt' | 'customAmountCents'> | undefined,
   key: PeriodKey,
+  ageTierId?: string | null,
 ): number {
-  if (!assignment) return cuotaPriceFor(settings, key);
-  if (assignment.exempt) return 0;
-  if (assignment.customAmountCents !== null) return assignment.customAmountCents;
-  const tier = settings.tiers.find((t) => t.id === assignment.tierId);
+  if (assignment?.exempt) return 0;
+  if (assignment && assignment.customAmountCents !== null) return assignment.customAmountCents;
+  const tierId = effectiveTierId(settings.tiers, assignment, ageTierId);
+  const tier = settings.tiers.find((t) => t.id === tierId);
   return cuotaPriceFor(tier ?? settings, key);
 }
 
@@ -178,6 +183,8 @@ export interface CuotaStatusInput {
   assignments: Partial<Record<string, CuotaAssignmentData>>;
   /** The period's ledger entries (others are ignored). */
   payments: (CuotaPaymentData & { id: string })[];
+  /** Age-resolved tier per socio for this period (`resolveAgeTiers`); a socio missing from it pays as assigned. */
+  ageTierIds?: Partial<Record<string, string | null>>;
 }
 
 /** A socio during part of the period at least — a baja mid-year still owes that year. */
@@ -195,6 +202,7 @@ function wasSocioDuring(socio: CuotaSocio, bounds: { first: string; last: string
  */
 export function computeCuotaStatuses(input: CuotaStatusInput): SocioCuotaStatus[] {
   const { settings, periodKey, today, socios, assignments } = input;
+  const ageTierIds = input.ageTierIds ?? {};
   const bounds = periodBounds(periodKey);
   if (bounds.last < periodBounds(settings.startPeriod).first) return [];
 
@@ -206,7 +214,7 @@ export function computeCuotaStatuses(input: CuotaStatusInput): SocioCuotaStatus[
     const altaDay = madridDayKey(s.altaAt);
     const dueOn = altaDay > periodDue ? altaDay : periodDue;
     const assignment = assignments[s.id];
-    const owed = owedCents(settings, assignment, periodKey);
+    const owed = owedCents(settings, assignment, periodKey, ageTierIds[s.id]);
     const paidCents = paid.get(s.id) ?? 0;
     const settled = paidCents >= owed;
     return {
@@ -223,7 +231,7 @@ export function computeCuotaStatuses(input: CuotaStatusInput): SocioCuotaStatus[
   const byId = new Map(inPeriod.map((s) => [s.id, own(s)]));
 
   const coversPersonas = (memberRowId: string): boolean => {
-    const tierId = assignments[memberRowId]?.tierId;
+    const tierId = effectiveTierId(settings.tiers, assignments[memberRowId], ageTierIds[memberRowId]);
     return settings.tiers.some((t) => t.id === tierId && t.coversPersonas);
   };
 

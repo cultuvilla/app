@@ -8,6 +8,7 @@ import {
 import { firstOfEachSeries, type EventSeries } from '@cultuvilla/shared/models/event/EventSeriesModel';
 import type { NewsPostData } from '@cultuvilla/shared/models/news/NewsPostDataModel';
 import type { LatLng } from '@cultuvilla/shared/models/core/LocationDataModel';
+import { matchesSearch } from '@cultuvilla/shared/utils';
 
 export type FeedTab = 'eventos' | 'noticias';
 export type DatePreset = 'hoy' | 'semana' | 'mes';
@@ -66,14 +67,14 @@ export function filterFeedEvents<E extends FilterableEvent>(
   filters: Pick<FeedFilterState, 'search' | 'villageId' | 'date'> & { sortByProximity: boolean },
   { now, referenceCoords }: { now: Date; referenceCoords: LatLng | null },
 ): E[] {
-  const query = filters.search.trim().toLowerCase();
+  const query = filters.search.trim();
   let list: E[] = [...events];
   if (filters.villageId) list = list.filter((e) => e.municipalityId === filters.villageId);
   const date = filters.date;
   if (date) list = list.filter((e) => inDateWindow(e, date, now));
   if (query) {
     list = list.filter(
-      (e) => e.title.toLowerCase().includes(query) || e.description.toLowerCase().includes(query),
+      (e) => matchesSearch(e.title, query) || matchesSearch(e.description, query),
     );
   }
   if (filters.sortByProximity && referenceCoords) {
@@ -89,13 +90,13 @@ export function filterFeedNews<N extends FilterableNews>(
   news: readonly N[],
   filters: Pick<FeedFilterState, 'search' | 'villageId' | 'category'>,
 ): N[] {
-  const query = filters.search.trim().toLowerCase();
+  const query = filters.search.trim();
   let list: N[] = [...news];
   if (filters.villageId) list = list.filter((n) => n.municipalityId === filters.villageId);
   if (filters.category) list = list.filter((n) => n.category === filters.category);
   if (query) {
     list = list.filter(
-      (n) => n.title.toLowerCase().includes(query) || n.body.toLowerCase().includes(query),
+      (n) => matchesSearch(n.title, query) || matchesSearch(n.body, query),
     );
   }
   return list;

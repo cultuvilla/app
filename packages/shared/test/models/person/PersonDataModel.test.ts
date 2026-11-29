@@ -7,6 +7,7 @@ import {
   buildShortName,
   buildNameWithNickname,
   isDeceased,
+  isDependentWithoutVillage,
 } from '../../../src/models/person/PersonDataModel';
 
 describe('PersonDataSchema', () => {
@@ -292,5 +293,26 @@ describe('buildNameWithNickname', () => {
         nickname: '   ',
       }),
     ).toBe('Ana Martínez');
+  });
+});
+
+describe('isDependentWithoutVillage', () => {
+  const base = { userId: null, municipalityLinks: [], deathDate: null, burialPlace: null };
+
+  it('is a living persona with no account and no village', () => {
+    expect(isDependentWithoutVillage(base)).toBe(true);
+  });
+
+  it('leaves out account holders, whose village comes from membership', () => {
+    expect(isDependentWithoutVillage({ ...base, userId: 'u1' })).toBe(false);
+  });
+
+  it('leaves out personas that already have a village', () => {
+    expect(isDependentWithoutVillage({ ...base, municipalityLinks: [{ municipalityId: 'm1', barrioId: null }] })).toBe(false);
+  });
+
+  it('leaves out the deceased', () => {
+    expect(isDependentWithoutVillage({ ...base, deathDate: { year: 1990, month: null, day: null } })).toBe(false);
+    expect(isDependentWithoutVillage({ ...base, burialPlace: { municipalityId: 'm1', placeId: 'p1' } })).toBe(false);
   });
 });

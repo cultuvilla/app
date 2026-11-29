@@ -30,16 +30,35 @@ jest.mock('@cultuvilla/shared/services/organizationService', () =>
       '@cultuvilla/shared/services/organizationService',
     ),
 );
+jest.mock('@cultuvilla/shared/services/orgMemberService', () =>
+  jest
+    .requireActual<typeof import('../../../test/fakeModule')>('../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/orgMemberService')>(
+      '@cultuvilla/shared/services/orgMemberService',
+    ),
+);
+jest.mock('@cultuvilla/shared/services/adminService', () =>
+  jest
+    .requireActual<typeof import('../../../test/fakeModule')>('../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/adminService')>(
+      '@cultuvilla/shared/services/adminService',
+    ),
+);
 
-import { getVillageMembers } from '@cultuvilla/shared/services/villageMemberService';
+import { getVillageMembers, isVillageAdmin } from '@cultuvilla/shared/services/villageMemberService';
+import { isAppAdmin } from '@cultuvilla/shared/services/adminService';
 import { getPublicProfile } from '@cultuvilla/shared/services/userService';
 import { getMunicipalityPeople } from '@cultuvilla/shared/services/municipalityPersonService';
 import { getOrganizationsByMunicipality } from '@cultuvilla/shared/services/organizationService';
+import { getUserOrgIds } from '@cultuvilla/shared/services/orgMemberService';
 
 const mockGetVillageMembers = getVillageMembers as jest.Mock;
 const mockGetPublicProfile = getPublicProfile as jest.Mock;
 const mockGetMunicipalityPeople = getMunicipalityPeople as jest.Mock;
 const mockGetOrganizationsByMunicipality = getOrganizationsByMunicipality as jest.Mock;
+const mockGetUserOrgIds = getUserOrgIds as jest.Mock;
+const mockIsVillageAdmin = isVillageAdmin as jest.Mock;
+const mockIsAppAdmin = isAppAdmin as jest.Mock;
 
 // --- LiveOwnerChip mock — renders testID so we can find locked creator --------
 jest.mock('../LiveOwnerChip', () => ({
@@ -140,6 +159,73 @@ describe('<OrganizerPicker>', () => {
     fireEvent.press(getByTestId(`org-row-${ORG_ID}`));
     fireEvent.press(getByTestId('org-confirm'));
     expect(onChangeOrgs).toHaveBeenCalledWith([ORG_ID]);
+  });
+
+  describe('ownGroupsOf', () => {
+    const OTHER_ORG_ID = 'org2';
+    beforeEach(() => {
+      mockIsVillageAdmin.mockResolvedValue(false);
+      mockIsAppAdmin.mockResolvedValue(false);
+      mockGetOrganizationsByMunicipality.mockResolvedValue([
+        { id: ORG_ID, name: 'Org One', municipalityId: MUNICIPALITY_ID, status: 'approved', images: [] },
+        { id: OTHER_ORG_ID, name: 'Org Two', municipalityId: MUNICIPALITY_ID, status: 'approved', images: [] },
+      ]);
+    });
+
+    function renderOwn(selectedOrgIds: string[], onChangeOrgs = jest.fn()) {
+      return render(
+        <OrganizerPicker
+          municipalityId={MUNICIPALITY_ID}
+          selectedUserIds={[CREATOR_ID]}
+          selectedOrgIds={selectedOrgIds}
+          lockedUserId={CREATOR_ID}
+          onChangeUsers={jest.fn()}
+          onChangeOrgs={onChangeOrgs}
+          ownGroupsOf={CREATOR_ID}
+        />,
+      );
+    }
+
+    it('offers only the groups the author is an integrante of', async () => {
+      mockGetUserOrgIds.mockResolvedValue([ORG_ID, 'org-elsewhere']);
+      const { getByTestId, queryByTestId } = renderOwn([]);
+      fireEvent.press(getByTestId('add-org-btn'));
+      await waitFor(() => expect(getByTestId(`org-row-${ORG_ID}`)).toBeTruthy());
+      expect(queryByTestId(`org-row-${OTHER_ORG_ID}`)).toBeNull();
+      expect(mockGetUserOrgIds).toHaveBeenCalledWith(CREATOR_ID);
+    });
+
+    it('keeps a group already selected that the author is not in', async () => {
+      mockGetUserOrgIds.mockResolvedValue([ORG_ID]);
+      const onChangeOrgs = jest.fn();
+      const { getByTestId } = renderOwn([OTHER_ORG_ID], onChangeOrgs);
+      expect(getByTestId(`chip-organization-${OTHER_ORG_ID}`)).toBeTruthy();
+      fireEvent.press(getByTestId('add-org-btn'));
+      await waitFor(() => expect(getByTestId(`org-row-${ORG_ID}`)).toBeTruthy());
+      fireEvent.press(getByTestId(`org-row-${ORG_ID}`));
+      fireEvent.press(getByTestId('org-confirm'));
+      expect(onChangeOrgs).toHaveBeenCalledWith([OTHER_ORG_ID, ORG_ID]);
+    });
+
+    it.each([
+      ['an admin of the pueblo', () => mockIsVillageAdmin.mockResolvedValue(true)],
+      ['an app admin', () => mockIsAppAdmin.mockResolvedValue(true)],
+    ])('offers every group to %s', async (_who, makeAdmin) => {
+      makeAdmin();
+      mockGetUserOrgIds.mockResolvedValue([]);
+      const { getByTestId } = renderOwn([]);
+      fireEvent.press(getByTestId('add-org-btn'));
+      await waitFor(() => expect(getByTestId(`org-row-${ORG_ID}`)).toBeTruthy());
+      expect(getByTestId(`org-row-${OTHER_ORG_ID}`)).toBeTruthy();
+      expect(mockIsVillageAdmin).toHaveBeenCalledWith(MUNICIPALITY_ID, CREATOR_ID);
+    });
+
+    it('says why the list is empty when the author is in no group', async () => {
+      mockGetUserOrgIds.mockResolvedValue([]);
+      const { getByTestId, findByText } = renderOwn([]);
+      fireEvent.press(getByTestId('add-org-btn'));
+      expect(await findByText('event.organizer.noOwnGroups')).toBeTruthy();
+    });
   });
 
   it('opens the villager sheet when add-user button is pressed and calls onChangeUsers on confirm', async () => {

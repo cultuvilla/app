@@ -57,6 +57,8 @@ const HOSTING_ONLY = new Set([
   '.well-known',
   'brand',
   'favicon.ico',
+  // Answered by readSite itself, as the view beacon: no page, no route file.
+  '_v',
 ]);
 
 describe('village-first URLs', () => {

@@ -6,6 +6,7 @@ export * from './OrgRequestFormSchema';
 export * from './SocioDataModel';
 export * from './CuotaDataModel';
 export * from './cuotaStatus';
+export * from './cuotaAgeTiers';
 export * from './GroupTaskDataModel';
 export * from './groupTaskLogic';
 export * from './GroupMessageDataModel';

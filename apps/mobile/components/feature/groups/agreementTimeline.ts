@@ -1,5 +1,6 @@
 import { actaHeading } from '@cultuvilla/shared/export/recordsExport';
 import { compareActas } from '@cultuvilla/shared/models/organization';
+import { foldForSearch } from '@cultuvilla/shared/utils';
 import type { Acta } from '@cultuvilla/shared/services/recordsService';
 
 export interface AgreementItem {
@@ -18,21 +19,13 @@ export interface AgreementYear {
   items: AgreementItem[];
 }
 
-function folded(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim();
-}
-
 /**
  * The actas' agreements as one timeline, newest acta first and grouped by the
  * year it was held. An acta without agreements still appears once, so a socio
  * can reach every acta the junta shared from here.
  */
 export function agreementTimeline(actas: readonly Acta[], query = ''): AgreementYear[] {
-  const needle = folded(query);
+  const needle = foldForSearch(query);
   const years: AgreementYear[] = [];
   for (const acta of [...actas].sort(compareActas)) {
     const heading = actaHeading(acta);
@@ -41,7 +34,7 @@ export function agreementTimeline(actas: readonly Acta[], query = ''): Agreement
       acta.agreements.length > 0
         ? acta.agreements.map((text, i) => ({ ...base, key: `${acta.id}-${String(i)}`, text, source: heading }))
         : [{ ...base, key: `${acta.id}-0`, text: heading, source: null }];
-    const matching = needle ? items.filter((item) => folded(`${item.text} ${item.source ?? ''}`).includes(needle)) : items;
+    const matching = needle ? items.filter((item) => foldForSearch(`${item.text} ${item.source ?? ''}`).includes(needle)) : items;
     if (matching.length === 0) continue;
     const year = acta.heldOn.slice(0, 4);
     const last = years.at(-1);
