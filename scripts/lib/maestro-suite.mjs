@@ -125,6 +125,8 @@ export function run(label, cmd, args, opts = {}) {
  * there is no retry.
  * Before the first flow, the callables the planned flows wait on are warmed
  * (scripts/lib/warm-callables.mjs), so a worker boot never lands in a UI wait.
+ * A restore warms again: it pauses and resumes background triggers, and the
+ * resume reloads the Functions emulator, which drops every warm worker.
  * `beforeEachFlow` runs before every flow: platform-specific state that
  * Maestro's `clearState` does not reach. Leftover backend docs are reset for
  * every platform here.
@@ -149,12 +151,15 @@ export async function runMaestroSuite({
     console.warn(`[${label}]    ${quarantined.get(name)}`);
   }
 
-  await warmCallables({
-    label,
-    names: callablesToWarm(flows, readFlowCallables(SUITE_DIR)),
-    host: process.env.FIREBASE_FUNCTIONS_EMULATOR_HOST,
-    project: process.env.E2E_FIREBASE_PROJECT || process.env.GCLOUD_PROJECT || 'cultuvilla-test',
-  });
+  const flowCallables = readFlowCallables(SUITE_DIR);
+  const warmFor = (remaining) =>
+    warmCallables({
+      label,
+      names: callablesToWarm(remaining, flowCallables),
+      host: process.env.FIREBASE_FUNCTIONS_EMULATOR_HOST,
+      project: process.env.E2E_FIREBASE_PROJECT || process.env.GCLOUD_PROJECT || 'cultuvilla-test',
+    });
+  await warmFor(flows);
 
   const failed = [];
   const flaky = [];
@@ -162,14 +167,19 @@ export async function runMaestroSuite({
   if (retries > 0 && !emulators) {
     console.warn(`[${label}] !! no emulators to restore between attempts, so a failed flow is not retried`);
   }
-  for (const name of flows) {
+  for (const [index, name] of flows.entries()) {
     let status = 1;
     let start = null;
     for (let attempt = 1; attempt <= 1 + (emulators ? retries : 0) && status !== 0; attempt++) {
       const retry = attempt > 1 ? ` (retry ${attempt - 1}/${retries})` : '';
       console.log(`\n[${label}] ─── ${name}${retry} ───`);
       await beforeEachFlow(name);
-      if (attempt > 1) await restoreAttemptStart(label, emulators, start);
+      if (attempt > 1) {
+        await restoreAttemptStart(label, emulators, start);
+        // Flow 12's retry waited 68 s for sendGroupMessage after a restore had
+        // reloaded the emulator and outlasted its 60 s wait (ios-e2e 46188947999).
+        await warmFor(flows.slice(index));
+      }
       await deleteLeftoverDocs(label);
       if (emulators && attempt === 1) start = await takeSnapshot(emulators);
       status = run(
