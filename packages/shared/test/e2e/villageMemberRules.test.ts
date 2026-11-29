@@ -267,6 +267,7 @@ describe('firestore.rules — municipalities/{id}/members/{userId} delete', () =
       await setDoc(doc(db, 'municipalities/m1/members/alice'), memberDocData());
       await setDoc(doc(db, 'municipalities/m1/members/vadmin'), { ...memberDocData(), userId: 'vadmin', role: 'admin' });
       await setDoc(doc(db, 'municipalities/m1/members/bob'), { ...memberDocData(), userId: BOB });
+      await setDoc(doc(db, 'municipalities/m1/members/vadmin2'), { ...memberDocData(), userId: 'vadmin2', role: 'admin' });
     });
   }
 
@@ -289,5 +290,21 @@ describe('firestore.rules — municipalities/{id}/members/{userId} delete', () =
   it('refuses a plain member removing someone else', async () => {
     await seedMembers();
     await assertFails(deleteDoc(doc(asUser(getEnv(), BOB), 'municipalities/m1/members/alice')));
+  });
+
+  it('refuses a village admin removing another admin (audited callable only)', async () => {
+    await seedMembers();
+    await assertFails(deleteDoc(doc(asUser(getEnv(), 'vadmin'), 'municipalities/m1/members/vadmin2')));
+  });
+
+  it('lets an admin leave the village themselves', async () => {
+    await seedMembers();
+    await assertSucceeds(deleteDoc(doc(asUser(getEnv(), 'vadmin2'), 'municipalities/m1/members/vadmin2')));
+  });
+
+  it('lets an app admin remove a village admin', async () => {
+    await seedMembers();
+    const admin = await asAdmin(getEnv(), 'sadmin');
+    await assertSucceeds(deleteDoc(doc(admin, 'municipalities/m1/members/vadmin2')));
   });
 });

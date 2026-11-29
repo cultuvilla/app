@@ -342,4 +342,17 @@ describe('FeedScreen empty states', () => {
     expect(await findByText('Verbena')).toBeTruthy();
     expect(queryByText('feed.emptyFiltered.events')).toBeNull();
   });
+
+  it('finds an accented event from a search typed without the accent', async () => {
+    const concierto = { ...event, id: 'e-musica', title: 'Concierto de Música', description: 'En la plaza' };
+    (getUpcomingFeed as jest.Mock).mockResolvedValue({ events: [event, concierto] });
+    const { findByText, findByTestId, getByTestId, queryByText } = render(<FeedScreen />);
+    await findByText('Verbena', undefined, { timeout: 5000 });
+
+    fireEvent.press(await findByTestId('filter-search'));
+    fireEvent.changeText(getByTestId('filter-search-input'), 'musica');
+
+    expect(await findByText('Concierto de Música')).toBeTruthy();
+    expect(queryByText('Verbena')).toBeNull();
+  });
 });

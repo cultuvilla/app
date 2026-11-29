@@ -23,6 +23,7 @@ export {
 } from './phone';
 export { buildGoogleCalendarUrl, type CalendarEventInput } from './calendar';
 export { compareVersions } from './semver';
+export { foldForSearch, matchesSearch } from './searchText';
 export {
   isBehindRememberedWall,
   resolveVersionGate,

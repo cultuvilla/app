@@ -119,6 +119,11 @@ describe('filterFeedEvents', () => {
     expect(ids(result)).toEqual(['hit']);
   });
 
+  it('finds an accented title from a search typed without the accent', () => {
+    const list = [ev({ id: 'musica', title: 'Concierto de Música' }), ev({ id: 'misa', title: 'Misa' })];
+    expect(ids(filterFeedEvents(list, { ...noFilter, search: 'MUSICA' }, opts))).toEqual(['musica']);
+  });
+
   it('applies the date filter before collapsing a series', () => {
     // The series' first occurrence is next week; its second, today. «Hoy» shows today's.
     const list = [
@@ -150,5 +155,6 @@ describe('filterFeedNews', () => {
     expect(ids(filterFeedNews(news, { search: '', villageId: 'mun1', category: null }))).toEqual(['a', 'c']);
     expect(ids(filterFeedNews(news, { search: '', villageId: null, category: 'fiesta' }))).toEqual(['a', 'b']);
     expect(ids(filterFeedNews(news, { search: 'CORTE', villageId: null, category: null }))).toEqual(['a', 'b']);
+    expect(ids(filterFeedNews(news, { search: 'pregon', villageId: null, category: null }))).toEqual(['b']);
   });
 });

@@ -1,4 +1,4 @@
-import { filterOptions, normalizeSearchText, orderOptions } from '../pickerOptions';
+import { filterOptions, orderOptions } from '../pickerOptions';
 
 const OPTIONS = [
   { id: 'c', label: 'Sergio Gil Arjona' },
@@ -6,16 +6,6 @@ const OPTIONS = [
   { id: 'b', label: 'Ana Isabel Vicente Martín' },
   { id: 'd', label: 'Ángela Ñoño Ruiz' },
 ];
-
-describe('normalizeSearchText', () => {
-  it('strips accents, lowercases and collapses whitespace', () => {
-    expect(normalizeSearchText('  Esther   MARTÍN  ')).toBe('esther martin');
-  });
-
-  it('leaves an already-normal string alone', () => {
-    expect(normalizeSearchText('ana')).toBe('ana');
-  });
-});
 
 describe('filterOptions', () => {
   it('returns everything for a blank or whitespace-only term', () => {

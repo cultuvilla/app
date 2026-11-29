@@ -49,8 +49,23 @@ export async function getOrgAdminIds(orgId: string): Promise<string[]> {
   return members.filter((m) => m.role === 'admin').map((m) => m.id);
 }
 
-export async function removeOrgMember(orgId: string, userId: string): Promise<void> {
+/**
+ * Leave a group yourself — the one client delete of a member doc. Removing
+ * someone else goes through `removeOrgMember`.
+ */
+export async function leaveOrg(orgId: string, userId: string): Promise<void> {
   await deleteDoc(organizationMemberDoc(getDb(), orgId, userId));
+}
+
+/**
+ * Remove another integrante from a group. Routed through the audited
+ * `changeOrgMemberRole` callable (`remove: true`), which checks authority (an
+ * admin of the group or of its home village, or an app admin), refuses to leave
+ * the group without an admin, and appends a `removed` membershipEvent.
+ */
+export async function removeOrgMember(orgId: string, userId: string): Promise<void> {
+  const fn = getCallable<{ orgId: string; targetUserId: string; remove: true }, { ok: true }>('changeOrgMemberRole');
+  await fn({ orgId, targetUserId: userId, remove: true });
 }
 
 export async function isOrgMember(orgId: string, userId: string): Promise<boolean> {

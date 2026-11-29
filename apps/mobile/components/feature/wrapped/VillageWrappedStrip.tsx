@@ -21,17 +21,18 @@ const ILLUSTRATION = require('../../../assets/wrapped/fiestas-button.svg') as nu
  * The village's latest published fiestas Wrapped, closing its home: a banner
  * button that opens the story. Visible to everyone, the anonymous web reader
  * included — the Wrapped is public. Stays until a newer year replaces it;
- * renders nothing when there is none.
+ * renders nothing when there is none. Once a village has more than one year,
+ * the older ones are listed below it, quieter, as "Fiestas de otros años".
  */
 export function VillageWrappedStrip({ municipalityId, villageSlug }: { municipalityId: string; villageSlug: string }) {
   const { t } = useT();
-  const [wrapped, setWrapped] = useState<VillageWrapped | null>(null);
+  const [published, setPublished] = useState<VillageWrapped[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     withFirestoreErrorLog('villageHome:getPublishedVillageWrapped', () => getPublishedVillageWrapped(municipalityId))
-      .then((published) => {
-        if (!cancelled) setWrapped(published[0] ?? null);
+      .then((rows) => {
+        if (!cancelled) setPublished(rows);
       })
       .catch(() => {
         // Decoration on the village home: a failed read hides the button
@@ -42,6 +43,7 @@ export function VillageWrappedStrip({ municipalityId, villageSlug }: { municipal
     };
   }, [municipalityId]);
 
+  const [wrapped, ...olderYears] = published;
   if (!wrapped) return null;
   const label = t('village.wrapped.strip.label', { year: String(wrapped.year) });
 
@@ -71,6 +73,29 @@ export function VillageWrappedStrip({ municipalityId, villageSlug }: { municipal
           </View>
         </View>
       </Pressable>
+      {olderYears.length > 0 ? (
+        <View className="pt-4" testID="village-wrapped-other-years">
+          <Text variant="bodySm" tone="muted" className="pb-1 font-semibold">
+            {t('village.wrapped.otherYears.title')}
+          </Text>
+          {olderYears.map((w) => {
+            const rowLabel = t('village.wrapped.otherYears.row', { year: String(w.year) });
+            return (
+              <Pressable
+                key={w.id}
+                testID={`village-wrapped-year-${String(w.year)}`}
+                onPress={() => router.push(wrappedHref(villageSlug, w.year))}
+                accessibilityRole="button"
+                accessibilityLabel={rowLabel}
+                className="min-h-[44px] flex-row items-center justify-between py-2"
+              >
+                <Text>{rowLabel}</Text>
+                <Ionicons name="chevron-forward" size={iconSizes.sm} color={colors.light.fg.muted} />
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
     </View>
   );
 }

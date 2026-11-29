@@ -123,8 +123,10 @@ describe('shardFlows', () => {
     const groupMinutes = [...new Set(discovered.map((f) => f.charAt(0)))].map((digit) =>
       minutes(discovered.filter((f) => f.charAt(0) === digit)),
     );
-    const loads = shards(4).map(minutes);
-    expect(Math.max(...loads) - Math.min(...loads)).toBeLessThanOrEqual(Math.max(...groupMinutes));
+    for (const n of [4, 5]) {
+      const loads = shards(n).map(minutes);
+      expect(Math.max(...loads) - Math.min(...loads)).toBeLessThanOrEqual(Math.max(...groupMinutes));
+    }
   });
 
   it('weighs only flows that exist', () => {

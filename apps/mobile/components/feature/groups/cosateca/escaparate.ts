@@ -13,7 +13,7 @@ import {
   type CosaRequestAction,
   type CosaRequestData,
 } from '@cultuvilla/shared/models/organization';
-import { formatDayKey } from '@cultuvilla/shared/utils';
+import { foldForSearch, formatDayKey } from '@cultuvilla/shared/utils';
 import type { I18n } from '../../../../lib/i18n';
 
 type T = I18n['t'];
@@ -31,19 +31,12 @@ export const COSA_CATEGORY_TILES: Record<CosaCategory, { icon: IconName; classNa
   otros: { icon: 'cube-outline', className: 'bg-accent-subtle/40' },
 };
 
-function fold(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
-}
-
 /** The cosas whose name, description or owner holds every word of `query`, accents and case aside. */
 export function searchCosas<C extends Pick<CosaData, 'title' | 'description' | 'ownerName'>>(cosas: readonly C[], query: string): C[] {
-  const words = fold(query).split(/\s+/).filter(Boolean);
+  const words = foldForSearch(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [...cosas];
   return cosas.filter((c) => {
-    const haystack = fold(`${c.title} ${c.description ?? ''} ${c.ownerName}`);
+    const haystack = foldForSearch(`${c.title} ${c.description ?? ''} ${c.ownerName}`);
     return words.every((w) => haystack.includes(w));
   });
 }

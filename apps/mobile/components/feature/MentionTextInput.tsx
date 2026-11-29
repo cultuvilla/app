@@ -33,6 +33,7 @@ import { markPresentation } from '../../lib/markStyle';
 import { HEADING_LEVELS, type HeadingLevel } from '../../lib/newsHeading';
 import { LinkSheet } from './LinkSheet';
 import { LinkUrlSheet } from './LinkUrlSheet';
+import { matchesSearch } from '@cultuvilla/shared/utils';
 import {
   NEWS_MARK_TYPES,
   type NewsMention,
@@ -158,11 +159,8 @@ export function MentionTextInput({
 
   const suggestions = useMemo(() => {
     if (!active) return [];
-    const q = active.query.trim().toLowerCase();
-    const matches = q
-      ? candidates.filter((c) => c.label.toLowerCase().includes(q))
-      : candidates;
-    return matches.slice(0, 8);
+    const query = active.query;
+    return candidates.filter((c) => matchesSearch(c.label, query)).slice(0, 8);
   }, [active, candidates]);
 
   function handleChangeText(next: string) {

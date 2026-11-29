@@ -474,6 +474,7 @@ export default function NewNewsScreen() {
           municipalityId && user ? (
             <OrganizerPicker
               municipalityId={municipalityId}
+              ownGroupsOf={user.uid}
               selectedUserIds={organizerUserIds}
               selectedOrgIds={organizerOrgIds}
               // Lock the creator into the set only while composing; in edit mode

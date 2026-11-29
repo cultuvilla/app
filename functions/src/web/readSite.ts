@@ -38,6 +38,11 @@ export const readSite = defineHttpFunction(
         { pathname: url.pathname, userAgent, method: req.method, q: url.searchParams.get('q') ?? '', body: req.body as unknown, ip },
         { db: getFirestore(), bucket: getStorage().bucket().name, now: new Date() },
       );
+      // Not a visit of its own: the page that loaded it was already logged.
+      if (out.kind === 'beacon') {
+        res.status(204).set('Cache-Control', 'no-store').send('');
+        return;
+      }
       if (out.kind === 'methodNotAllowed') {
         logVisit(405);
         res.status(405).set('Allow', out.allow).set('Cache-Control', 'no-store').send('');
