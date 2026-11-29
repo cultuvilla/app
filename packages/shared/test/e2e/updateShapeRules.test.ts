@@ -72,7 +72,7 @@ interface Kind {
   make: (extra?: Record<string, unknown>) => Record<string, unknown>;
   /** A field of the create shape the edit screens may write, and a wrong type for it. */
   field: string;
-  wrongType: unknown;
+  wrongType: string | number;
   /** A required field an edit must not delete. */
   required: string;
   /** What the 1.10.0 edit screen sends. */
