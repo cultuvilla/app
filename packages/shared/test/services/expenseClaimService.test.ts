@@ -53,9 +53,7 @@ describe('expenseClaimService', () => {
     watchExpenseClaims('org1', noop, noop);
     expect(vi.mocked(watchQuery).mock.calls[0][0]).toEqual({ _coll: 'organizations/org1/expenseClaims' });
     watchMyExpenseClaims('org1', 'u1', noop, noop);
-    expect((vi.mocked(watchQuery).mock.calls[1][0] as unknown as { clauses: unknown[] }).clauses).toEqual([
-      { field: 'claimantUid', op: '==', value: 'u1' },
-    ]);
+    expect(vi.mocked(watchQuery).mock.calls[1][0]).toMatchObject({ clauses: [{ field: 'claimantUid', op: '==', value: 'u1' }] });
   });
 
   it('submitExpenseClaim writes a pending claim, with no receipt when none is given', async () => {
