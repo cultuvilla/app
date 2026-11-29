@@ -291,6 +291,14 @@ describe('beta auto-submit workflow', () => {
     expect(wf).toMatch(/if: always\(\)[\s\S]*rm -f apps\/mobile\/google-play-service-account\.json/);
   });
 
+  // A bare checkout builds the ref the run was started from, so a manual
+  // dispatch from develop used to put develop in front of every tester.
+  it('builds beta in every job, even when dispatched from another branch', () => {
+    const checkouts = wf.match(/- uses: actions\/checkout@v\d+(\n\s+with:\n(\s{10}.+\n)+)?/g) ?? [];
+    expect(checkouts).toHaveLength(2);
+    for (const step of checkouts) expect(step).toMatch(/\n\s+ref: beta\n/);
+  });
+
   // Mirrors the Android job — beta merges also build+submit iOS straight to
   // TestFlight, which needs no App Review for internal testers.
   it('has an iOS job that builds the production profile and submits it', () => {
