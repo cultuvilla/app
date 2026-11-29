@@ -102,6 +102,7 @@ export default function NewsDetailScreen() {
       fallbackIcon={ENTITY_FALLBACK_ICON.news}
       actions={actions}
       title={post?.title}
+      viewCount={post && editable ? post.readCount : null}
     >
       {post ? (
         <>

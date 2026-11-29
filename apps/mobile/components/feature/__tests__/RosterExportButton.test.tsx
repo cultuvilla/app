@@ -24,6 +24,8 @@ const registration = {
   isMember: true,
   checkedInAt: null,
   paidAt: null,
+  priceTier: null,
+  priceCents: null,
   photoURL: null,
   personUserId: null,
   isPersonPublic: true,

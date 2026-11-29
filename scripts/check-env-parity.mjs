@@ -739,7 +739,10 @@ async function main() {
       const api = client(token, project);
       snapshots[env] = await configSnapshot(api, project, await projectNumber(api, project));
     }
-    writeFileSync(BASELINE_PATH, `${JSON.stringify(draftBaseline(snapshots), null, 2)}\n`);
+    // The budgets block is not drafted from a project (budgets live on the
+    // billing account, scripts/setup-budget-alerts.mjs), so it is carried over.
+    const { budgets } = existsSync(BASELINE_PATH) ? JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) : {};
+    writeFileSync(BASELINE_PATH, `${JSON.stringify({ ...draftBaseline(snapshots), ...(budgets && { budgets }) }, null, 2)}\n`);
     console.log(`Drafted ${BASELINE_PATH}. Replace every "TODO" reason, or fix the env instead.`);
     return;
   }

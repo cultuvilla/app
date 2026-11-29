@@ -179,6 +179,7 @@
   "entity-card-event-attendee-count": "unit-tested: components/feature/__tests__/VillageHomeBody.test.tsx",
   "entity-card-progress": "unit-tested: components/feature/groups/__tests__/GroupEvents.test.tsx",
   "entity-choice-sheet": "unit-tested: components/feature/censo/__tests__/EntityChoicePicker.test.tsx",
+  "entity-view-count": "unit-tested: components/feature/__tests__/EntityDetailScaffold.test.tsx",
   "event-card-attendee-count": "unit-tested: components/feature/__tests__/EventCard.test.tsx",
   "event-card-ribbon": "unit-tested: components/feature/__tests__/EventCard.test.tsx",
   "event-fiesta-edition": "unit-tested: app/crear/__tests__/evento.test.tsx",

@@ -19,6 +19,7 @@ vi.mock('resend', () => ({
 import { registerToEvent } from '../../events/registerToEvent';
 import { claimEventSeat } from '../../events/claimEventSeat';
 import { cancelRegistration } from '../../events/cancelRegistration';
+import { addWalkInRegistration } from '../../events/addWalkInRegistration';
 
 const ft = functionsTestFactory({ projectId: process.env.GCLOUD_PROJECT || 'cultuvilla-test' });
 
@@ -382,6 +383,25 @@ describe('group sign-up handlers', () => {
       });
       expect(out.action).toBe('delete-group');
       expect(await regsSnapshot()).toHaveLength(0);
+    });
+
+    it('lets an organizer remove a walk-in, who has no account to tell', async () => {
+      await seedEvent({ maxAttendees: null, signupGroupSize: 1 });
+      const { registration } = await call<{ registration: { id: string } }>(
+        addWalkInRegistration,
+        ORGANIZER,
+        { eventId: EVENT_ID, name: 'Vecina de la puerta' },
+      );
+
+      const out = await call<{ action: string }>(cancelRegistration, ORGANIZER, {
+        eventId: EVENT_ID,
+        registrationId: registration.id,
+      });
+      expect(out.action).toBe('delete-solo');
+      expect(await regsSnapshot()).toHaveLength(0);
+      const notes = await db().collectionGroup('notifications').get();
+      expect(notes.empty).toBe(true);
+      expect(sendMock).not.toHaveBeenCalled();
     });
 
     it('refuses a stranger', async () => {
