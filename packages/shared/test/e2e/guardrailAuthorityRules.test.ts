@@ -319,4 +319,140 @@ describe('firestore.rules — authority-field locks', () => {
       );
     });
   });
+
+  // approveOrganization seeds `requestedBy` as the group's founding admin, so a
+  // client-chosen value is a pointer the Admin SDK later grants authority to.
+  describe('organizations/{orgId}.requestedBy on create', () => {
+    const pendingOrg = (requestedBy: string) => ({
+      name: 'Peña Nueva',
+      description: null,
+      images: [] as string[],
+      type: 'peña' as const,
+      status: 'pending' as const,
+      municipalityId: VILLAGE,
+      municipalityIds: [VILLAGE],
+      villageSlug: 'villapueblo',
+      requestedBy,
+      reviewedBy: null,
+      createdAt: new Date(),
+      reviewedAt: null,
+      commentCount: 0,
+      readCount: 0,
+      memberCount: 0,
+      membersPublic: true,
+    });
+
+    beforeEach(async () => {
+      await seedMember(VILLAGE, ATTACKER, 'user');
+    });
+
+    it('rejects a group requested in someone else\'s name', async () => {
+      const db = asUser(getEnv(), ATTACKER);
+      await assertFails(setDoc(doc(db, 'organizations/org-new'), pendingOrg(VICTIM)));
+    });
+
+    it('allows a group requested in the caller\'s own name', async () => {
+      const db = asUser(getEnv(), ATTACKER);
+      await assertSucceeds(setDoc(doc(db, 'organizations/org-new'), pendingOrg(ATTACKER)));
+    });
+  });
+
+  // The member doc's `userId` is what every collection-group lookup (account
+  // deletion blockers and cascade, socio contact sync, "my villages") matches
+  // on, so it must stay the doc id it mirrors.
+  describe('municipalities/{id}/members/{userId}.userId', () => {
+    beforeEach(async () => {
+      await seedMunicipality(VILLAGE, null);
+      await seedMember(VILLAGE, ADMIN, 'admin');
+      await seedMember(VILLAGE, MEMBER, 'user');
+    });
+
+    it('rejects a village admin creating a member whose userId is not its doc id', async () => {
+      const db = asUser(getEnv(), ADMIN);
+      await assertFails(
+        setDoc(doc(db, `municipalities/${VILLAGE}/members/${ATTACKER}`), {
+          userId: VICTIM,
+          role: 'user',
+          joinedAt: new Date(),
+          profileAnswers: {},
+          profileCompletedAt: null,
+        }),
+      );
+    });
+
+    it('rejects a village admin repointing a member at another user', async () => {
+      const db = asUser(getEnv(), ADMIN);
+      await assertFails(
+        updateDoc(doc(db, `municipalities/${VILLAGE}/members/${MEMBER}`), { userId: VICTIM }),
+      );
+    });
+
+    it('rejects a village admin repointing their own admin doc', async () => {
+      const db = asUser(getEnv(), ADMIN);
+      await assertFails(
+        updateDoc(doc(db, `municipalities/${VILLAGE}/members/${ADMIN}`), { userId: VICTIM }),
+      );
+    });
+
+    it('still allows a village admin to add a member under their own id', async () => {
+      const db = asUser(getEnv(), ADMIN);
+      await assertSucceeds(
+        setDoc(doc(db, `municipalities/${VILLAGE}/members/${ATTACKER}`), {
+          userId: ATTACKER,
+          role: 'user',
+          joinedAt: new Date(),
+          profileAnswers: {},
+          profileCompletedAt: null,
+        }),
+      );
+    });
+  });
+
+  // registerToEvent writes the roster's copy of the person; the registrant may
+  // not restate it, nor check themselves in (organizer-only).
+  describe('events/{eventId}/registrations/{regId} — registrant-written fields', () => {
+    beforeEach(async () => {
+      await seed(getEnv(), async (ctx) => {
+        await setDoc(doc(ctx.firestore(), 'events/ev-2'), {
+          title: 'Verbena',
+          municipalityId: VILLAGE,
+          createdBy: MEMBER,
+          organizerUserIds: [MEMBER],
+          createdAt: new Date(),
+        });
+        await setDoc(doc(ctx.firestore(), 'events/ev-2/registrations/reg-2'), {
+          userId: ATTACKER,
+          personId: 'p-1',
+          name: 'Ana',
+          status: 'confirmed',
+          position: 0,
+          isMember: false,
+          checkedInAt: null,
+          paidAt: null,
+          photoURL: null,
+          personUserId: ATTACKER,
+          isPersonPublic: true,
+          registeredAt: new Date(),
+        });
+      });
+    });
+
+    it.each([
+      ['renames their roster row', { name: 'El Alcalde' }],
+      ['points their row at another profile', { personUserId: VICTIM }],
+      ['swaps the roster photo', { photoURL: 'https://example.com/x.jpg' }],
+      ['rewrites when they signed up', { registeredAt: new Date(0) }],
+      ['unhides a private persona', { isPersonPublic: false }],
+    ])('rejects a registrant who %s', async (_label, patch) => {
+      const db = asUser(getEnv(), ATTACKER);
+      await assertFails(updateDoc(doc(db, 'events/ev-2/registrations/reg-2'), patch));
+    });
+
+    it('still allows the organizer to check an attendee in', async () => {
+      const db = asUser(getEnv(), MEMBER);
+      await assertSucceeds(
+        updateDoc(doc(db, 'events/ev-2/registrations/reg-2'), { checkedInAt: serverTimestamp() }),
+      );
+    });
+  });
 });

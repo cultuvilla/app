@@ -7,6 +7,7 @@ import {
   isEventOngoing,
   isStartDayOver,
   madridDayKey,
+  addDaysToDayKey,
   startOfMadridDay,
   isGroupSignupEvent,
   MAX_SIGNUP_GROUP_SIZE,
@@ -244,6 +245,19 @@ describe('isStartDayOver', () => {
   });
   it('true next Madrid day', () => {
     expect(isStartDayOver(new Date('2026-06-15T08:00:00Z'), new Date('2026-06-15T23:30:00Z'))).toBe(true);
+  });
+});
+
+describe('addDaysToDayKey', () => {
+  it('adds calendar days across a month and a year end', () => {
+    expect(addDaysToDayKey('2026-06-15', 1)).toBe('2026-06-16');
+    expect(addDaysToDayKey('2026-06-28', 7)).toBe('2026-07-05');
+    expect(addDaysToDayKey('2026-12-15', 30)).toBe('2027-01-14');
+  });
+  it('is not moved by a DST switch', () => {
+    expect(addDaysToDayKey('2026-03-28', 1)).toBe('2026-03-29');
+    expect(addDaysToDayKey('2026-03-29', 1)).toBe('2026-03-30');
+    expect(addDaysToDayKey('2026-10-24', 7)).toBe('2026-10-31');
   });
 });
 

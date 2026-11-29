@@ -45,7 +45,7 @@ export async function runSendAuthSignInEmail(
   const allowed = await checkSendRateLimits(bucketId, callerIp);
   if (!allowed) {
     // Generic response on purpose — never let a caller distinguish
-    // "rate-limited" from "sent" (docs/plans/ideas/branded-auth-email-delivery.md).
+    // "rate-limited" from "sent" (docs/decisions/otp-email-signin.md).
     logger.warn('auth email rate limited', { handler, bucketId, reason: 'window-exceeded' });
     return { ok: true };
   }

@@ -16,10 +16,8 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('../../../../lib/i18n', () => ({ useT: () => ({ locale: 'es', t: (k: string) => k }) }));
-jest.mock('../../../../lib/auth/useAuth', () => {
-  const value = { user: null };
-  return { useAuth: () => value };
-});
+const mockAuth: { user: { uid: string } | null } = { user: null };
+jest.mock('../../../../lib/auth/useAuth', () => ({ useAuth: () => mockAuth }));
 // The real content policy, with the viewer set per test — so the screen is
 // checked against the same answer the rules give (contentPolicyParity.test.ts).
 const mockActor: { current: import('@cultuvilla/shared/policy').Actor } = {
@@ -69,6 +67,7 @@ const TERM = {
   kind: 'word',
   createdBy: 'u9',
   definitionCount: 1,
+  readCount: 12,
   contributorUserIds: [],
   contributorOrgIds: [],
 };
@@ -84,6 +83,7 @@ const definition = (id: string, text: string) => ({
 });
 
 beforeEach(() => {
+  mockAuth.user = null;
   mockActor.current = { uid: null, isAppAdmin: false, isVillageAdmin: false };
   resetWatchers();
   setWatched('term', TERM);
@@ -91,6 +91,20 @@ beforeEach(() => {
 });
 
 describe('VocabularyTermScreen', () => {
+  // A term has no edit, so its view count goes to whoever added the word.
+  it('shows the view count to the author of the word', async () => {
+    mockAuth.user = { uid: 'u9' };
+    const { findByTestId } = render(<VocabularyTermScreen />);
+    expect(await findByTestId('entity-view-count')).toBeTruthy();
+  });
+
+  it('hides the view count from anyone else', async () => {
+    mockAuth.user = { uid: 'u1' };
+    const { getByText, queryByTestId } = render(<VocabularyTermScreen />);
+    await waitFor(() => getByText('miaja'));
+    expect(queryByTestId('entity-view-count')).toBeNull();
+  });
+
   it('watches the term and its meanings by the term id', async () => {
     const { getByText } = render(<VocabularyTermScreen />);
     await waitFor(() => getByText('miaja'));
