@@ -11,6 +11,8 @@ import {
   type SeriesRule,
 } from '@cultuvilla/shared/models/event/EventSeriesModel';
 import { isUsableSignupField, type SignupFieldSpec } from '@cultuvilla/shared/models/event/SignupFieldModel';
+import { EVENT_CHILD_AGE_MAX, EVENT_PRICE_MAX_CENTS, type EventPrices } from '@cultuvilla/shared/models/event/EventPricesModel';
+import { parseEuroCents } from '@cultuvilla/shared/models/organization';
 import { buildLocationData, type LatLng } from '@cultuvilla/shared/models/core/LocationDataModel';
 import { editionContaining, type FiestaEdition } from '@cultuvilla/shared/models/fiesta/FiestaEditionModel';
 
@@ -43,6 +45,17 @@ export interface EventDraft {
   maxAttendees: string;
   telephoneRequired: boolean;
   requiresPayment: boolean;
+  // Prices, as typed (euros, "12" or "12,50"), read only while
+  // requiresPayment is on. All blank = money is collected but no price is
+  // named, as before prices existed. The child price and its age go together;
+  // the socio price is for the price group's socios (`priceOrgId`).
+  adultPrice: string;
+  childPrice: string;
+  childUpToAge: string;
+  socioPrice: string;
+  /** The price group the event was loaded with (edit/copy); null on create,
+   *  where it is derived from the organizers the creator administers. */
+  priceOrgId: string | null;
   /** 1 = ordinary individual sign-up. */
   signupGroupSize: number;
   // Advisory birth-year window ("nacidos entre X y Y"). The window is one
@@ -107,6 +120,11 @@ export function blankEventDraft(startDate: Date | null, organizerOrgId?: string)
     maxAttendees: '',
     telephoneRequired: false,
     requiresPayment: false,
+    adultPrice: '',
+    childPrice: '',
+    childUpToAge: '',
+    socioPrice: '',
+    priceOrgId: null,
     signupGroupSize: 1,
     birthYearLimited: false,
     minBirthYear: '',
@@ -122,6 +140,78 @@ export function blankEventDraft(startDate: Date | null, organizerOrgId?: string)
     existingImageURL: null,
     inFiesta: true,
   };
+}
+
+/** Shows an amount back in a price input: "12" or "12,50". */
+function centsText(cents: number | null): string {
+  if (cents === null) return '';
+  return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2).replace('.', ',');
+}
+
+function pricesDraft(
+  prices: EventPrices | null,
+): Pick<EventDraft, 'adultPrice' | 'childPrice' | 'childUpToAge' | 'socioPrice' | 'priceOrgId'> {
+  return {
+    adultPrice: centsText(prices?.adultCents ?? null),
+    childPrice: centsText(prices?.childCents ?? null),
+    childUpToAge: prices?.childUpToAge == null ? '' : String(prices.childUpToAge),
+    socioPrice: centsText(prices?.socioCents ?? null),
+    priceOrgId: prices?.orgId ?? null,
+  };
+}
+
+/** What is wrong with the typed prices, if anything. */
+export type PriceError = 'adult' | 'child' | 'childAge' | 'socio';
+
+/**
+ * The prices a draft saves, or why it can't. `priceOrgId` is the group the
+ * money belongs to (see derivePriceOrgId). Null with no error = no price.
+ */
+export function draftPrices(
+  d: Pick<EventDraft, 'requiresPayment' | 'adultPrice' | 'childPrice' | 'childUpToAge' | 'socioPrice'>,
+  priceOrgId: string | null,
+): { prices: EventPrices | null; priceError: PriceError | null } {
+  const adult = d.adultPrice.trim();
+  const child = d.childPrice.trim();
+  const age = d.childUpToAge.trim();
+  const socio = priceOrgId === null ? '' : d.socioPrice.trim();
+  if (!d.requiresPayment || (!adult && !child && !age && !socio)) return { prices: null, priceError: null };
+  const cents = (text: string) => {
+    const value = parseEuroCents(text);
+    return value !== null && value <= EVENT_PRICE_MAX_CENTS ? value : null;
+  };
+  const adultCents = cents(adult);
+  if (adultCents === null) return { prices: null, priceError: 'adult' };
+  const childCents = child ? cents(child) : null;
+  if (child && childCents === null) return { prices: null, priceError: 'child' };
+  const childUpToAge = age ? Number(age) : null;
+  if (
+    (child && !age) ||
+    (!child && age) ||
+    (childUpToAge !== null && (!Number.isInteger(childUpToAge) || childUpToAge < 0 || childUpToAge > EVENT_CHILD_AGE_MAX))
+  ) {
+    return { prices: null, priceError: 'childAge' };
+  }
+  const socioCents = socio ? cents(socio) : null;
+  if (socio && socioCents === null) return { prices: null, priceError: 'socio' };
+  return {
+    prices: { orgId: priceOrgId, socioCents, adultCents, childCents, childUpToAge },
+    priceError: null,
+  };
+}
+
+/**
+ * The group the event's money belongs to: the one it was loaded with while it
+ * still organizes the event (keeping it needs no authority), else the first
+ * organizing group the editor administers — firestore.rules let only its
+ * admins name it. Null when neither applies.
+ */
+export function derivePriceOrgId(
+  d: Pick<EventDraft, 'priceOrgId' | 'organizerOrgIds'>,
+  adminOrgIds: readonly string[],
+): string | null {
+  if (d.priceOrgId !== null && d.organizerOrgIds.includes(d.priceOrgId)) return d.priceOrgId;
+  return d.organizerOrgIds.find((id) => adminOrgIds.includes(id)) ?? null;
 }
 
 /** The same wall-clock moment a year later — the next edition of a yearly event. */
@@ -148,6 +238,7 @@ type PrefillSource = Pick<
   | 'maxAttendees'
   | 'telephoneRequired'
   | 'requiresPayment'
+  | 'prices'
   | 'signupGroupSize'
   | 'minBirthYear'
   | 'maxBirthYear'
@@ -186,6 +277,7 @@ export function draftFromEvent(
     maxAttendees: ev.maxAttendees != null ? String(ev.maxAttendees) : '',
     telephoneRequired: !!ev.telephoneRequired,
     requiresPayment: !!ev.requiresPayment,
+    ...pricesDraft(ev.prices ?? null),
     signupGroupSize: ev.signupGroupSize,
     minBirthYear: ev.minBirthYear == null ? '' : String(ev.minBirthYear),
     maxBirthYear: ev.maxBirthYear == null ? '' : String(ev.maxBirthYear),
@@ -272,6 +364,10 @@ export interface DerivedEventDraft {
   fiestaEditionOffer: string | null;
   /** What is saved: the offer when `inFiesta`, else null. */
   fiestaEditionId: string | null;
+  /** The group the event's money belongs to (derivePriceOrgId). */
+  priceOrgId: string | null;
+  prices: EventPrices | null;
+  priceError: PriceError | null;
 }
 
 const yearOutOfBounds = (y: number | null) =>
@@ -288,6 +384,8 @@ export function deriveEventDraft(
   d: EventDraft,
   loaded: LoadedEvent | null,
   editions: readonly EditionDays[] | null = [],
+  /** Organizing groups the editor administers: who may name the price group. */
+  adminOrgIds: readonly string[] = [],
 ): DerivedEventDraft {
   const visibilityOrgId = loaded?.series
     ? loaded.visibilityOrgId
@@ -327,6 +425,8 @@ export function deriveEventDraft(
         (!weekly || d.repeatWeekdays.length > 0) &&
         seriesOccurrences({ startDate, endDate: null }, seriesRule).length === 0));
 
+  const priceOrgId = derivePriceOrgId(d, adminOrgIds);
+
   const onSeries = isSeries || (loaded?.series ?? null) !== null;
   const fiestaEditionOffer =
     onSeries || !startDate || editions === null ? null : (editionContaining(editions, startDate)?.id ?? null);
@@ -352,6 +452,8 @@ export function deriveEventDraft(
     lockedFieldCount: loaded?.lockedFieldCount ?? 0,
     fiestaEditionOffer,
     fiestaEditionId,
+    priceOrgId,
+    ...draftPrices(d, priceOrgId),
   };
 }
 
@@ -393,6 +495,7 @@ function commonFields(d: ReadyEventDraft, x: DerivedEventDraft, villageName: str
     maxAttendees: d.maxAttendees.trim() ? Number(d.maxAttendees) : null,
     telephoneRequired: d.telephoneRequired,
     requiresPayment: d.requiresPayment,
+    prices: x.prices,
     signupEnabled: d.signupEnabled,
     signupInfo: d.signupEnabled ? null : signupInfo,
     attendeesVisibility: d.attendeesPublic ? ('members' as const) : ('organizers' as const),

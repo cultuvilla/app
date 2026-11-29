@@ -67,6 +67,13 @@ jest.mock('@cultuvilla/shared/services/cuotaService', () =>
       watchCuotaPaymentsForYear: jest.requireActual<typeof import('../../../../test/watchers')>('../../../../test/watchers').mockWatcher('cuotaYear'),
     })),
 );
+jest.mock('@cultuvilla/shared/services/registrationService', () =>
+  jest
+    .requireActual<typeof import('../../../../test/fakeModule')>('../../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/registrationService')>('@cultuvilla/shared/services/registrationService', () => ({
+      watchEventIncomeForYear: jest.requireActual<typeof import('../../../../test/watchers')>('../../../../test/watchers').mockWatcher('eventIncome'),
+    })),
+);
 jest.mock('@cultuvilla/shared/services/groupTaskService', () =>
   jest
     .requireActual<typeof import('../../../../test/fakeModule')>('../../../../test/fakeModule')
@@ -152,6 +159,7 @@ beforeEach(() => {
   setWatched('ledger', [EXPENSE]);
   setWatched('allLedger', [EXPENSE]);
   setWatched('ledgerCategories', [ORQUESTA, LOTERIA]);
+  setWatched('eventIncome', []);
   setWatched('cuotaYear', [
     { id: 'c1', socioId: 'Ana', periodKey: YEAR, kind: 'payment', reversesId: null, amountCents: 3000, method: 'bizum', paidOn: `${YEAR}-01-10`, note: null, recordedBy: 'u-admin', recordedAt: new Date() },
   ]);
@@ -342,6 +350,23 @@ describe('Cuentas del año', () => {
     expect(within(getByTestId('year-summary')).getByTestId('year-balance')).toHaveTextContent(/-90,00/);
     expect(within(getByTestId('year-totals')).getByText('groups.records.year.cuotas')).toBeTruthy();
     expect(getByTestId('ledger-entry-e1')).toHaveTextContent(/Orquesta/);
+  });
+
+  it("adds what the group's priced events took in, and says what is still owed", () => {
+    setWatched('eventIncome', [
+      { eventId: 'ev1', title: 'Matanza', startDate: new Date(`${YEAR}-12-12T12:00:00Z`), paidCount: 3, paidCents: 4500, unpaidCount: 1, unpaidCents: 1500 },
+    ]);
+    const { getByTestId } = renderYear();
+    expect(latestWatcher('eventIncome').args).toEqual(['org1', YEAR]);
+    expect(getByTestId('year-events')).toHaveTextContent(/45,00/);
+    expect(getByTestId('year-event-ev1')).toHaveTextContent(/Matanza/);
+    expect(getByTestId('year-event-ev1')).toHaveTextContent(/eventUnpaid/);
+    expect(getByTestId('year-balance')).toHaveTextContent(/-45,00/);
+  });
+
+  it('shows no event line when the group priced no event this year', () => {
+    const { queryByTestId } = renderYear();
+    expect(queryByTestId('year-events')).toBeNull();
   });
 
   /** Opens the sheet and fills its first step: the kind and how much. */

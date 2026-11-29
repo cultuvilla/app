@@ -36,6 +36,26 @@ describe('AttendeeSheet', () => {
     expect(getByText('event.register.signedUp')).toBeTruthy();
   });
 
+  it('on a priced event, says how the price is chosen and what each sign-up pays', () => {
+    const { getByText, getByTestId } = render(
+      <AttendeeSheet
+        {...baseProps}
+        priceNote="event.prices.signupNote"
+        attendees={[
+          { id: 'self', name: 'Ana', status: 'confirmed', priceLabel: 'Socio · gratis' },
+          { id: 'dep1', name: 'Hijo' },
+        ]}
+      />,
+    );
+    expect(getByTestId('attendee-price-note')).toHaveTextContent('event.prices.signupNote');
+    expect(getByText('event.register.signedUp · Socio · gratis')).toBeTruthy();
+  });
+
+  it('shows no price note on an event without prices', () => {
+    const { queryByTestId } = render(<AttendeeSheet {...baseProps} attendees={[{ id: 'self', name: 'Ana' }]} />);
+    expect(queryByTestId('attendee-price-note')).toBeNull();
+  });
+
   it('defaults selection to the registered personas and reports added ones on confirm', () => {
     const onConfirm = jest.fn();
     const { getByTestId } = render(
