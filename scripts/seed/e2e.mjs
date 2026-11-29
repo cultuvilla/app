@@ -94,7 +94,15 @@ async function run() {
   // Auth accounts + persons/{id} + users/{uid} profile docs. The person is
   // linked via personId so the app treats the user as onboarded (otherwise the
   // register FAB never renders — it diverts to complete-profile).
-  for (const u of [users.admin, users.attendee, users.superAdmin, users.joiner, users.throwaway]) {
+  const onboarded = [
+    users.admin,
+    users.attendee,
+    users.superAdmin,
+    users.joiner,
+    users.throwaway,
+    users.joinVillageAdmin,
+  ];
+  for (const u of onboarded) {
     await upsertUser(u);
     await db
       .collection('persons')
@@ -107,7 +115,9 @@ async function run() {
           userId: u.uid,
           municipalityLinks: villageMemberUids.has(u.uid)
             ? [{ municipalityId: village.docId, barrioId: null }]
-            : [],
+            : u === users.joinVillageAdmin
+              ? [{ municipalityId: joinVillage.docId, barrioId: null }]
+              : [],
         }),
         { merge: true },
       );
@@ -181,7 +191,6 @@ async function run() {
         }),
         community: buildVillageCommunity({
           description: village.description,
-          adminUserId: users.admin.uid,
         }),
         communityActive: true,
       },
@@ -208,12 +217,17 @@ async function run() {
         }),
         community: buildVillageCommunity({
           description: joinVillage.description,
-          adminUserId: users.admin.uid,
         }),
         communityActive: true,
       },
       { merge: true },
     );
+  await db
+    .collection('municipalities')
+    .doc(joinVillage.docId)
+    .collection('members')
+    .doc(users.joinVillageAdmin.uid)
+    .set(buildVillageMemberData({ userId: users.joinVillageAdmin.uid, role: 'admin' }), { merge: true });
 
   // Active village, started but organizer-less (community.organizerId === null).
   // The organizer-request flow requests to organize it; approval sets the
