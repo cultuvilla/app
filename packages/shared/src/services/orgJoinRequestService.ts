@@ -1,6 +1,7 @@
 // packages/shared/src/services/orgJoinRequestService.ts
 import { deleteDoc, getDoc, getDocs, query, setDoc, where } from '../firebase/sdk/firestore';
 import { getCallable } from './callableTransport';
+import { watchQueryWith, type Unwatch, type WatchError } from './watch';
 import { getDb } from '../firebase';
 import {
   joinRequestsGroup,
@@ -47,6 +48,20 @@ export async function getPendingOrgJoinRequests(orgId: string): Promise<OrgJoinR
   return snap.docs
     .map((d) => d.data())
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+}
+
+/** The org's pending requests, oldest first, kept live. Same readers as above. */
+export function watchPendingOrgJoinRequests(
+  orgId: string,
+  onNext: (requests: OrgJoinRequestData[]) => void,
+  onError: WatchError,
+): Unwatch {
+  return watchQueryWith(
+    organizationJoinRequestsCollection(getDb(), orgId),
+    (docs) => docs.map((d) => d.data()).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
+    onNext,
+    onError,
+  );
 }
 
 /** Every request `userId` has pending, across all orgs. */

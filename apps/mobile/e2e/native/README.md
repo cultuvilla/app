@@ -25,16 +25,16 @@ since macOS is the only place it can run at all.
 
 ### Shards
 
-Both platforms split the suite across **four machines** the same way
-(`shardFlows`). On Android each shard builds its own APK (Gradle is cached)
+Both platforms split the suite across machines the same way (`shardFlows`):
+four on Android, five on iOS. On Android each shard builds its own APK (Gradle is cached)
 and boots its own AVD; a shard a dispatched `flows=` selection leaves empty
 stops after its *Plan this shard* step. Its artifact is
 `maestro-artifacts-android-shard-i`. iOS builds once and shares the app.
 
 One machine took ~2.5 h for the iOS suite: Maestro restarts its iOS driver for
 every flow. So `ios-e2e` builds the Simulator app **once** (`build` job, shared
-as an artifact) and runs the flows on **four machines** (`suite` matrix, `iOS
-E2E shard i/4`). Each shard boots its own Simulator, emulators and seed, and
+as an artifact) and runs the flows on **five machines** (`suite` matrix, `iOS
+E2E shard i/5`). Each shard boots its own Simulator, emulators and seed, and
 runs the flows `shardFlows` (in [scripts/lib/maestro-suite.mjs](../../../../scripts/lib/maestro-suite.mjs))
 gives it:
 
@@ -48,12 +48,12 @@ gives it:
   with the fewest minutes so far, using each flow's measured iOS minutes
   (`FLOW_MINUTES`; a new flow counts as 5 until measured). A shard number
   always means the same flows for the same suite. The shard's log
-  prints its list (`[ios-e2e] shard 2/4: …`).
+  prints its list (`[ios-e2e] shard 2/5: …`).
 - `E2E_SHARD=i/N` reproduces one locally. It composes with a selection: a
   dispatched `flows=20,21` lands on one shard, and the others exit before
   booting.
 
-Debugging a red `iOS E2E shard 3/4`: its artifact is
+Debugging a red `iOS E2E shard 3/5`: its artifact is
 `maestro-artifacts-ios-shard-3`, with one JUnit report and the Maestro
 screenshots per flow, uploaded even when the job timed out. Every Maestro call
 is bounded (`E2E_FLOW_TIMEOUT_MS`, 15 min), so a wedged driver fails one flow

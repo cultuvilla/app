@@ -118,6 +118,18 @@ export function buildResidenceLinks(
   return [{ municipalityId, barrioId }];
 }
 
+/**
+ * A living persona with no account and no village: a child or relative a
+ * parent added without saying where they are from. They can sign up for
+ * events, but the village's people wall and its Wrapped (which read
+ * `municipalityLinks`) leave them out, so the village home asks the parent.
+ */
+export function isDependentWithoutVillage(
+  person: Pick<PersonData, 'userId' | 'municipalityLinks' | 'deathDate' | 'burialPlace'>,
+): boolean {
+  return person.userId === null && person.municipalityLinks.length === 0 && !isDeceased(person);
+}
+
 /** Full display name: "Juan Carlos García López" */
 export function buildDisplayName(
   person: Pick<PersonData, 'givenName' | 'middleNames' | 'firstSurname' | 'secondSurname'>,

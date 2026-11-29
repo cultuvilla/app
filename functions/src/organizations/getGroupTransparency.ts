@@ -32,6 +32,7 @@ import {
   type TransparentCuotaResult,
 } from '@cultuvilla/shared/models';
 import { defineCallable } from '../shared/define/defineCallable';
+import { loadAgeTierIds } from './cuotaAgeTiers';
 
 const db = getFirestore();
 const handler = 'getGroupTransparency';
@@ -49,10 +50,11 @@ async function cuotaView(firestore: Firestore, orgId: string, now: Date): Promis
   const socios = sociosSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   const assignments: Record<string, CuotaAssignmentData> = Object.fromEntries(assignmentsSnap.docs.map((d) => [d.id, d.data()]));
   const payments = paymentsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const ageTierIds = await loadAgeTierIds(firestore, settings, socios, periodKey);
   const nameOf = new Map(socios.map((s) => [s.id, s.displayName]));
   const active = new Set(socios.filter((s) => s.bajaAt === null).map((s) => s.id));
   // Name and al día / pendiente only: never what anyone owes, paid, when or how.
-  const rows = computeCuotaStatuses({ settings, periodKey, today, socios, assignments, payments })
+  const rows = computeCuotaStatuses({ settings, periodKey, today, socios, assignments, payments, ageTierIds })
     .filter((s) => active.has(s.socioId))
     .map((s) => ({ socioId: s.socioId, displayName: nameOf.get(s.socioId) ?? '', status: publicCuotaStatus(s.status) }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName, 'es'));

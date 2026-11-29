@@ -2,6 +2,7 @@ import type { CuotaPaymentData } from './CuotaDataModel';
 import type { GroupTaskData, GroupTaskInput } from './GroupTaskDataModel';
 import type { ActaData, LedgerEntryData, LedgerEntryKind } from './RecordsDataModel';
 import type { SocioData } from './SocioDataModel';
+import { foldForSearch } from '../../utils/searchText';
 
 // ── Libro de socios ──────────────────────────────────────────────────────────
 
@@ -15,17 +16,9 @@ export function libroDeSocios<T extends Pick<SocioData, 'altaAt' | 'displayName'
 /** The day of the year the suggested asamblea falls on, before the admin moves it. */
 export const ASAMBLEA_SUGGESTED_MONTH_DAY = '03-15';
 
-function normalized(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim();
-}
-
 /** A yearly calendar task whose title starts with "Asamblea" — the group already tracks its asamblea. */
 export function isAsambleaTask(task: Pick<GroupTaskData, 'title' | 'recurrence'>): boolean {
-  return task.recurrence?.kind === 'calendar' && task.recurrence.unit === 'year' && normalized(task.title).startsWith('asamblea');
+  return task.recurrence?.kind === 'calendar' && task.recurrence.unit === 'year' && foldForSearch(task.title).startsWith('asamblea');
 }
 
 /** The next 15 March from `today` (a Madrid day key), today included. */

@@ -40,12 +40,22 @@ env:
       EXPECT: 'attendee-list'
 
 # ── Tick self and the dependent; each grows its own set of questions ──
+# Ticking a row hangs its questions under it, and the sheet grows to fit, so
+# every row below moves. Tapped straight away, the dependent's row was hit where
+# it used to be and ticked "Abuela Publica" instead (ios-e2e 44889372664). Let
+# the sheet settle before the second tap.
 - tapOn:
     id: 'attendee-row-${SELF}'
+- extendedWaitUntil:
+    visible:
+      id: 'attendee-answer-${SELF}-talla'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn:
     id: 'attendee-row-${DEPENDENT}'
-- assertVisible:
-    id: 'attendee-answer-${SELF}-talla'
+- waitForAnimationToEnd:
+    timeout: 5000
 - assertVisible:
     id: 'attendee-phone'
 

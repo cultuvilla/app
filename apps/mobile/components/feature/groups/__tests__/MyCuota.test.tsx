@@ -1,4 +1,5 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { getPerson } from '@cultuvilla/shared/services/personService';
 import * as Clipboard from 'expo-clipboard';
 import { buildSocioData, type SocioDataInput } from '@cultuvilla/shared/models/organization';
 import { madridDayKey } from '@cultuvilla/shared/models/event';
@@ -32,6 +33,13 @@ jest.mock('@cultuvilla/shared/services/cuotaService', () =>
         };
       },
     ),
+);
+jest.mock('@cultuvilla/shared/services/personService', () =>
+  jest
+    .requireActual<typeof import('../../../../test/fakeModule')>('../../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/personService')>('@cultuvilla/shared/services/personService', () => ({
+      getPerson: jest.fn(),
+    })),
 );
 jest.mock('@cultuvilla/shared/services/socioService', () =>
   jest
@@ -164,5 +172,19 @@ describe('MyCuota', () => {
     setWatched('payments', [payment('p1', 'Ana')]);
     const { queryByTestId } = render(<MyCuota orgId="org1" uid="u1" />);
     expect(queryByTestId('cuota-report-open')).toBeNull();
+  });
+
+  it('charges each of my rows the tier its age puts it on, read from my own personas', async () => {
+    const infantil = { id: 'inf', name: 'Infantil', amountCents: 600, yearAmounts: [], coversPersonas: false, ageFrom: null, ageUntil: 16 };
+    setWatched('settings', { ...SETTINGS, tiers: [infantil] });
+    setWatched('assignments', []);
+    setWatched('payments', []);
+    jest.mocked(getPerson).mockImplementation(async (id: string) =>
+      id === 'p1' ? ({ id, birthday: { year: Number(YEAR) - 10, month: null, day: null } } as Awaited<ReturnType<typeof getPerson>>) : null,
+    );
+    const { findByTestId, getByTestId } = render(<MyCuota orgId="org1" uid="u1" />);
+    expect(await findByTestId('my-cuota-row-Nene')).toHaveTextContent(/6,00/);
+    expect(getByTestId('my-cuota-row-Ana')).toHaveTextContent(/30,00/);
+    expect(getPerson).toHaveBeenCalledWith('p1');
   });
 });

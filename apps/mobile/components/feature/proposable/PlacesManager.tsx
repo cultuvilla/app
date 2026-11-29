@@ -168,6 +168,7 @@ export function PlacesManager({
           uid ? (
             <OrganizerPicker
               municipalityId={villageId}
+              ownGroupsOf={uid}
               selectedUserIds={contributorUserIds.includes(uid) ? contributorUserIds : [uid, ...contributorUserIds]}
               selectedOrgIds={contributorOrgIds}
               lockedUserId={uid}

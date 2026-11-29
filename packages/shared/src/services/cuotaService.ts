@@ -41,6 +41,8 @@ import {
 } from '../models/organization/CuotaDataModel';
 import { madridDayKey } from '../models/event/EventDataModel';
 import { yearDayRange } from '../models/organization/recordsLogic';
+import type { GetCuotaAgeTiersInput, GetCuotaAgeTiersResult } from '../models/organization/cuotaAgeTiers';
+import { getCallable } from './callableTransport';
 import { watchDoc, watchDocsByIds, watchMerged, watchQuery, type Unwatch, type WatchError } from './watch';
 
 export type CuotaSettings = CuotaSettingsData & { id: string };
@@ -372,4 +374,14 @@ export function watchCuotaPeriodReminders(
   onError: WatchError,
 ): Unwatch {
   return watchQuery(query(organizationCuotaRemindersCollection(getDb(), orgId), where('periodKey', '==', periodKey)), onNext, onError);
+}
+
+/**
+ * The junta's view of the cuota's age bands for one period: each socio's
+ * age-resolved tier and who changes band this year, from the
+ * `getCuotaAgeTiers` callable. Birth years stay on the server.
+ */
+export async function fetchCuotaAgeTiers(orgId: string, periodKey: string): Promise<GetCuotaAgeTiersResult> {
+  const fn = getCallable<GetCuotaAgeTiersInput, GetCuotaAgeTiersResult>('getCuotaAgeTiers');
+  return (await fn({ orgId, periodKey })).data;
 }

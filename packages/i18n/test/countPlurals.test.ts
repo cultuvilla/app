@@ -13,6 +13,8 @@ import { getMessages, stripPlurals, SUPPORTED_LOCALES } from '../index';
 const ALLOW: Record<string, string> = {
   'groups.tasks.dueAt': 'a las {time}: an hour, not a count',
   'groups.cosateca.reserva.confirmBody': 'a las {time}: an hour, not a count',
+  'village.familyVillage.titleOne': '{names} es: the verb ser after a name, not a count',
+  'village.familyVillage.namesMore': '{count} más: más is the same for one and many',
 };
 
 // A placeholder followed (optionally after «de») by a lowercase word ending

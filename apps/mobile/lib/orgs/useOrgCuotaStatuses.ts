@@ -11,8 +11,10 @@ import {
 import type { Socio } from '@cultuvilla/shared/services/socioService';
 import { useWatch } from '../hooks/useWatch';
 import { todayKey } from './cuota';
+import { useCuotaAgeTiers } from './useCuotaAgeTiers';
 
 const NONE: ReadonlyMap<string, SocioCuotaStatus> = new Map();
+const NO_ASSIGNMENTS: CuotaAssignment[] = [];
 
 /**
  * Every socio's cuota status for the current period, keyed by socio id — what
@@ -44,8 +46,11 @@ export function useOrgCuotaStatuses(
     periodKey ? (next, error) => watchCuotaPeriodPayments(orgId, periodKey, next, error) : null,
   );
 
+  const age = useCuotaAgeTiers(orgId, cuota, periodKey, socios, assignments.data ?? NO_ASSIGNMENTS);
+
   const statuses = useMemo(() => {
-    if (!cuota || !periodKey || payments.status !== 'ready') return NONE;
+    // Held while the age bands resolve, so no socio flashes the wrong amount.
+    if (!cuota || !periodKey || payments.status !== 'ready' || age.status === 'loading') return NONE;
     const list = computeCuotaStatuses({
       settings: cuota,
       periodKey,
@@ -53,9 +58,10 @@ export function useOrgCuotaStatuses(
       socios,
       assignments: Object.fromEntries((assignments.data ?? []).map((a) => [a.id, a])),
       payments: payments.data ?? [],
+      ageTierIds: age.ageTierIds,
     });
     return new Map(list.map((s) => [s.socioId, s]));
-  }, [cuota, periodKey, socios, assignments.data, payments.status, payments.data]);
+  }, [cuota, periodKey, socios, assignments.data, payments.status, payments.data, age.status, age.ageTierIds]);
 
   return { configured: !!cuota, periodKey, statuses };
 }

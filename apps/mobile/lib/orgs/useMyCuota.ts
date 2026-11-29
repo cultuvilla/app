@@ -16,6 +16,7 @@ import {
 import { watchMySocios, type Socio } from '@cultuvilla/shared/services/socioService';
 import { useWatch } from '../hooks/useWatch';
 import { todayKey } from './cuota';
+import { useOwnAgeTierIds } from './useCuotaAgeTiers';
 
 export interface MyCuotaState {
   cuota: CuotaSettings | null;
@@ -60,6 +61,7 @@ export function useMyCuota(orgId: string, uid: string | null): MyCuotaState {
 
   const cuota = settings.data;
   const periodKey = cuota ? currentPeriodKey(cuota.periodicity) : null;
+  const age = useOwnAgeTierIds(cuota, periodKey, rows);
   const statuses = useMemo<SocioCuotaStatus[]>(() => {
     if (!cuota || !periodKey) return [];
     return computeCuotaStatuses({
@@ -69,12 +71,13 @@ export function useMyCuota(orgId: string, uid: string | null): MyCuotaState {
       socios: rows,
       assignments: Object.fromEntries((assignments.data ?? []).map((a) => [a.id, a])),
       payments: payments.data ?? [],
+      ageTierIds: age.ageTierIds,
     });
-  }, [cuota, periodKey, rows, assignments.data, payments.data]);
+  }, [cuota, periodKey, rows, assignments.data, payments.data, age.ageTierIds]);
 
 
   const tracked = !!cuota && ids.length > 0;
   const settled =
-    settings.status === 'ready' && mine.status === 'ready' && (!tracked || payments.status === 'ready');
+    settings.status === 'ready' && mine.status === 'ready' && (!tracked || (payments.status === 'ready' && age.ready));
   return { cuota: cuota ?? null, periodKey, rows, payments: payments.data ?? [], statuses, settled };
 }

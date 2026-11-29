@@ -127,7 +127,7 @@ describe('owedCents', () => {
 describe('prices by year', () => {
   const s = settings({
     yearAmounts: [{ year: '2027', amountCents: 3500 }],
-    tiers: [{ id: 'jub', name: 'Jubilados', amountCents: 1500, yearAmounts: [{ year: '2027', amountCents: 1800 }], coversPersonas: false }],
+    tiers: [{ id: 'jub', name: 'Jubilados', amountCents: 1500, yearAmounts: [{ year: '2027', amountCents: 1800 }], coversPersonas: false, ageFrom: null, ageUntil: null }],
   });
 
   it('charges the year its own price, and any other year the usual one', () => {

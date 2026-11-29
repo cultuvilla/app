@@ -1,7 +1,7 @@
 import { Alert, Text } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { buildSocioData } from '@cultuvilla/shared/models/organization';
-import { removeOrgMember } from '@cultuvilla/shared/services/orgMemberService';
+import { leaveOrg } from '@cultuvilla/shared/services/orgMemberService';
 import { saveSocioContactSharing } from '@cultuvilla/shared/services/socioService';
 import { patchUserProfile } from '@cultuvilla/shared/services/userService';
 import { resetWatchers, setWatched } from '../../../../test/watchers';
@@ -30,7 +30,7 @@ jest.mock('@cultuvilla/shared/services/socioService', () =>
 jest.mock('@cultuvilla/shared/services/orgMemberService', () =>
   jest
     .requireActual<typeof import('../../../../test/fakeModule')>('../../../../test/fakeModule')
-    .fakeService<typeof import('@cultuvilla/shared/services/orgMemberService')>('@cultuvilla/shared/services/orgMemberService', () => ({ removeOrgMember: async () => undefined })),
+    .fakeService<typeof import('@cultuvilla/shared/services/orgMemberService')>('@cultuvilla/shared/services/orgMemberService', () => ({ leaveOrg: async () => undefined })),
 );
 jest.mock('@cultuvilla/shared/services/userService', () =>
   jest
@@ -115,7 +115,7 @@ describe('GroupContactGate', () => {
     fireEvent.press(getByTestId('group-contact-gate-leave'));
     const buttons = (alert.mock.calls.at(-1)?.[2] ?? []) as { onPress?: () => void }[];
     buttons.at(-1)?.onPress?.();
-    expect(removeOrgMember).toHaveBeenCalledWith('org1', 'u1');
+    expect(leaveOrg).toHaveBeenCalledWith('org1', 'u1');
   });
 
   it('never holds an admin, a socio who shares it, or a group that does not require it', () => {

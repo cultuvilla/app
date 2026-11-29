@@ -2,7 +2,6 @@ import type { SocioCuotaStatus } from '@cultuvilla/shared/models/organization';
 import {
   addToTally,
   EMPTY_TALLY,
-  foldSearch,
   inCollectionFilter,
   matchesSocio,
   summarizeCollection,
@@ -38,7 +37,6 @@ describe('cuota collection', () => {
   });
 
   it('finds a socio by name without accents or case, or by number', () => {
-    expect(foldSearch('  Álvaro ')).toBe('alvaro');
     expect(matchesSocio('alv', 'Álvaro Gil', null)).toBe(true);
     expect(matchesSocio('41', 'Maite López', 41)).toBe(true);
     expect(matchesSocio('4', 'Maite López', 41)).toBe(false);
