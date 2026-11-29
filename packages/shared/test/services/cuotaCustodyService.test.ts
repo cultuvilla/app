@@ -63,7 +63,7 @@ const batchSet = (i: number) => {
   const [ref, data] = batch.set.mock.calls[i];
   return { path: refPath(ref), data: data as Record<string, unknown> };
 };
-const watchedQuery = () => vi.mocked(watchQuery).mock.calls[0][0] as unknown as { coll: { _coll: string }; clauses: unknown[] };
+const watched = (i = 0): unknown => vi.mocked(watchQuery).mock.calls[i][0];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -123,28 +123,26 @@ describe('cuotaService custody writes', () => {
 describe('cuotaService custody reads', () => {
   it('watchCuotaHeldPayments reads all held cash for an admin', () => {
     watchCuotaHeldPayments('org1', null, noop, noop);
-    expect(watchedQuery().clauses).toEqual([{ field: 'heldBy', op: '!=', value: null }]);
+    expect(watched()).toMatchObject({ clauses: [{ field: 'heldBy', op: '!=', value: null }] });
   });
 
   it('watchCuotaHeldPayments reads only their own cash for a collector', () => {
     watchCuotaHeldPayments('org1', 'c1', noop, noop);
-    expect(watchedQuery().clauses).toEqual([{ field: 'heldBy', op: '==', value: 'c1' }]);
+    expect(watched()).toMatchObject({ clauses: [{ field: 'heldBy', op: '==', value: 'c1' }] });
   });
 
   it('watchCuotaReportedPayments and watchCuotaReversals filter the ledger', () => {
     watchCuotaReportedPayments('org1', noop, noop);
     watchCuotaReversals('org1', noop, noop);
-    const calls = vi.mocked(watchQuery).mock.calls.map((c) => (c[0] as unknown as { clauses: unknown[] }).clauses);
-    expect(calls).toEqual([[{ field: 'source', op: '==', value: 'socio' }], [{ field: 'kind', op: '==', value: 'reversal' }]]);
+    expect(watched(0)).toMatchObject({ clauses: [{ field: 'source', op: '==', value: 'socio' }] });
+    expect(watched(1)).toMatchObject({ clauses: [{ field: 'kind', op: '==', value: 'reversal' }] });
   });
 
   it('watchCuotaPaymentChecks reads every tick for an admin, a holder\'s own for a collector', () => {
     watchCuotaPaymentChecks('org1', null, noop, noop);
     expect(vi.mocked(watchQuery).mock.calls[0][0]).toEqual({ _coll: 'organizations/org1/cuotaPaymentChecks' });
     watchCuotaPaymentChecks('org1', 'c1', noop, noop);
-    expect((vi.mocked(watchQuery).mock.calls[1][0] as unknown as { clauses: unknown[] }).clauses).toEqual([
-      { field: 'heldBy', op: '==', value: 'c1' },
-    ]);
+    expect(watched(1)).toMatchObject({ clauses: [{ field: 'heldBy', op: '==', value: 'c1' }] });
   });
 
   it('watchCuotaCollectors, watchMyCuotaCollector and watchReceipt read their docs', () => {
