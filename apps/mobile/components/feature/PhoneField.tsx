@@ -6,7 +6,7 @@ import { Text } from '../primitives/Text';
 import { VStack } from '../primitives/VStack';
 import { HStack } from '../primitives/HStack';
 import { FieldLabel } from '../primitives/FieldLabel';
-import { PHONE_COUNTRIES, flagEmoji, type PhoneCountry } from '@cultuvilla/shared/utils';
+import { PHONE_COUNTRIES, flagEmoji, foldForSearch, type PhoneCountry } from '@cultuvilla/shared/utils';
 
 export interface PhoneFieldProps {
   label?: string;
@@ -24,13 +24,6 @@ export interface PhoneFieldProps {
   error?: string;
   testID?: string;
 }
-
-// Fold accents and case so "peru" matches "Perú" and "espana" matches "España".
-const normalize = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
 
 /**
  * Phone input with a country-prefix selector. The prefix drives validation
@@ -58,9 +51,9 @@ export function PhoneField({
   const filtered = useMemo(() => {
     const q = query.trim();
     if (!q) return PHONE_COUNTRIES;
-    const nq = normalize(q);
+    const nq = foldForSearch(q);
     return PHONE_COUNTRIES.filter(
-      (c) => normalize(c.name).includes(nq) || c.dialCode.includes(q),
+      (c) => foldForSearch(c.name).includes(nq) || c.dialCode.includes(q),
     );
   }, [query]);
 

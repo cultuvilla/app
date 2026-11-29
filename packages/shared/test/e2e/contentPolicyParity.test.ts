@@ -27,6 +27,9 @@ import {
   type PolicyKind,
 } from '../../src/policy';
 import { buildHistoryEntryData } from '../../src/models/history/HistoryEntryDataModel';
+import { buildBarrioData, buildPlaceData } from '../../src/models/municipality/MunicipalityDataModel';
+import { buildFestivalPosterData } from '../../src/models/festivalPoster/FestivalPosterDataModel';
+import { buildNewsPostData } from '../../src/models/news/NewsPostDataModel';
 
 const getEnv = useRulesTestEnv();
 
@@ -123,16 +126,18 @@ const CASES: Case[] = [
     label: s,
     path: 'news/n1',
     data: {
-      municipalityId: M,
-      villageSlug: 'villa',
-      title: 'Bando',
-      createdBy: 'author',
-      organizerUserIds: ['author', 'organizer'],
-      organizerOrgIds: [],
-      createdAt: new Date(),
-      publishedAt: new Date(),
-      readCount: 0,
-      commentCount: 0,
+      ...buildNewsPostData({
+        municipalityId: M,
+        villageSlug: 'villa',
+        title: 'Bando',
+        body: 'Texto',
+        category: 'fiesta',
+        createdBy: 'author',
+        organizerUserIds: ['author', 'organizer'],
+        createdAt: new Date(),
+        publishedAt: new Date(),
+        updatedAt: new Date(),
+      }),
       ...hidden(s),
     },
     patch: { title: 'Bando nuevo' },
@@ -141,21 +146,33 @@ const CASES: Case[] = [
     kind: 'place' as const,
     label: s,
     path: `municipalities/${M}/places/p1`,
-    data: { name: 'Ermita', proposedBy: 'author', commentCount: 0, readCount: 0, burialCount: 0, ...hidden(s) },
+    data: {
+      ...buildPlaceData({ name: 'Ermita', kind: 'hermitage', municipalityId: M, proposedBy: 'author' }),
+      ...hidden(s),
+    },
     patch: { name: 'Ermita de San Roque' },
   })),
   ...STATUSES.map((s) => ({
     kind: 'barrio' as const,
     label: s,
     path: `municipalities/${M}/barrios/b1`,
-    data: { name: 'El Arrabal', proposedBy: 'author', kind: 'barrio', source: 'user', isSeat: false, ...hidden(s) },
+    data: { ...buildBarrioData({ name: 'El Arrabal', municipalityId: M, proposedBy: 'author' }), ...hidden(s) },
     patch: { name: 'Arrabal' },
   })),
   ...STATUSES.map((s) => ({
     kind: 'festivalPoster' as const,
     label: s,
     path: 'festivalPosters/f1',
-    data: { municipalityId: M, villageSlug: 'villa', year: 2026, proposedBy: 'author', ...hidden(s) },
+    data: {
+      ...buildFestivalPosterData({
+        municipalityId: M,
+        villageSlug: 'villa',
+        year: 2026,
+        proposedBy: 'author',
+        createdAt: new Date(),
+      }),
+      ...hidden(s),
+    },
     patch: { year: 2025 },
   })),
   ...STATUSES.map((s) => ({

@@ -120,8 +120,12 @@ ALWAYS the role flag, never the founder pointer:
 demoted) only through the audited callables **`changeVillageMemberRole` /
 `changeOrgMemberRole`**, which verify authority, mutate the role, and append to the
 append-only **`membershipEvents/`** log (top-level, scoped by `municipalityId`,
-readable by the village/org admins) in one transaction. Organizer approval and org
-approval also emit events. Village/app admins are the backstop.
+readable by the village/org admins) in one transaction. The same callables remove
+someone else (`remove: true`, a `removed` event); leaving yourself stays a client
+delete. Neither ever leaves a group or village without an admin: demoting or removing
+its last admin is refused, whoever asks. Organizer approval and org approval also emit
+events. Village/app admins are the backstop: an admin of a group's home village may
+call `changeOrgMemberRole` on its members.
 
 ### 4. Denormalized read models for high fan-out
 
@@ -144,7 +148,9 @@ Google search. Every public read route must resolve on web, permanently: share
 previews and the printed `/descarga` QR depend on it. Actions on web are app
 calls-to-action (universal link, store fallback), not flows — with one
 exception, the `/embajadores` lead form (name + phone, stored server-side in
-`ambassadorLeads/`); see the decision record's "The one form".
+`ambassadorLeads/`); see the decision record's "The one form". Its one other
+write is the `/_v` view beacon, an anonymous `readCount` increment ("The view
+beacon").
 
 The web is the **read site**: the `readSite` Cloud Function
 ([functions/src/web/](functions/src/web/)) server-renders every public page,
@@ -716,7 +722,7 @@ direct-to-`develop` mode, run the full gate locally before committing:
 Android emulator, which this environment usually lacks — CI's `android-e2e`
 workflow is the authoritative run. `pnpm test:e2e:ios` runs the same flows on
 an iOS Simulator and needs macOS, so here only CI's `ios-e2e` workflow can run
-it — built once and split across four shards by tens-group, so a flow may depend
+it — built once and split across five shards by tens-group, so a flow may depend
 only on the seed and on earlier flows of its own group. See
 [apps/mobile/e2e/native/README.md](apps/mobile/e2e/native/README.md); under WSL2
 it also needs `EMULATOR_BIND_HOST=0.0.0.0`.

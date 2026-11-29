@@ -28,9 +28,10 @@ describe('demo seeds', () => {
     assert.deepEqual(Object.keys(data).sort(), rulesKeyList('cosaKeys'));
   });
 
-  for (const seed of ['group-demo.mjs', 'cosateca-demo.mjs']) {
+  for (const seed of ['group-demo.mjs', 'cosateca-demo.mjs', 'places.mjs', 'news.mjs']) {
     it(`${seed} adds no seed tag to the docs it writes`, () => {
       assert.doesNotMatch(source(seed), /seedBatch\s*:/);
+      assert.doesNotMatch(source(seed), /\btag\(/);
     });
   }
 });

@@ -88,8 +88,9 @@ burial personas and picker images come from the e2e seed
   (iOS shards by tens group), and stays under 15 minutes on a macOS runner.
 - iOS quarantine is capped at three flows by
   [iosE2e.test.ts](../../packages/shared/test/ci/iosE2e.test.ts).
-- Both platforms run on four shards of whole tens-groups (`shardFlows`); a
-  shard takes about 35–75 minutes on Android and 40–60 on iOS.
+- Android runs on four shards of whole tens-groups and iOS on five
+  (`shardFlows`, balanced by measured flow minutes); a shard takes about
+  35–75 minutes on Android and 45–55 minutes of flows on iOS.
 
 ## Known gaps
 
@@ -110,7 +111,6 @@ Each is honest in `uncovered.json` or in a quarantine reason. None is hidden.
 - **Validation exhaustively in Maestro.** It is minutes per case on a device
   and milliseconds in jest. Maestro proves that one error renders and blocks
   submit.
-- **A fifth iOS shard.** Tens groups were rebalanced instead.
 - **One serial Android job.** It ran ~2.5 h, and a runner lost two hours in took
   every result with it. Split into four shards (decided 2026-10-10, user).
 
@@ -118,5 +118,5 @@ Each is honest in `uncovered.json` or in a quarantine reason. None is hidden.
 
 - The iOS quarantine reaches its cap, or either open Simulator issue reproduces
   on a device.
-- A shard approaches its 120-minute timeout: rebalance tens groups before
-  adding a fifth shard, which is new running cost.
+- A shard approaches its 120-minute timeout: re-measure `FLOW_MINUTES` before
+  adding another shard, which is new running cost.

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
 import {
+  cuotaAgeBandInvalid,
   currentPeriodKey,
+  MAX_CUOTA_AGE,
   MAX_CUOTA_TIERS,
   parseEuroCents,
   type CuotaPeriodicity,
@@ -27,6 +29,8 @@ interface TierDraft {
   amount: string;
   years: YearDraft[];
   coversPersonas: boolean;
+  ageFrom: string;
+  ageUntil: string;
 }
 
 interface Draft {
@@ -51,7 +55,13 @@ function draftOf(settings: CuotaSettings | null): Draft {
     bizum: settings?.bizum ?? '',
     iban: settings?.iban ?? '',
     payInstructions: settings?.payInstructions ?? '',
-    tiers: (settings?.tiers ?? []).map((tier) => ({ ...tier, amount: centsInputValue(tier.amountCents), years: yearDraftsOf(tier.yearAmounts) })),
+    tiers: (settings?.tiers ?? []).map((tier) => ({
+      ...tier,
+      amount: centsInputValue(tier.amountCents),
+      years: yearDraftsOf(tier.yearAmounts),
+      ageFrom: typeof tier.ageFrom === 'number' ? String(tier.ageFrom) : '',
+      ageUntil: typeof tier.ageUntil === 'number' ? String(tier.ageUntil) : '',
+    })),
   };
 }
 
@@ -67,7 +77,13 @@ function intIn(text: string, min: number, max: number): number | null {
   return n >= min && n <= max ? n : null;
 }
 
-type Errors = Partial<Record<'amount' | 'years' | 'dueDay' | `tier-${string}` | `tierYears-${string}`, string>>;
+/** Blank → no bound; undefined for anything that is not an age. */
+function optionalAge(text: string): number | null | undefined {
+  if (text.trim() === '') return null;
+  return intIn(text, 0, MAX_CUOTA_AGE) ?? undefined;
+}
+
+type Errors = Partial<Record<'amount' | 'years' | 'dueDay' | `tier-${string}` | `tierYears-${string}` | `tierAge-${string}`, string>>;
 
 /**
  * Configure the cuota: amount, period, due date, how to pay and tiers. A first
@@ -116,9 +132,23 @@ export function CuotaSettingsSheet({
       const cents = parseEuroCents(tier.amount);
       const tierYears = parseYearDrafts(tier.years);
       if (tierYears === null) next[`tierYears-${tier.id}`] = t('groups.cuota.settings.yearsInvalid');
+      const ageFrom = optionalAge(tier.ageFrom);
+      const ageUntil = optionalAge(tier.ageUntil);
+      const ageOk = ageFrom !== undefined && ageUntil !== undefined && !cuotaAgeBandInvalid(ageFrom, ageUntil);
+      if (!ageOk) next[`tierAge-${tier.id}`] = t('groups.cuota.settings.ageInvalid');
       if (!tier.name.trim()) next[`tier-${tier.id}`] = t('groups.cuota.settings.tierNameRequired');
       else if (cents === null) next[`tier-${tier.id}`] = t('groups.cuota.settings.amountInvalid');
-      else if (tierYears) tiers.push({ id: tier.id, name: tier.name.trim(), amountCents: cents, yearAmounts: tierYears, coversPersonas: tier.coversPersonas });
+      else if (tierYears && ageOk) {
+        tiers.push({
+          id: tier.id,
+          name: tier.name.trim(),
+          amountCents: cents,
+          yearAmounts: tierYears,
+          coversPersonas: tier.coversPersonas,
+          ageFrom,
+          ageUntil,
+        });
+      }
     }
     setErrors(next);
     if (amountCents === null || yearAmounts === null || dueDay === null || Object.keys(next).length > 0) return;
@@ -253,6 +283,27 @@ export function CuotaSettingsSheet({
                 error={errors[`tierYears-${tier.id}`]}
                 onChange={(years) => setTier(tier.id, { years })}
               />
+              <HStack gap={2}>
+                <Input
+                  label={t('groups.cuota.settings.ageFrom')}
+                  value={tier.ageFrom}
+                  onChangeText={(ageFrom) => setTier(tier.id, { ageFrom })}
+                  keyboardType="number-pad"
+                  className="flex-1"
+                  testID={`cuota-tier-age-from-${tier.id}`}
+                />
+                <Input
+                  label={t('groups.cuota.settings.ageUntil')}
+                  value={tier.ageUntil}
+                  onChangeText={(ageUntil) => setTier(tier.id, { ageUntil })}
+                  keyboardType="number-pad"
+                  className="flex-1"
+                  testID={`cuota-tier-age-until-${tier.id}`}
+                />
+              </HStack>
+              <Text variant="caption" tone={errors[`tierAge-${tier.id}`] ? 'danger' : 'muted'}>
+                {errors[`tierAge-${tier.id}`] ?? t('groups.cuota.settings.ageHint')}
+              </Text>
               <Toggle
                 testID={`cuota-tier-covers-${tier.id}`}
                 value={tier.coversPersonas}
@@ -276,7 +327,7 @@ export function CuotaSettingsSheet({
                 variant="secondary"
                 testID="cuota-tier-add"
                 onPress={() =>
-                  setDraft((d) => ({ ...d, tiers: [...d.tiers, { id: newTierId(), name: '', amount: '', years: [], coversPersonas: false }] }))
+                  setDraft((d) => ({ ...d, tiers: [...d.tiers, { id: newTierId(), name: '', amount: '', years: [], coversPersonas: false, ageFrom: '', ageUntil: '' }] }))
                 }
               >
                 {t('groups.cuota.settings.addTier')}

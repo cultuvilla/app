@@ -199,6 +199,7 @@ function FestivalPosterEditScreen() {
             {uid ? (
               <OrganizerPicker
                 municipalityId={villageId}
+                ownGroupsOf={uid}
                 selectedUserIds={contributorUserIds}
                 selectedOrgIds={contributorOrgIds}
                 onChangeUsers={setContributorUserIds}

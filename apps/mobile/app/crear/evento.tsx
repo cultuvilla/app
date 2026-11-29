@@ -669,6 +669,7 @@ export default function NewEventScreen() {
           {municipalityId && user ? (
             <OrganizerPicker
               municipalityId={municipalityId}
+              ownGroupsOf={user.uid}
               selectedUserIds={organizerUserIds}
               selectedOrgIds={organizerOrgIds}
               // Only while composing. `confirmUserSheet` force-inserts whatever it

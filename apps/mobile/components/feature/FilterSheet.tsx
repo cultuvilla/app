@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { colors } from '@cultuvilla/shared/design-system';
+import { matchesSearch } from '@cultuvilla/shared/utils';
 import {
   Modal,
   View,
@@ -85,10 +86,7 @@ export function FilterSheet({
   }
 
   const rows = useMemo<Row[]>(() => {
-    const q = search.trim().toLowerCase();
-    const filtered = q
-      ? options.filter((o) => o.label.toLowerCase().includes(q))
-      : options;
+    const filtered = options.filter((o) => matchesSearch(o.label, search));
     return [{ value: null, label: allLabel }, ...filtered];
   }, [options, search, allLabel]);
 
