@@ -21,6 +21,7 @@ import { EntityDetailScaffold } from '../../../components/feature/EntityDetailSc
 import type { EntityDetailAction } from '../../../components/feature/EntityDetailHeader';
 import { DetailInfoCard } from '../../../components/feature/DetailInfoCard';
 import { birthYearRangeLabel } from '../../../lib/events/birthYearLabel';
+import { eventPriceLines } from '@cultuvilla/shared/models/event/EventPricesModel';
 import { seriesSummary } from '../../../lib/events/seriesLabel';
 import { EntityComments } from '../../../components/feature/EntityComments';
 import { ENTITY_FALLBACK_ICON } from '../../../lib/entities/registry';
@@ -175,6 +176,7 @@ export default function EventDetailScreen() {
               minBirthYear: event.minBirthYear,
               maxBirthYear: event.maxBirthYear,
             }}
+            prices={event.prices}
           />
         ) : null
       }
@@ -241,6 +243,14 @@ export default function EventDetailScreen() {
             <VStack gap={2}>
               <DetailSectionHeading>{t('event.birthYearRange')}</DetailSectionHeading>
               <Text>{birthYearLabel}</Text>
+            </VStack>
+          ) : null}
+          {event.prices ? (
+            <VStack gap={2} testID="event-prices-summary">
+              <DetailSectionHeading>{t('event.prices.label')}</DetailSectionHeading>
+              {eventPriceLines(event.prices, t).map((line) => (
+                <Text key={line}>{line}</Text>
+              ))}
             </VStack>
           ) : null}
           {(event.organizerUserIds?.length > 0 || event.organizerOrgIds?.length > 0) && (

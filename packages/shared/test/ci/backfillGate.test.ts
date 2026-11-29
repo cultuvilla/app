@@ -48,7 +48,7 @@ describe('deploy backfill gate invariant', () => {
 
   it('runs before any firebase deploy, so a missing migration blocks the whole deploy', () => {
     const gatePos = deployWorkflow.indexOf('backfills-cli.mjs verify');
-    const firstDeployPos = deployWorkflow.search(/^\s*run: firebase deploy/m);
+    const firstDeployPos = deployWorkflow.search(/^\s*run: node scripts\/firebase-deploy\.mjs/m);
     expect(gatePos, 'backfill gate step not found').toBeGreaterThanOrEqual(0);
     expect(firstDeployPos, '`firebase deploy` step not found').toBeGreaterThanOrEqual(0);
     expect(gatePos).toBeLessThan(firstDeployPos);
@@ -257,9 +257,9 @@ describe('config/appVersion refresh on deploy', () => {
   it('runs only after the deploy steps, never before them', () => {
     const announce = deployWorkflow.indexOf('seed-app-version-config.mjs');
     for (const deployStep of [
-      'firebase deploy --only firestore:rules',
-      'firebase deploy --only functions',
-      'firebase deploy --only hosting',
+      'firebase-deploy.mjs --only firestore:rules',
+      'firebase-deploy.mjs --only functions',
+      'firebase-deploy.mjs --only hosting',
     ]) {
       expect(
         deployWorkflow.indexOf(deployStep),

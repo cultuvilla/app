@@ -4,7 +4,13 @@
  * per socio of the period, with the status the app shows.
  */
 import { formatDate } from '../utils/format';
-import type { CuotaAssignmentData, CuotaPaymentData, CuotaPaymentMethod, CuotaSettingsData } from '../models/organization/CuotaDataModel';
+import type {
+  CuotaAssignmentData,
+  CuotaPaymentData,
+  CuotaPaymentMethod,
+  CuotaPaymentSource,
+  CuotaSettingsData,
+} from '../models/organization/CuotaDataModel';
 import { periodLabel, type CuotaSocio, type CuotaStatus, type SocioCuotaStatus } from '../models/organization/cuotaStatus';
 import type { RosterCell, RosterColumn, RosterExportModel } from './rosterExport';
 
@@ -19,6 +25,12 @@ export const CUOTA_METHOD_LABEL: Record<CuotaPaymentMethod, string> = {
   bizum: 'Bizum',
   transferencia: 'Transferencia',
   domiciliacion: 'Domiciliación',
+};
+
+export const CUOTA_SOURCE_LABEL: Record<CuotaPaymentSource, string> = {
+  junta: 'Junta',
+  socio: 'Socio',
+  cobrador: 'Cobrador',
 };
 
 const KIND_LABEL: Record<CuotaSocio['kind'], string> = {
@@ -36,6 +48,8 @@ export interface CuotaExportInput {
   assignments: Partial<Record<string, CuotaAssignmentData>>;
   /** The period's ledger entries. */
   payments: (CuotaPaymentData & { id: string })[];
+  /** Payments the junta ticked off: cash ingresado, or a socio's report seen in the bank. */
+  checkedIds?: ReadonlySet<string>;
   generatedAt?: Date;
 }
 
@@ -67,7 +81,18 @@ export function buildCuotaExport(input: CuotaExportInput): RosterExportModel {
     { key: 'status', header: 'Estado', type: 'text', width: 12 },
     { key: 'method', header: 'Método', type: 'text', width: 18 },
     { key: 'paidOn', header: 'Fecha de pago', type: 'dateOnly', width: 16 },
+    { key: 'recordedBy', header: 'Anotado por', type: 'text', width: 24 },
+    { key: 'source', header: 'Origen', type: 'text', width: 14 },
+    { key: 'heldBy', header: 'En manos de', type: 'text', width: 24 },
+    { key: 'checked', header: 'Ingresado o comprobado', type: 'text', width: 14 },
   ];
+  const checkedIds = input.checkedIds ?? new Set<string>();
+  const memberName = (uid: string): string =>
+    input.socios.find((s) => s.kind === 'member' && s.uid === uid)?.displayName ?? '—';
+  const joined = (values: (string | null)[]): string | null => {
+    const unique = [...new Set(values.filter((v): v is string => v !== null))];
+    return unique.length > 0 ? unique.join(', ') : null;
+  };
 
   const tierLabel = (s: SocioCuotaStatus): string => {
     if (s.basis === 'household') return `Familiar de ${socioById.get(s.householdOf ?? '')?.displayName ?? '—'}`;
@@ -97,6 +122,11 @@ export function buildCuotaExport(input: CuotaExportInput): RosterExportModel {
       methods || null,
       // UTC midnight, like the roster's birth dates: a calendar day, not an instant.
       last ? new Date(`${last}T00:00:00Z`) : null,
+      joined(mine.map((p) => memberName(p.recordedBy))),
+      joined(mine.map((p) => CUOTA_SOURCE_LABEL[p.source])),
+      // Cash still out of the bank: held and not yet ticked off.
+      joined(mine.map((p) => (p.heldBy && !checkedIds.has(p.id) ? memberName(p.heldBy) : null))),
+      mine.length === 0 ? null : mine.every((p) => checkedIds.has(p.id)) ? 'Sí' : mine.some((p) => checkedIds.has(p.id)) ? 'En parte' : 'No',
     ];
   });
 

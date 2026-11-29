@@ -20,13 +20,14 @@ const NO_ASSIGNMENTS: CuotaAssignment[] = [];
  * Every socio's cuota status for the current period, keyed by socio id — what
  * the junta sees on the libro. Reads the same listeners as the Cuota screen.
  * `configured` is false while the group has no cuota, and the map is empty.
- * A disabled hook (a plain member) reads nothing: the ledger is the junta's.
+ * A disabled hook (a plain member) reads nothing: the ledger is the junta's,
+ * and a cash collector's.
  */
 export function useOrgCuotaStatuses(
   orgId: string,
   socios: Socio[],
   enabled: boolean,
-): { configured: boolean; statuses: ReadonlyMap<string, SocioCuotaStatus> } {
+): { configured: boolean; periodKey: string | null; statuses: ReadonlyMap<string, SocioCuotaStatus> } {
   const settings = useWatch<CuotaSettings | null>(
     'groups:watchCuotaSettings',
     enabled ? orgId : null,
@@ -62,5 +63,5 @@ export function useOrgCuotaStatuses(
     return new Map(list.map((s) => [s.socioId, s]));
   }, [cuota, periodKey, socios, assignments.data, payments.status, payments.data, age.status, age.ageTierIds]);
 
-  return { configured: !!cuota, statuses };
+  return { configured: !!cuota, periodKey, statuses };
 }

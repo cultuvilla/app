@@ -8,11 +8,13 @@ import { OrgJoinRequests } from '../OrgJoinRequests';
 import { OrgMembersList } from '../OrgMembersList';
 import { CuotaAdmin } from './CuotaAdmin';
 import { GroupAccounts } from './GroupAccounts';
+import { MyExpenseClaims } from './ExpenseClaims';
 import { GroupMessagesAdmin } from './GroupMessagesAdmin';
 import { GroupNotices } from './GroupNotices';
 import { GroupSettings } from './GroupSettings';
 import { MyActas } from './MyActas';
 import { MyCuota } from './MyCuota';
+import { CuotaCollectorCard } from './CuotaCollectorCard';
 import { AddSocioButton } from './AddSocioButton';
 import { AddToJuntaButton, JuntaDirectiva } from './JuntaDirectiva';
 import { MySocioRecord } from './MySocioRecord';
@@ -80,7 +82,13 @@ export function GroupSectionBody({ group, section, uid }: { group: MyGroup; sect
       );
     }
     case 'cuota': {
-      const mine = <MyCuota orgId={org.id} uid={uid} empty={<Empty text={t('groups.sections.empty.cuota')} />} />;
+      // The junta collects from Cobros; an integrante it enabled, from here.
+      const mine = (
+        <VStack gap={6}>
+          <MyCuota orgId={org.id} uid={uid} empty={<Empty text={t('groups.sections.empty.cuota')} />} />
+          {isAdmin ? null : <CuotaCollectorCard orgId={org.id} uid={uid} />}
+        </VStack>
+      );
       return org.transparency.cuota ? (
         <VStack gap={6}>
           {mine}
@@ -95,7 +103,11 @@ export function GroupSectionBody({ group, section, uid }: { group: MyGroup; sect
       return isAdmin ? (
         <YearSummaryAdmin orgId={org.id} orgName={org.name} uid={uid} testID="group-section-screen-cuentas" />
       ) : (
-        <GroupAccounts orgId={org.id} />
+        // Every integrante sends gastos adelantados here; the books show only once the junta makes them public.
+        <VStack gap={6}>
+          <MyExpenseClaims orgId={org.id} uid={uid} />
+          {org.transparency.cuentas ? <GroupAccounts orgId={org.id} /> : null}
+        </VStack>
       );
     case 'actas':
       return isAdmin ? (

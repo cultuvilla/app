@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { PartialDate } from '../person/PersonDataModel';
+import { formatPrice } from '../../utils/format';
 
 /**
  * Highest price an event may carry, in euro cents (1 000 €). A village meal or
@@ -126,4 +127,68 @@ export function eventPriceTiers(prices: EventPrices): { tier: EventPriceTier; ce
     rows.push({ tier: 'child', cents: prices.childCents, upToAge: prices.childUpToAge });
   }
   return rows;
+}
+
+/** What one priced event brought its group: the money marked paid, and what is still owed. */
+export interface EventIncome {
+  eventId: string;
+  title: string;
+  startDate: Date;
+  /** Sign-ups marked paid that carry a price. */
+  paidCount: number;
+  paidCents: number;
+  /** Confirmed sign-ups that carry a price and are not marked paid yet. */
+  unpaidCount: number;
+  unpaidCents: number;
+}
+
+/**
+ * Adds up one event's sign-ups. Only rows carrying a price count: a row
+ * signed up before the event had prices was never priced, and guessing its
+ * tier now would put a made-up number in the group's accounts. A paid row
+ * counts whatever its status; an unpaid one only once confirmed (the
+ * waitlist owes nothing yet). An open seat counts: its owner pays for it.
+ */
+export function eventIncome(
+  event: { id: string; title: string; startDate: Date },
+  registrations: readonly { priceCents?: number | null; paidAt?: Date | null; status: 'confirmed' | 'waitlisted' }[],
+): EventIncome {
+  const out: EventIncome = {
+    eventId: event.id,
+    title: event.title,
+    startDate: event.startDate,
+    paidCount: 0,
+    paidCents: 0,
+    unpaidCount: 0,
+    unpaidCents: 0,
+  };
+  for (const r of registrations) {
+    if (r.priceCents == null) continue;
+    if (r.paidAt != null) {
+      out.paidCount += 1;
+      out.paidCents += r.priceCents;
+    } else if (r.status === 'confirmed') {
+      out.unpaidCount += 1;
+      out.unpaidCents += r.priceCents;
+    }
+  }
+  return out;
+}
+
+/**
+ * The event's prices as lines of text, cheapest-first in the order the
+ * tiers are listed ("General: 15,00 €", "Socios: gratis", "Niños hasta 12
+ * años: 8,00 €"). `t` is the caller's catalog lookup — `useT()` in the app,
+ * `msg()` on the read site — over the `event.prices` keys.
+ */
+export function eventPriceLines(
+  prices: EventPrices,
+  t: (key: string, vars?: Record<string, string>) => string,
+): string[] {
+  return eventPriceTiers(prices).map((row) =>
+    t(`event.prices.line.${row.tier}`, {
+      amount: row.cents === 0 ? t('event.prices.free') : formatPrice(row.cents / 100),
+      age: String(row.upToAge ?? ''),
+    }),
+  );
 }

@@ -34,8 +34,9 @@ export interface GroupSectionLists {
  * tasks and members are for every org, and the Charla while it is on (`chatEnabled`). Every viewer gets the same
  * buttons under the same names, and an admin gets more inside them (decided
  * 2026-11-20, user): Actas and Cuentas open the editable books for an admin
- * and the shared ones for a socio, who sees Cuentas only once the junta makes
- * them public. An admin's own buttons say what they do — collect the cuota,
+ * and the shared ones for a socio. Every socio has Cuentas while the group
+ * keeps accounts, to send a gasto adelantado; the books show inside only once
+ * the junta makes them public (decided 2026-11-28, user). An admin's own buttons say what they do — collect the cuota,
  * send avisos — and the settings are the group's rules, so an admin's (a
  * member's notifications live in Ajustes → Notificaciones). Socios is
  * everyone's: it is where a member makes their personas a cargo socios, and
@@ -54,7 +55,7 @@ export function groupSections({ org, role }: MyGroup): GroupSectionLists {
     ...(org.cosateca.enabled ? (['cosateca'] as const) : []),
     ...(cuota ? (['cuota'] as const) : []),
     ...(roster && org.actasEnabled ? (['actas'] as const) : []),
-    ...(roster && org.cuentasEnabled && (isAdmin || org.transparency.cuentas) ? (['cuentas'] as const) : []),
+    ...(roster && org.cuentasEnabled ? (['cuentas'] as const) : []),
     ...(roster ? (['socios'] as const) : []),
   ];
   const admin: GroupSection[] = isAdmin

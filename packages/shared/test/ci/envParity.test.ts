@@ -275,21 +275,21 @@ describe('workflow wiring', () => {
     expect(gate).toBeGreaterThan(at('google-github-actions/auth@v2'));
     expect(gate).toBeLessThan(at('Release plan — hold a breaking release'));
     expect(gate).toBeLessThan(at('Auto-apply opted-in backfills'));
-    expect(gate).toBeLessThan(at('firebase deploy --only firestore:rules,storage'));
+    expect(gate).toBeLessThan(at('firebase-deploy.mjs --only firestore:rules,storage'));
     const step = deploy.slice(deploy.lastIndexOf('- name:', gate), gate);
     expect(step).not.toMatch(/\bif:/);
   });
 
   it('checks what went live after deploying, except while a release holds its backend', () => {
     const check = at('node scripts/check-env-parity.mjs --env="$FIREBASE_ALIAS" --scope=artifacts');
-    expect(check).toBeGreaterThan(at('firebase deploy --only functions'));
-    expect(check).toBeGreaterThan(at('firebase deploy --only hosting:app'));
+    expect(check).toBeGreaterThan(at('firebase-deploy.mjs --only functions'));
+    expect(check).toBeGreaterThan(at('firebase-deploy.mjs --only hosting:app'));
     const step = deploy.slice(deploy.lastIndexOf('- name:', check), check);
     expect(step).toContain("if: ${{ steps.release.outputs.hold_backend != 'true' }}");
   });
 
   it('deploys indexes with --force, so firestore.indexes.json is the whole truth', () => {
-    expect(deploy).toContain('firebase deploy --only firestore:indexes --project "$FIREBASE_ALIAS" --non-interactive --force');
+    expect(deploy).toContain('firebase-deploy.mjs --only firestore:indexes --project "$FIREBASE_ALIAS" --non-interactive --force');
   });
 
   it('checks every env nightly, each from its own branch', () => {

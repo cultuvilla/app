@@ -87,6 +87,20 @@ service firebase.storage {
                    && request.resource.contentType.matches('image/.*');
     }
 
+    // A receipt photo for a group's books (a Bizum screenshot, a ticket). Only
+    // its uploader reads or writes the object; the group's admins open it by
+    // the download URL kept on `organizations/{orgId}/receipts/{id}`, which
+    // firestore.rules lets only them and the uploader read (Firestore can't be
+    // read from here, see the header). Never overwritten, never public.
+    match /organizations/{organizationId}/receipts/{uploaderUid}/{imageId} {
+      allow read: if request.auth != null && request.auth.uid == uploaderUid;
+      allow create: if request.auth != null
+                    && request.auth.uid == uploaderUid
+                    && resource == null
+                    && request.resource.size < 5 * 1024 * 1024
+                    && request.resource.contentType.matches('image/.*');
+    }
+
     // A cosa's photo (the cosateca). The uploader's uid is in the path, so only
     // they can write it and nobody can overwrite another's photo in place
     // (Firestore can't be read from here, see the header). Which photo a cosa

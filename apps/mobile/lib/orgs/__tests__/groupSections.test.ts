@@ -15,7 +15,7 @@ function group(overrides: Partial<Parameters<typeof buildOrganizationData>[0]> =
 describe('groupSections', () => {
   it('gives a socio of an asociación their own screens and no Gestionar', () => {
     expect(groupSections(group())).toEqual({
-      member: ['avisos', 'charla', 'eventos', 'tareas', 'cuota', 'actas', 'socios'],
+      member: ['avisos', 'charla', 'eventos', 'tareas', 'cuota', 'actas', 'cuentas', 'socios'],
       admin: [],
     });
   });
@@ -59,7 +59,7 @@ describe('groupSections', () => {
 
   it('leaves the home without a button for the avisos while their row shows, though they still open', () => {
     const { member } = groupSections(group());
-    expect(homeButtons(member, ['avisos'])).toEqual(['charla', 'eventos', 'tareas', 'cuota', 'actas', 'socios']);
+    expect(homeButtons(member, ['avisos'])).toEqual(['charla', 'eventos', 'tareas', 'cuota', 'actas', 'cuentas', 'socios']);
     expect(canOpenGroupSection(group(), 'avisos')).toBe(true);
   });
 
@@ -68,14 +68,14 @@ describe('groupSections', () => {
     expect(homeButtons(member, [])).toContain('avisos');
   });
 
-  it('gives a socio Cuentas only while the junta makes the accounts public', () => {
+  it('gives a socio Cuentas while the group keeps accounts, public or not — to send a gasto adelantado', () => {
     const open = { cuota: false, avisos: false, cuentas: true };
     expect(groupSections(group({ transparency: open })).member).toEqual([
       'avisos', 'charla', 'eventos', 'tareas', 'cuota', 'actas', 'cuentas', 'socios',
     ]);
-    expect(groupSections(group({ transparency: { ...open, cuentas: false } })).member).not.toContain('cuentas');
-    expect(canOpenGroupSection(group({ transparency: open }), 'cuentas')).toBe(true);
-    expect(canOpenGroupSection(group(), 'cuentas')).toBe(false);
+    expect(groupSections(group({ transparency: { ...open, cuentas: false } })).member).toContain('cuentas');
+    expect(canOpenGroupSection(group(), 'cuentas')).toBe(true);
+    expect(canOpenGroupSection(group({ cuentasEnabled: false }), 'cuentas')).toBe(false);
     expect(groupSections(group({ type: 'ayuntamiento', transparency: open })).member).not.toContain('cuentas');
   });
 

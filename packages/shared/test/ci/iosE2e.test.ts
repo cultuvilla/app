@@ -675,10 +675,10 @@ describe('Firestore emulator and cancelled listeners', () => {
 // first attempt started from.
 describe('a retry starts from its first attempt’s data', () => {
   const lib = read('scripts/lib/maestro-suite.mjs');
-  const loop = lib.slice(lib.indexOf('for (const name of flows)'), lib.indexOf('if (status !== 0) failed.push(name)'));
+  const loop = lib.slice(lib.indexOf('for (const [index, name] of flows.entries())'), lib.indexOf('if (status !== 0) failed.push(name)'));
 
   it('snapshots before the first attempt and restores before every retry', () => {
-    expect(loop).toMatch(/if \(attempt > 1\) await restoreAttemptStart\(label, emulators, start\);/);
+    expect(loop).toMatch(/if \(attempt > 1\) \{\s*await restoreAttemptStart\(label, emulators, start\);/);
     expect(loop).toMatch(/if \(emulators && attempt === 1\) start = await takeSnapshot\(emulators\);/);
     // The snapshot is the state the flow starts from: after the leftover reset,
     // and taken once, so a retry never snapshots its predecessor's mess.

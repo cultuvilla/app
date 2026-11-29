@@ -48,7 +48,7 @@ describe('deploy conformance gate invariant', () => {
     const gatePos = workflow.indexOf('check-dev-conformance.mjs');
     // Anchor on the actual run command (`run: firebase deploy`), not the string
     // "firebase deploy" which also appears in an earlier explanatory comment.
-    const firstDeployPos = workflow.search(/^\s*run: firebase deploy/m);
+    const firstDeployPos = workflow.search(/^\s*run: node scripts\/firebase-deploy\.mjs/m);
     expect(gatePos, 'conformance gate step not found').toBeGreaterThanOrEqual(0);
     expect(firstDeployPos, '`firebase deploy` step not found').toBeGreaterThanOrEqual(0);
     expect(gatePos).toBeLessThan(firstDeployPos);

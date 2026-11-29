@@ -36,6 +36,12 @@ import {
   CuotaReminderDataSchema,
   CuotaSettingsDataSchema,
 } from '../../models/organization/CuotaDataModel';
+import {
+  CuotaCollectorDataSchema,
+  CuotaPaymentCheckDataSchema,
+  ReceiptDataSchema,
+} from '../../models/organization/CuotaCustodyModel';
+import { ExpenseClaimDataSchema } from '../../models/organization/ExpenseClaimModel';
 import { GroupTaskDataSchema, TaskReminderDataSchema, TaskTemplateDataSchema } from '../../models/organization/GroupTaskDataModel';
 import { ActaDataSchema, LedgerEntryDataSchema } from '../../models/organization/RecordsDataModel';
 import { LedgerCategoryDataSchema } from '../../models/organization/LedgerCategoryDataModel';
@@ -146,12 +152,16 @@ export const COLLECTIONS = {
   organizationCuotaAssignments: def('organizations/{organizationId}/cuotaAssignments', CuotaAssignmentDataSchema),
   organizationCuotaPayments: def('organizations/{organizationId}/cuotaPayments', CuotaPaymentDataSchema),
   organizationCuotaReminders: def('organizations/{organizationId}/cuotaReminders', CuotaReminderDataSchema),
+  organizationCuotaCollectors: def('organizations/{organizationId}/cuotaCollectors', CuotaCollectorDataSchema),
+  organizationCuotaPaymentChecks: def('organizations/{organizationId}/cuotaPaymentChecks', CuotaPaymentCheckDataSchema),
+  organizationReceipts: def('organizations/{organizationId}/receipts', ReceiptDataSchema),
   organizationTasks: def('organizations/{organizationId}/tasks', GroupTaskDataSchema),
   organizationTaskComments: def('organizations/{organizationId}/tasks/{taskId}/chat', GroupChatMessageDataSchema),
   organizationTaskTemplates: def('organizations/{organizationId}/taskTemplates', TaskTemplateDataSchema),
   organizationTaskReminders: def('organizations/{organizationId}/taskReminders', TaskReminderDataSchema),
   organizationActas: def('organizations/{organizationId}/actas', ActaDataSchema),
   organizationLedgerEntries: def('organizations/{organizationId}/ledgerEntries', LedgerEntryDataSchema),
+  organizationExpenseClaims: def('organizations/{organizationId}/expenseClaims', ExpenseClaimDataSchema),
   organizationLedgerCategories: def('organizations/{organizationId}/ledgerCategories', LedgerCategoryDataSchema),
   organizationMessages: def('organizations/{organizationId}/messages', GroupMessageDataSchema),
   organizationMessageDeliveries: def('organizations/{organizationId}/messages/{messageId}/deliveries', GroupMessageDeliveryDataSchema),

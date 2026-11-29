@@ -58,6 +58,18 @@ export const users = {
     givenName: 'Vecino',
     firstSurname: 'Nuevo',
   },
+  // The one admin of `joinVillage`, so flow 32 can demote the joiner it promoted:
+  // changeVillageMemberRole never leaves a village without an admin. No flow
+  // signs in as it, and it is a member of no other village, so it changes no
+  // other account's village list.
+  joinVillageAdmin: {
+    uid: 'e2e-join-admin',
+    email: 'e2e-join-admin@cultuvilla.test',
+    displayName: 'E2E Join Admin',
+    personId: 'e2e-person-join-admin',
+    givenName: 'Custodio',
+    firstSurname: 'Unión',
+  },
   // Onboarded, a plain member of nothing it would leave headless: the settings
   // flow deletes this account for real, so nothing else may depend on it.
   throwaway: {

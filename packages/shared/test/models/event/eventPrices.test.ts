@@ -5,7 +5,10 @@ import {
   buildEventPrices,
   buildRegistrationData,
   EventDataSchema,
+  eventIncome,
+  eventPriceLines,
   eventPriceTiers,
+  madridYearBounds,
   EventPricesSchema,
   RegistrationDataSchema,
   resolveEventPrice,
@@ -122,5 +125,50 @@ describe('stored shapes', () => {
     expect(reg.priceTier).toBeNull();
     const { priceTier: _t, priceCents: _c, ...legacyReg } = reg;
     expect(RegistrationDataSchema.parse(legacyReg)).toMatchObject({ priceTier: null, priceCents: null });
+  });
+});
+
+describe('eventIncome', () => {
+  const ev = { id: 'e1', title: 'Matanza', startDate: new Date('2026-12-12') };
+  const row = (priceCents: number | null, paid: boolean, status: 'confirmed' | 'waitlisted' = 'confirmed') => ({
+    priceCents,
+    paidAt: paid ? new Date() : null,
+    status,
+  });
+
+  it('adds what was marked paid, and what confirmed sign-ups still owe', () => {
+    expect(eventIncome(ev, [row(1500, true), row(800, true), row(0, true), row(1500, false), row(1500, false, 'waitlisted')])).toEqual({
+      eventId: 'e1',
+      title: 'Matanza',
+      startDate: ev.startDate,
+      paidCount: 3,
+      paidCents: 2300,
+      unpaidCount: 1,
+      unpaidCents: 1500,
+    });
+  });
+
+  it('never counts a row that carries no price', () => {
+    expect(eventIncome(ev, [row(null, true), row(null, false)])).toMatchObject({ paidCount: 0, unpaidCount: 0 });
+  });
+});
+
+describe('eventPriceLines', () => {
+  it('reads every tier through the catalog, 0 as free', () => {
+    const t = (key: string, vars?: Record<string, string>) => `${key}${vars ? `|${vars['amount'] ?? ''}|${vars['age'] ?? ''}` : ''}`;
+    // Intl puts a no-break space before the euro sign.
+    expect(eventPriceLines(PRICES, t).map((l) => l.replace(/\s/g, ' '))).toEqual([
+      'event.prices.line.socio|event.prices.free|',
+      'event.prices.line.adult|15,00 €|',
+      'event.prices.line.child|8,00 €|12',
+    ]);
+  });
+});
+
+describe('madridYearBounds', () => {
+  it('runs from Madrid midnight on 1 January to the next one', () => {
+    const { from, to } = madridYearBounds('2026');
+    expect(from.toISOString()).toBe('2025-12-31T23:00:00.000Z');
+    expect(to.toISOString()).toBe('2026-12-31T23:00:00.000Z');
   });
 });

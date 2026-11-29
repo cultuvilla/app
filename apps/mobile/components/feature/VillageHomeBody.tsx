@@ -51,6 +51,7 @@ import { useAuth } from '../../lib/auth/useAuth';
 import { useRegisterGate } from '../../lib/auth/RegisterGateContext';
 import { useIsAppAdmin } from '../../lib/auth/useIsAppAdmin';
 import { useShareDeepLink } from '../../lib/deeplink/useShareDeepLink';
+import { useShareWeekAgenda } from '../../lib/deeplink/useShareWeekAgenda';
 import { useT } from '../../lib/i18n';
 import { usePush } from '../../lib/push/PushProvider';
 import { isProposalVisible } from '../../lib/proposals';
@@ -64,7 +65,7 @@ import { useScrollEnabledWhileZooming } from '../primitives/ImageZoomOverlay';
 import { newsImageDownloadURL } from '@cultuvilla/shared/services/imageService';
 import type { NewsPostData } from '@cultuvilla/shared/models/news/NewsPostDataModel';
 import { orgHubRow, showsTypeInsteadOfCount } from '@cultuvilla/shared/models/organization/OrganizationDataModel';
-import { formatDate, formatFestivalPosterDates } from '@cultuvilla/shared/utils';
+import { formatDate, formatFestivalPosterDates, selectWeekAgenda } from '@cultuvilla/shared/utils';
 import {
   escudoFullUrl,
   hasManualEscudo,
@@ -96,6 +97,7 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
   const gate = useRegisterGate();
   const { isAppAdmin } = useIsAppAdmin();
   const share = useShareDeepLink();
+  const shareWeek = useShareWeekAgenda();
   const { t } = useT();
   const [joining, setJoining] = useState(false);
   const [pendingJoin, setPendingJoin] = useState(false);
@@ -214,6 +216,10 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
   const visibleOrgs = organizations.filter((o) => isProposalVisible(o.status, o.requestedBy, caps));
   const penas = visibleOrgs.filter((o) => orgHubRow(o.type) === 'peñas');
   const agrupaciones = visibleOrgs.filter((o) => orgHubRow(o.type) === 'grupos');
+  // The week's public events, for «Compartir la semana». Members only: they are
+  // the ones in the pueblo's WhatsApp group. Hidden while events load.
+  const weekEvents =
+    isMember && sectionStatus.events === 'ready' ? selectWeekAgenda(events, new Date()) : [];
 
   // Censo CTA label: "Editar censo" once every current question has a non-empty
   // answer; "Rellenar censo" otherwise. A newly-added (still-unanswered)
@@ -309,7 +315,8 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
         </View>
 
         {/* ── slot 1: Unirme (non-members) / Añadir contenido (members)
-            + Editar (admins) + Compartir (everyone) ─────────────── */}
+            + Compartir (everyone) + Compartir la semana (members, when
+            the next seven days hold a public event) ─────────────── */}
         <HStack gap={3} className="px-4 pt-2 pb-2">
           {!membershipSettled ? (
             // Holds slot 1's width so Compartir does not jump when it resolves.
@@ -332,6 +339,13 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
             label={t('village.share.title')}
             onPress={() => void share(getVillageViewLink(villageSlug), village.name)}
           />
+          {weekEvents.length > 0 ? (
+            <ActionPill
+              label={t('village.weekAgenda.action')}
+              onPress={() => void shareWeek({ name: village.name, slug: villageSlug }, weekEvents)}
+              testID="village-share-week-action"
+            />
+          ) : null}
         </HStack>
 
         {/* ── An empty village leads with its first post ─────────── */}

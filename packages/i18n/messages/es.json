@@ -428,6 +428,15 @@
     "share": {
       "title": "Compartir pueblo"
     },
+    "weekAgenda": {
+      "action": "Compartir la semana",
+      "message": {
+        "title": "Esta semana en {name}:",
+        "line": "• {when} — {title}\n{url}",
+        "more": "{count, plural, one {Y # evento más} other {Y # eventos más}}",
+        "footer": "Toda la agenda de {name}: {url}"
+      }
+    },
     "home": {
       "seeAll": "Ver todo"
     },
@@ -874,6 +883,34 @@
     "unlimited": "Sin límite",
     "telephoneRequired": "Teléfono requerido",
     "requiresPayment": "Se paga en el evento",
+    "prices": {
+      "help": "Déjalos en blanco si no quieres poner precio. Escribe 0 si es gratis.",
+      "adult": "Precio general (€)",
+      "child": "Precio niños (€)",
+      "childUpToAge": "Niños hasta (años)",
+      "socio": "Precio socios de {group} (€)",
+      "socioHint": "Para quien esté en la lista de socios del grupo. La app aplica a cada persona el precio más bajo que le corresponda.",
+      "invalid": {
+        "adult": "Escribe el precio general, por ejemplo 15 o 12,50.",
+        "child": "Escribe el precio de los niños, por ejemplo 8.",
+        "childAge": "Pon el precio de los niños y hasta qué edad, de 0 a 25 años.",
+        "socio": "Escribe el precio de los socios, por ejemplo 0 o 5."
+      },
+      "label": "Precio",
+      "free": "gratis",
+      "line": {
+        "adult": "General: {amount}",
+        "socio": "Socios: {amount}",
+        "child": "Niños hasta {age, plural, one {# año} other {# años}}: {amount}"
+      },
+      "tier": {
+        "adult": "General",
+        "socio": "Socio",
+        "child": "Niños"
+      },
+      "signupNote": "Cada persona paga su precio: la app lo aplica al apuntarla.",
+      "rosterTotals": "Cobrado {paid} · Falta {unpaid}"
+    },
     "attendeesPublic": "Lista de asistentes visible",
     "attendeesPublicHint": "Quien sea del pueblo podrá ver quién se ha apuntado. Los datos de contacto y las respuestas del formulario siguen siendo solo para ti.",
     "privateToOrg": "Solo para integrantes",
@@ -2245,7 +2282,21 @@
           "exportXlsx": "Exportar a Excel",
           "exportCsv": "Exportar a CSV",
           "remindersOn": "Activar recordatorios",
-          "remindersOff": "Desactivar recordatorios"
+          "remindersOff": "Desactivar recordatorios",
+          "collectors": "Quién puede cobrar"
+        },
+        "toCheck": {
+          "title": "Pagos avisados por socios",
+          "count": "{count, plural, one {1 pago por comprobar} other {# pagos por comprobar}}",
+          "hint": "Ya cuentan como pagados. Compruébalos en el banco y márcalos; si alguno no llegó, anúlalo.",
+          "mark": "Comprobado"
+        },
+        "cash": {
+          "title": "Efectivo sin ingresar",
+          "markDeposited": "Marcar como ingresado",
+          "confirmTitle": "¿Ya está ingresado?",
+          "confirmBody": "{name} ha entregado o ingresado {amount}. Dejará de figurar en su mano.",
+          "undo": "Deshacer"
         }
       },
       "settings": {
@@ -2307,6 +2358,36 @@
         "none": "Nadie con ese nombre",
         "recorded": "Anotado: {name} · {amount}",
         "tally": "{count, plural, one {1 pago} other {# pagos}} · {cash} en efectivo"
+      },
+      "report": {
+        "open": "He pagado",
+        "title": "He pagado",
+        "hint": "Avisa a la junta de que ya has pagado. Tu cuota queda al día al momento; la junta lo comprobará.",
+        "forWhom": "¿De quién es la cuota?",
+        "receipt": "Añadir justificante (opcional)",
+        "receiptAdded": "Justificante añadido",
+        "receiptRemove": "Quitar",
+        "save": "Avisar a la junta"
+      },
+      "source": {
+        "socio": "Avisado por el socio",
+        "cobrador": "Cobrado por {name}"
+      },
+      "heldBy": "En manos de {name}",
+      "deposited": "Ingresado",
+      "checked": "Comprobado",
+      "receipt": "Ver justificante",
+      "collector": {
+        "title": "Cobras cuotas en efectivo",
+        "open": "Cobrar en efectivo",
+        "holding": "Tienes {amount} en mano, sin entregar",
+        "nothing": "No tienes efectivo pendiente de entregar",
+        "hint": "Lo que cobres queda a tu nombre hasta que la junta lo marque como ingresado."
+      },
+      "collectors": {
+        "title": "Quién puede cobrar en efectivo",
+        "hint": "La junta siempre puede. Elige qué integrantes más pueden anotar cuotas cobradas en mano.",
+        "empty": "No hay más integrantes en el grupo"
       }
     },
     "myCuota": {
@@ -2598,6 +2679,9 @@
         "income": "Ingresos",
         "cuotas": "Cuotas de socios",
         "otherIncome": "Otros ingresos",
+        "events": "Eventos",
+        "eventLine": "{title}: {amount}",
+        "eventUnpaid": "falta por cobrar {amount}",
         "expenses": "Gastos",
         "balance": "Saldo",
         "cuotaPeriod": "Cuotas {period}: {amount}",
@@ -3006,6 +3090,28 @@
         "closeTitle": "¿Cerrar esos días?",
         "reopen": "Abrir",
         "cancelledN": "Reservas anuladas: {count}. Se ha avisado a quien reservó."
+      }
+    },
+    "expenses": {
+      "open": "He adelantado un gasto",
+      "title": "Gasto adelantado",
+      "hint": "¿Pagaste algo para el grupo de tu bolsillo? Anótalo con el ticket y la junta te lo devolverá cuando lo apruebe.",
+      "concept": "¿Qué compraste?",
+      "receipt": "Foto del ticket (opcional)",
+      "save": "Enviar a la junta",
+      "mine": "Tus gastos adelantados",
+      "status": {
+        "pending": "Pendiente de aprobar",
+        "approved": "Aprobado · pendiente de devolver",
+        "repaid": "Devuelto",
+        "rejected": "No aprobado"
+      },
+      "admin": {
+        "title": "Gastos adelantados",
+        "approve": "Aprobar",
+        "reject": "No aprobar",
+        "repaid": "Marcar como devuelto",
+        "owed": "Pendiente de devolver a {name}: {amount}"
       }
     }
   },

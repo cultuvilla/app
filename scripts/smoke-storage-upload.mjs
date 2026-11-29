@@ -44,6 +44,8 @@ export function smokePaths(municipalityId) {
     `cosas/${SMOKE_ID}/image/${SMOKE_UID}/${SMOKE_ID}.png`,
     `news/${SMOKE_ID}/images/${SMOKE_ID}.png`,
     `users/${SMOKE_UID}/photo/${SMOKE_ID}.png`,
+    // Receipts are never overwritten, so each run writes a new object.
+    `organizations/${SMOKE_ID}/receipts/${SMOKE_UID}/${SMOKE_ID}-${Date.now()}.png`,
   ];
 }
 

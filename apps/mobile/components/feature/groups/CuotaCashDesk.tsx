@@ -39,12 +39,15 @@ export function CuotaCashDesk({
   socios,
   onRecord,
   onClose,
+  methods = DESK_METHODS,
 }: {
   visible: boolean;
   /** Everyone who pays their own cuota this period (no household rows). */
   socios: readonly DeskSocio[];
   onRecord: (socioId: string, amountCents: number, method: CuotaPaymentMethod) => Promise<void>;
   onClose: () => void;
+  /** A collector who is not in the junta takes cash only. */
+  methods?: readonly CuotaPaymentMethod[];
 }) {
   const { t } = useT();
   const [query, setQuery] = useState('');
@@ -165,7 +168,7 @@ export function CuotaCashDesk({
                 />
               ) : null}
               <HStack gap={2} className="flex-wrap">
-                {DESK_METHODS.map((m) => (
+                {methods.map((m) => (
                   <Button
                     key={m}
                     variant={m === 'efectivo' ? 'primary' : 'secondary'}

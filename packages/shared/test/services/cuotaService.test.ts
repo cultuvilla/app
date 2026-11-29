@@ -80,6 +80,7 @@ describe('cuotaService', () => {
     const payment: CuotaPayment = {
       id: 'p1', socioId: 's1', periodKey: '2026', kind: 'payment', reversesId: null, amountCents: 3000,
       method: 'efectivo', paidOn: '2026-02-20', note: null, recordedBy: 'admin1', recordedAt: new Date(),
+      source: 'junta', heldBy: null, hasReceipt: false,
     };
     await reverseCuotaPayment('org1', payment, 'duplicado', 'admin2');
     const { path, data } = written();

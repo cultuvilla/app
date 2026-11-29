@@ -48,7 +48,7 @@ describe('the prod deploy holds a breaking backend', () => {
     const plan = deploy.indexOf('release-announce.mjs plan');
     expect(plan).toBeGreaterThan(deploy.indexOf('google-github-actions/auth'));
     expect(plan).toBeLessThan(deploy.indexOf('backfills-cli.mjs auto-apply'));
-    expect(plan).toBeLessThan(deploy.search(/^\s*run: firebase deploy/m));
+    expect(plan).toBeLessThan(deploy.search(/^\s*run: node scripts\/firebase-deploy\.mjs/m));
   });
 
   // Hosting is held with the functions it rewrites to: shipped alone on 1.7.1
@@ -59,15 +59,15 @@ describe('the prod deploy holds a breaking backend', () => {
       'backfills-cli.mjs auto-apply',
       'check-dev-conformance.mjs',
       'backfills-cli.mjs verify',
-      'run: firebase deploy --only firestore:rules,storage',
-      'run: firebase deploy --only functions',
+      'run: node scripts/firebase-deploy.mjs --only firestore:rules,storage',
+      'run: node scripts/firebase-deploy.mjs --only functions',
       'pnpm --filter @cultuvilla/studio build',
       'node scripts/build-web-static.mjs',
-      'run: firebase deploy --only hosting',
+      'run: node scripts/firebase-deploy.mjs --only hosting',
     ]) {
       expect(step(deploy, needle), needle).toContain(held);
     }
-    expect(step(deploy, 'run: firebase deploy --only firestore:indexes')).not.toContain('hold_backend');
+    expect(step(deploy, 'run: node scripts/firebase-deploy.mjs --only firestore:indexes')).not.toContain('hold_backend');
     expect(step(deploy, 'smoke-read-site.mjs')).not.toContain('hold_backend');
   });
 
@@ -82,7 +82,7 @@ describe('the prod deploy holds a breaking backend', () => {
     const record = step(deploy, 'release-announce.mjs record');
     expect(record).toContain('--env="$FIREBASE_ALIAS" --hold=' + "${{ steps.release.outputs.hold_backend || 'false' }}");
     expect(record).toContain("if: ${{ (inputs.firebase_alias == 'prod' || inputs.firebase_alias == 'beta') && !inputs.held_backend }}");
-    expect(deploy.indexOf('release-announce.mjs record')).toBeGreaterThan(deploy.indexOf('firebase deploy --only hosting'));
+    expect(deploy.indexOf('release-announce.mjs record')).toBeGreaterThan(deploy.indexOf('firebase-deploy.mjs --only hosting'));
   });
 });
 
@@ -203,8 +203,8 @@ describe('the announce poller', () => {
     expect(poller).not.toContain('release-announce.mjs finish');
     const finish = step(deploy, 'release-announce.mjs finish');
     expect(finish).toContain("if: ${{ inputs.firebase_alias == 'prod' && inputs.held_backend }}");
-    expect(deploy.indexOf('release-announce.mjs finish')).toBeGreaterThan(deploy.indexOf('run: firebase deploy --only hosting'));
-    expect(deploy.indexOf('release-announce.mjs finish')).toBeGreaterThan(deploy.indexOf('run: firebase deploy --only functions'));
+    expect(deploy.indexOf('release-announce.mjs finish')).toBeGreaterThan(deploy.indexOf('run: node scripts/firebase-deploy.mjs --only hosting'));
+    expect(deploy.indexOf('release-announce.mjs finish')).toBeGreaterThan(deploy.indexOf('run: node scripts/firebase-deploy.mjs --only functions'));
   });
 });
 
@@ -218,7 +218,7 @@ describe('a dispatched ref must already be on main', () => {
     expect(guard).toMatch(/exit 1/);
     const guardPos = deploy.indexOf('git merge-base --is-ancestor');
     expect(guardPos).toBeLessThan(deploy.indexOf('pnpm install --frozen-lockfile'));
-    expect(guardPos).toBeLessThan(deploy.search(/^\s*run: firebase deploy/m));
+    expect(guardPos).toBeLessThan(deploy.search(/^\s*run: node scripts\/firebase-deploy\.mjs/m));
   });
 });
 

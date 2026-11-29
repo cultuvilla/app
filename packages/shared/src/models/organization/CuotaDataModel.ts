@@ -197,6 +197,14 @@ export const CUOTA_PAYMENT_METHODS: readonly CuotaPaymentMethod[] = CuotaPayment
 export const CuotaPaymentKindSchema = z.enum(['payment', 'reversal']);
 export type CuotaPaymentKind = z.infer<typeof CuotaPaymentKindSchema>;
 
+/**
+ * Who wrote a payment: the junta, the socio themself ("He pagado", which
+ * counts at once and an admin can reverse), or a member the junta lets collect
+ * cash ("He cobrado", see `cuotaCollectors`).
+ */
+export const CuotaPaymentSourceSchema = z.enum(['junta', 'socio', 'cobrador']);
+export type CuotaPaymentSource = z.infer<typeof CuotaPaymentSourceSchema>;
+
 export const CuotaPaymentDataSchema = z.object({
   socioId: z.string(),
   periodKey: PeriodKeySchema,
@@ -209,6 +217,15 @@ export const CuotaPaymentDataSchema = z.object({
   note: z.string().max(500).nullable(),
   recordedBy: z.string(),
   recordedAt: z.date(),
+  /** Absent on entries saved by binaries before self-reporting: those were all the junta's. */
+  source: CuotaPaymentSourceSchema.default('junta'),
+  /**
+   * Cash collected and not yet banked is in this member's custody until an
+   * admin ticks it off (`cuotaPaymentChecks`). Null for every other payment.
+   */
+  heldBy: z.string().nullable().default(null),
+  /** A receipt photo sits at `receipts/{paymentId}`, readable by the admins and its uploader. */
+  hasReceipt: z.boolean().default(false),
 });
 export type CuotaPaymentData = z.infer<typeof CuotaPaymentDataSchema>;
 
@@ -225,6 +242,9 @@ export interface CuotaPaymentInput {
   note?: string | null;
   recordedBy: string;
   recordedAt?: Date;
+  source?: CuotaPaymentSource;
+  heldBy?: string | null;
+  hasReceipt?: boolean;
 }
 
 export function buildCuotaPaymentData(input: CuotaPaymentInput): CuotaPaymentData {
@@ -239,6 +259,9 @@ export function buildCuotaPaymentData(input: CuotaPaymentInput): CuotaPaymentDat
     note: blankToNull(input.note),
     recordedBy: input.recordedBy,
     recordedAt: input.recordedAt ?? new Date(),
+    source: input.source ?? 'junta',
+    heldBy: input.heldBy ?? null,
+    hasReceipt: input.hasReceipt ?? false,
   };
 }
 
@@ -257,6 +280,11 @@ export function buildCuotaReversalData(
     note: blankToNull(input.note),
     recordedBy: input.recordedBy,
     recordedAt: input.recordedAt ?? new Date(),
+    // Only an admin reverses. Custody is read off the reversed payment's id, so
+    // the reversal holds no cash itself.
+    source: 'junta',
+    heldBy: null,
+    hasReceipt: false,
   };
 }
 
