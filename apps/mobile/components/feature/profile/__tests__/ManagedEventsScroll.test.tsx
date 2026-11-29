@@ -18,6 +18,7 @@ function makeEvent(over: Partial<ManagedEvent> & { id: string }): ManagedEvent {
     maxAttendees: null,
     telephoneRequired: false,
     requiresPayment: false,
+    prices: null,
     signupFields: [],
     attendeesVisibility: 'members' as const,
     visibility: 'public' as const,

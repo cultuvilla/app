@@ -18,6 +18,7 @@ import {
   firstOfEachSeries,
   LISTED_EVENT_STATUSES,
   OTHER_VILLAGES_SHOWN,
+  showsTypeInsteadOfCount,
   upcomingThenPast,
   VILLAGE_RANKING_DOC,
   WRAPPED_CARDS,
@@ -28,6 +29,7 @@ import { isOrgPrivateEvent, isPublicDoc, isPubliclyListed, PUBLIC_STATUS } from 
 import { arr, bool, date, num, obj, str, strArr, type Raw } from './read';
 import type { RichTextInput } from './richText';
 import { msg } from './copy';
+import { EventPricesSchema, eventPriceLines } from '@cultuvilla/shared/models';
 
 /**
  * Everything the read site reads, and the single place that decides what an
@@ -205,10 +207,12 @@ export interface EventView {
   municipalityId: string | null;
   /** The weekly series this occurrence belongs to, or null when standalone. */
   seriesId: string | null;
+  /** What it charges, as text lines ("General: 15,00 €"); empty when it names no price. */
+  priceLines: string[];
 }
 
 
-function toEvent(id: string, d: Raw): EventView {
+export function toEvent(id: string, d: Raw): EventView {
   return {
     id,
     title: str(d['title']) ?? '',
@@ -222,7 +226,14 @@ function toEvent(id: string, d: Raw): EventView {
     visibilityOrgId: isOrgPrivateEvent(d) ? String(d['visibilityOrgId']) : null,
     municipalityId: str(d['municipalityId']),
     seriesId: str(obj(d['series'])?.['id']),
+    priceLines: priceLinesOf(d['prices']),
   };
+}
+
+// A stored map that no longer parses shows no price rather than a wrong one.
+function priceLinesOf(raw: unknown): string[] {
+  const parsed = EventPricesSchema.nullable().safeParse(raw ?? null);
+  return parsed.success && parsed.data ? eventPriceLines(parsed.data, msg) : [];
 }
 
 export async function loadEvent(db: Firestore, id: string): Promise<EventView | null> {
@@ -370,16 +381,14 @@ export async function loadOrg(db: Firestore, id: string): Promise<OrgView | null
   return toOrg(snap.id, snap.data() ?? {});
 }
 
-export const COMISION_LABEL = 'Comisión de festejos';
-
 /** A group listed in a pueblo; one from another pueblo links to its home page. */
 export function orgCard(o: OrgView, villageSlug: string): Card {
   return {
     href: entityPath('organization', { id: o.id, title: o.name, villageSlug: o.villageSlug ?? villageSlug }),
     title: o.name,
     subtitle:
-      o.type === 'comisión'
-        ? COMISION_LABEL
+      showsTypeInsteadOfCount(o.type)
+        ? msg(`organization.${o.type}`)
         : o.memberCount
           ? msg('organization.membersCount', { count: o.memberCount })
           : null,

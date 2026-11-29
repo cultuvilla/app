@@ -1,7 +1,9 @@
+import type { EventIncome } from '../event/EventPricesModel';
 import type { CuotaPaymentData } from './CuotaDataModel';
 import type { GroupTaskData, GroupTaskInput } from './GroupTaskDataModel';
 import type { ActaData, LedgerEntryData, LedgerEntryKind } from './RecordsDataModel';
 import type { SocioData } from './SocioDataModel';
+import { foldForSearch } from '../../utils/searchText';
 
 // ── Libro de socios ──────────────────────────────────────────────────────────
 
@@ -15,17 +17,9 @@ export function libroDeSocios<T extends Pick<SocioData, 'altaAt' | 'displayName'
 /** The day of the year the suggested asamblea falls on, before the admin moves it. */
 export const ASAMBLEA_SUGGESTED_MONTH_DAY = '03-15';
 
-function normalized(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim();
-}
-
 /** A yearly calendar task whose title starts with "Asamblea" — the group already tracks its asamblea. */
 export function isAsambleaTask(task: Pick<GroupTaskData, 'title' | 'recurrence'>): boolean {
-  return task.recurrence?.kind === 'calendar' && task.recurrence.unit === 'year' && normalized(task.title).startsWith('asamblea');
+  return task.recurrence?.kind === 'calendar' && task.recurrence.unit === 'year' && foldForSearch(task.title).startsWith('asamblea');
 }
 
 /** The next 15 March from `today` (a Madrid day key), today included. */
@@ -70,6 +64,10 @@ export interface YearSummary<T> {
   /** Cuota money that came in this year, per period it paid for. */
   cuotaByPeriod: CuotaPeriodIncome[];
   cuotaCents: number;
+  /** The group's priced events dated this year, by date, with what each took in. */
+  events: EventIncome[];
+  /** Money marked paid at those events. */
+  eventCents: number;
   otherIncomeCents: number;
   incomeCents: number;
   expenseCents: number;
@@ -93,6 +91,8 @@ export function buildYearSummary<L extends WithId<LedgerEntryData>>(input: {
   year: string;
   cuotaPayments: readonly CuotaYearPayment[];
   ledgerEntries: readonly L[];
+  /** The group's priced events this year (eventIncome); none when not loaded. */
+  eventIncome?: readonly EventIncome[];
 }): YearSummary<L> {
   const { year } = input;
   const inYear = (day: string) => day.slice(0, 4) === year;
@@ -131,11 +131,16 @@ export function buildYearSummary<L extends WithId<LedgerEntryData>>(input: {
     (a, b) => a.kind.localeCompare(b.kind) || b.cents - a.cents || (a.category ?? '').localeCompare(b.category ?? '', 'es'),
   );
 
-  const incomeCents = cuotaCents + otherIncomeCents;
+  const events = [...(input.eventIncome ?? [])].sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
+  const eventCents = events.reduce((sum, e) => sum + e.paidCents, 0);
+
+  const incomeCents = cuotaCents + eventCents + otherIncomeCents;
   return {
     year,
     cuotaByPeriod,
     cuotaCents,
+    events,
+    eventCents,
     otherIncomeCents,
     incomeCents,
     expenseCents,

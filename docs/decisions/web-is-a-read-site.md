@@ -114,6 +114,33 @@ consent). It is a *lead* for the team to call back, not an app flow on the web:
 
 This is the exception, not a precedent: the next web write needs its own yes.
 
+## The view beacon: `/_v` (2026-11-28)
+
+Decided by the user on 2026-11-28: the read site's **second** write is a view
+counter, so the people who can edit an entity see how many people opened it, from
+a shared link as well as in the app (`docs/plans/ideas/entity-reach-for-authors.md`).
+
+- Every entity page (event, news, group, place, barrio, cartel, history entry)
+  and every word page carries a 1×1 `<img>` to `/_v/<kind>/<municipalityId>/<id>`.
+  `readSite` answers it with a `204` and `Cache-Control: no-store`, and adds one to
+  the doc's `readCount` with the admin SDK: the same counter the app's
+  `recordEntityView` callable feeds. No form, no account, no client SDK.
+- Why a beacon and not a write on render: Hosting caches a page for an hour at the
+  edge, so a render-time write would count one visit an hour. The uncached beacon
+  reaches the function on every load, edge-cached page or not.
+- Bots are kept out two ways. Link-preview fetchers (WhatsApp, Telegram…) read the
+  page's meta tags and never load its images, and `classifyDevice`'s bot user
+  agents (crawlers, previews, scripts, no UA) are skipped on the server. A `HEAD`
+  never counts.
+- A hand-made beacon cannot count a doc an anonymous visitor may not open: it
+  re-reads the doc and applies the same `isPublicDoc` gate as the page, and a
+  top-level doc must belong to the pueblo in the path. Each visitor address counts
+  once per doc an hour, held in the instance's memory (best-effort).
+- `/_v` is in `RESERVED_ROOT_SEGMENTS` and outside the AASA paths (`NOT /_v/*`),
+  so no pueblo can take the slug and no app claims the URL.
+- Cost: no new function or resource. Each entity-page load now runs `readSite`
+  once more and makes one read and one write; `maxInstances: 20` caps it.
+
 ## The web studio: `/estudio` (2026-10-24)
 
 Decided by the user on 2026-10-24, when authors asked to write articles from a

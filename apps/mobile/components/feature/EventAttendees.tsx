@@ -1,3 +1,5 @@
+import { eventIncome } from '@cultuvilla/shared/models/event/EventPricesModel';
+import { priceAmountLabel, registrationPriceLabel } from '../../lib/events/priceLabel';
 import { personHref, userHref } from '../../lib/navigation/routes';
 import { useEffect, useState } from 'react';
 import { Linking, Modal } from 'react-native';
@@ -107,6 +109,8 @@ export function EventAttendees({
   const [birthdays, setBirthdays] = useState<Record<string, PartialDate | null>>({});
   const [callTarget, setCallTarget] = useState<{ name: string; phone: string } | null>(null);
   const [editing, setEditing] = useState(false);
+  // On a priced event: what has been collected and what is still owed.
+  const money = rows ? eventIncome({ id: eventId, title: eventTitle, startDate: eventDate ?? new Date(0) }, rows) : null;
 
   // Photo, linked account and privacy are denormalized onto the registration
   // at sign-up. They used to be a `getPerson` per row, which one organizer
@@ -174,6 +178,8 @@ export function EventAttendees({
     // registeredAt is a required field on every stored registration; the guard
     // is for partially-mocked rows in tests, not for real data.
     const signedUpAt = r.registeredAt ? formatDate(r.registeredAt, 'datetime') : null;
+    // What the row pays, for the people who collect it — never the pueblo.
+    const priceLabel = registrationPriceLabel(r, t);
     const identity = (
       <>
         <Avatar
@@ -194,6 +200,11 @@ export function EventAttendees({
               accessibilityLabel={t('event.signedUpAt', { date: signedUpAt })}
             >
               {signedUpAt}
+            </Text>
+          ) : null}
+          {canManage && priceLabel ? (
+            <Text testID={`attendee-price-${r.id}`} variant="bodySm" tone="muted" numberOfLines={1}>
+              {priceLabel}
             </Text>
           ) : null}
         </VStack>
@@ -307,6 +318,14 @@ export function EventAttendees({
       >
         {confirmed.length > 0 ? `${t('event.attendees')} (${confirmed.length})` : t('event.attendees')}
       </DetailSectionHeading>
+      {canManage && money && money.paidCount + money.unpaidCount > 0 ? (
+        <Text tone="muted" variant="bodySm" testID="attendees-money">
+          {t('event.prices.rosterTotals', {
+            paid: priceAmountLabel(money.paidCents, t),
+            unpaid: priceAmountLabel(money.unpaidCents, t),
+          })}
+        </Text>
+      ) : null}
       {groupSize > 1 ? (
         <Text tone="muted" variant="bodySm" testID="attendees-group-note">
           {t('event.group.rosterNote', { count: groupSize })}

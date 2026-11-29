@@ -159,3 +159,28 @@ describe('MentionTextInput native rendering', () => {
     expect(queryAllByText('mundo', { includeHiddenElements: true })).toHaveLength(1);
   });
 });
+
+describe('MentionTextInput suggestions', () => {
+  it('suggests an accented name for an unaccented @query', () => {
+    const { getByPlaceholderText, getByLabelText, queryByLabelText } = render(
+      <MentionTextInput
+        value="@leon"
+        mentions={[]}
+        links={[]}
+        marks={[]}
+        candidates={[
+          { entityType: 'village', entityId: 'leon', label: 'León' },
+          { entityType: 'place', entityId: 'plaza', label: 'Plaza Mayor' },
+        ]}
+        placeholder="Escribe…"
+        onChange={jest.fn()}
+      />,
+    );
+    fireEvent(getByPlaceholderText('Escribe…'), 'selectionChange', {
+      nativeEvent: { selection: { start: 5, end: 5 } },
+    });
+
+    expect(getByLabelText('León')).toBeTruthy();
+    expect(queryByLabelText('Plaza Mayor')).toBeNull();
+  });
+});

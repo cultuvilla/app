@@ -23,6 +23,7 @@ const STORED: Stored = {
   maxAttendees: 40,
   telephoneRequired: true,
   requiresPayment: false,
+  prices: null,
   signupGroupSize: 2,
   minBirthYear: null,
   maxBirthYear: 2020,
@@ -427,5 +428,61 @@ describe('fiesta editions', () => {
     expect(draftFromEvent(draft(), STORED, { mode: 'edit' }).inFiesta).toBe(false);
     expect(draftFromEvent(draft(), { ...STORED, fiestaEditionId: 'm1_carmen_2026' }, { mode: 'edit' }).inFiesta).toBe(true);
     expect(draftFromEvent(draft(), STORED, { mode: 'copy', uid: 'uid-1' }).inFiesta).toBe(true);
+  });
+});
+
+describe('prices', () => {
+  const paid = { requiresPayment: true, organizerOrgIds: ['org-1'] };
+
+  it('names no price while every price is blank, or money is not collected', () => {
+    expect(create({ ...paid }).prices).toBeNull();
+    expect(create({ adultPrice: '15' }).prices).toBeNull();
+  });
+
+  it('saves euros as cents, with the group the editor administers as the price group', () => {
+    const d = ready({ ...paid, adultPrice: '15', childPrice: '7,50', childUpToAge: '12', socioPrice: '0' });
+    const x = deriveEventDraft(d, null, [], ['org-1']);
+    expect(x.priceError).toBeNull();
+    expect(buildEventCreateInput(d, x, CREATE_CTX).prices).toEqual({
+      orgId: 'org-1',
+      socioCents: 0,
+      adultCents: 1500,
+      childCents: 750,
+      childUpToAge: 12,
+    });
+  });
+
+  it('drops the socio price when the editor administers no organizing group', () => {
+    expect(create({ ...paid, adultPrice: '15', socioPrice: '0' }).prices).toEqual({
+      orgId: null,
+      socioCents: null,
+      adultCents: 1500,
+      childCents: null,
+      childUpToAge: null,
+    });
+  });
+
+  it('keeps the price group the event was loaded with while it still organizes it', () => {
+    const d = ready({ ...paid, adultPrice: '15', priceOrgId: 'org-1' });
+    expect(deriveEventDraft(d, loaded(), [], []).priceOrgId).toBe('org-1');
+    const gone = ready({ ...paid, adultPrice: '15', priceOrgId: 'org-1', organizerOrgIds: ['org-2'] });
+    expect(deriveEventDraft(gone, loaded(), [], ['org-2']).priceOrgId).toBe('org-2');
+  });
+
+  it('flags a missing general price, a lone child price or age, and amounts that do not parse', () => {
+    const err = (over: Partial<EventDraft>) => deriveEventDraft(ready({ ...paid, ...over }), null, [], ['org-1']).priceError;
+    expect(err({ childPrice: '8', childUpToAge: '12' })).toBe('adult');
+    expect(err({ adultPrice: 'quince' })).toBe('adult');
+    expect(err({ adultPrice: '2000' })).toBe('adult');
+    expect(err({ adultPrice: '15', childPrice: '8' })).toBe('childAge');
+    expect(err({ adultPrice: '15', childUpToAge: '12' })).toBe('childAge');
+    expect(err({ adultPrice: '15', childPrice: '8', childUpToAge: '30' })).toBe('childAge');
+    expect(err({ adultPrice: '15', childPrice: 'x', childUpToAge: '12' })).toBe('child');
+    expect(err({ adultPrice: '15', socioPrice: 'x' })).toBe('socio');
+  });
+
+  it('loads stored prices back into the form', () => {
+    const d = draftFromEvent(draft(), { ...STORED, requiresPayment: true, prices: { orgId: 'org-1', socioCents: 0, adultCents: 1250, childCents: 800, childUpToAge: 12 } }, { mode: 'edit' });
+    expect(d).toMatchObject({ adultPrice: '12,50', childPrice: '8', childUpToAge: '12', socioPrice: '0', priceOrgId: 'org-1' });
   });
 });

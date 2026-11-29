@@ -13,7 +13,7 @@
 
 import { buildNewsPostData } from '@cultuvilla/shared/models';
 
-import { WIPE, db, tag, uidForEmail } from './lib/context.mjs';
+import { WIPE, db, uidForEmail } from './lib/context.mjs';
 import { loadDataset, resolveVillage, uidForRef } from './lib/dataset.mjs';
 import { imageDimensions, newsImagePath, uploadImageReturningPath, wipeStorageFolder } from './lib/images.mjs';
 import { newsDocId, orgDocId } from './lib/ids.mjs';
@@ -54,26 +54,24 @@ export async function seedNews(dataset) {
 
       const publishedAt = new Date(Date.now() - (post.publishedOffsetDays ?? 1) * DAY_MS);
       await db.collection('news').doc(id).set(
-        tag(
-          buildNewsPostData({
-            municipalityId: vDocId,
-            villageSlug,
-            organizerUserIds: [authorUserId],
-            organizerOrgIds: post.orgId ? [orgDocId(vKey, post.orgId)] : [],
-            title: post.title,
-            body: post.body,
-            content,
-            category: post.category,
-            images,
-            coverImage,
-            status: post.status ?? 'approved',
-            submittedAt: publishedAt,
-            publishedAt,
-            createdAt: publishedAt,
-            createdBy: authorUserId,
-            updatedAt: publishedAt,
-          }),
-        ),
+        buildNewsPostData({
+          municipalityId: vDocId,
+          villageSlug,
+          organizerUserIds: [authorUserId],
+          organizerOrgIds: post.orgId ? [orgDocId(vKey, post.orgId)] : [],
+          title: post.title,
+          body: post.body,
+          content,
+          category: post.category,
+          images,
+          coverImage,
+          status: post.status ?? 'approved',
+          submittedAt: publishedAt,
+          publishedAt,
+          createdAt: publishedAt,
+          createdBy: authorUserId,
+          updatedAt: publishedAt,
+        }),
         { merge: true },
       );
       console.log(`[seed] news ${id} (${post.status ?? 'approved'})${images.length ? ` + ${images.length} image(s)` : ''} ✓`);

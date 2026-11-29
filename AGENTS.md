@@ -120,8 +120,12 @@ ALWAYS the role flag, never the founder pointer:
 demoted) only through the audited callables **`changeVillageMemberRole` /
 `changeOrgMemberRole`**, which verify authority, mutate the role, and append to the
 append-only **`membershipEvents/`** log (top-level, scoped by `municipalityId`,
-readable by the village/org admins) in one transaction. Organizer approval and org
-approval also emit events. Village/app admins are the backstop.
+readable by the village/org admins) in one transaction. The same callables remove
+someone else (`remove: true`, a `removed` event); leaving yourself stays a client
+delete. Neither ever leaves a group or village without an admin: demoting or removing
+its last admin is refused, whoever asks. Organizer approval and org approval also emit
+events. Village/app admins are the backstop: an admin of a group's home village may
+call `changeOrgMemberRole` on its members.
 
 ### 4. Denormalized read models for high fan-out
 
@@ -144,7 +148,9 @@ Google search. Every public read route must resolve on web, permanently: share
 previews and the printed `/descarga` QR depend on it. Actions on web are app
 calls-to-action (universal link, store fallback), not flows — with one
 exception, the `/embajadores` lead form (name + phone, stored server-side in
-`ambassadorLeads/`); see the decision record's "The one form".
+`ambassadorLeads/`); see the decision record's "The one form". Its one other
+write is the `/_v` view beacon, an anonymous `readCount` increment ("The view
+beacon").
 
 The web is the **read site**: the `readSite` Cloud Function
 ([functions/src/web/](functions/src/web/)) server-renders every public page,
@@ -283,6 +289,11 @@ It is a native module, and bundling it emits a `createRequire(import.meta.url)`
 call into CJS output that throws at load — which the emulator reports only as
 "codebase could not be analyzed successfully", with every unrelated trigger
 silently absent. Any other native dependency needs the same treatment.
+`satori` is external too ([functions/esbuild.shared.mjs](functions/esbuild.shared.mjs)):
+its text shaper, harfbuzzjs, reads `hb.wasm` from its own folder the moment it
+is required, so bundled it looks in `dist/` and the whole codebase fails to
+load. Any dependency that reads a file next to itself at load is the same case;
+it must sit in `dependencies`, not `devDependencies`, so the runtime installs it.
 
 ### Cloud Functions logging
 
@@ -658,7 +669,7 @@ pnpm wrapped:preview --municipality=digSmD1NFyaOJCPQ99cC \
 
 It bundles its entry with **the deploy's own esbuild options** (`functions/esbuild.shared.mjs`),
 so a preview that renders proves the deployed bundle renders: fonts inlined,
-Satori's layout engine bundled, `sharp` external. Keep those options shared —
+`sharp` and `satori` external (satori's text shaper reads its `hb.wasm` from its own folder at load, so bundled it takes every function down). Keep those options shared —
 a preview built differently would prove nothing. Reads use the same ADC as the
 mirror (`~/.config/cultuvilla/adc.json`).
 
@@ -711,7 +722,7 @@ direct-to-`develop` mode, run the full gate locally before committing:
 Android emulator, which this environment usually lacks — CI's `android-e2e`
 workflow is the authoritative run. `pnpm test:e2e:ios` runs the same flows on
 an iOS Simulator and needs macOS, so here only CI's `ios-e2e` workflow can run
-it — built once and split across four shards by tens-group, so a flow may depend
+it — built once and split across five shards by tens-group, so a flow may depend
 only on the seed and on earlier flows of its own group. See
 [apps/mobile/e2e/native/README.md](apps/mobile/e2e/native/README.md); under WSL2
 it also needs `EMULATOR_BIND_HOST=0.0.0.0`.
@@ -721,8 +732,8 @@ device — to verify a change, read its logs, reproduce a bug. `pnpm app:start` 
 `:8081`, or the next free port of 8091, 8101 … 8171 ([scripts/metro-port.sh](scripts/metro-port.sh);
 `METRO_PORT` overrides it; other apps on the machine own 8082, 8083 and their series). Every
 script that starts Metro goes through that script, never a bare `expo start`. If the user's
-Metro is already up (`ss -ltn`), use theirs; `scripts/avd-dev.sh reverse|open` need
-`METRO_PORT` set when yours landed off 8081. Run it in the
+Metro is already up (`ss -ltn`), use theirs; `scripts/avd-dev.sh reverse|open` find the
+port of the Metro running from their own checkout (`METRO_PORT` overrides). Run it in the
 background (`scripts/avd-dev.sh metro`, or `pnpm app:start`), and stop it when you
 are done: it is an indefinite server, so a Metro you leave running holds the port
 the user's next session needs.

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -84,20 +84,95 @@ test('on Linux, a missing system image names the sdkmanager command and creates 
   assert.deepEqual(box.calls(), []);
 });
 
+// A base well away from any real Metro, so a dev server on this machine never
+// changes the outcome.
+const BASE = 42000 + Math.floor(Math.random() * 900);
+
+// A git checkout holding a copy of avd-dev.sh, so the script's own checkout is
+// one the test controls.
+function checkout() {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'avd-dev-checkout-')));
+  mkdirSync(join(root, 'scripts'));
+  mkdirSync(join(root, 'apps', 'mobile'), { recursive: true });
+  copyFileSync(SCRIPT, join(root, 'scripts', 'avd-dev.sh'));
+  spawnSync('git', ['init', '-q', root]);
+  return root;
+}
+
+// A stand-in Metro: a process listening on `port` with its cwd in `cwd`.
+function listener(port, cwd) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['-e',
+      `require('net').createServer().listen(${port}, '127.0.0.1', () => console.log('up'))`], { cwd });
+    child.once('error', reject);
+    child.stdout.once('data', () => resolve(child));
+  });
+}
+
+function runIn(root, box, args, env = {}) {
+  return spawnSync('bash', [join(root, 'scripts', 'avd-dev.sh'), ...args], {
+    encoding: 'utf8',
+    timeout: 30000,
+    env: { PATH: '/usr/bin:/bin', HOME: box.home, AVD_DEV_HOST: 'linux', METRO_PORT_BASE: String(BASE), ...env },
+  });
+}
+
 test('open deep-links through the dev launcher\'s exp+ scheme, never the app\'s own', () => {
   const box = linuxBox();
-  const r = box.run(['open']);
+  const r = box.run(['open'], { METRO_PORT: '8081' });
   assert.equal(r.status, 0, r.stderr);
   const start = box.calls().find((line) => line.includes('am start'));
   assert.match(start, /-d exp\+cultuvilla:\/\/expo-development-client\/\?url=http%3A%2F%2Flocalhost%3A8081$/);
 });
 
-test('reverse and open follow METRO_PORT, and stay on 8081 without it', () => {
-  for (const [env, port] of [[{}, '8081'], [{ METRO_PORT: '8090' }, '8090']]) {
-    const box = linuxBox();
-    assert.equal(box.run(['reverse'], env).status, 0);
+test('METRO_PORT wins over the lookup for reverse and open', () => {
+  const box = linuxBox();
+  const root = checkout();
+  assert.equal(runIn(root, box, ['reverse'], { METRO_PORT: '8090' }).status, 0);
+  assert.ok(box.calls().includes('adb reverse tcp:8090 tcp:8090'), box.calls().join('\n'));
+  runIn(root, box, ['open'], { METRO_PORT: '8090' });
+  assert.match(box.calls().join('\n'), /localhost%3A8090/);
+});
+
+test('reverse and open find this checkout\'s Metro, skipping another checkout\'s on the base port', async () => {
+  const box = linuxBox();
+  const mine = checkout();
+  const other = checkout();
+  const metros = [await listener(BASE, join(other, 'apps', 'mobile')), await listener(BASE + 10, join(mine, 'apps', 'mobile'))];
+  try {
+    const port = String(BASE + 10);
+    const r = runIn(mine, box, ['reverse']);
+    assert.equal(r.status, 0, r.stderr);
     assert.ok(box.calls().includes(`adb reverse tcp:${port} tcp:${port}`), box.calls().join('\n'));
-    box.run(['open'], env);
-    assert.match(box.calls().join('\n'), new RegExp(`localhost(:|%3A)${port}`));
+    assert.equal(runIn(mine, box, ['open']).status, 0);
+    assert.match(box.calls().join('\n'), new RegExp(`localhost%3A${port}`));
+  } finally {
+    metros.forEach((m) => m.kill());
   }
+});
+
+test('a worktree\'s Metro does not count as the main checkout\'s', async () => {
+  const box = linuxBox();
+  const main = checkout();
+  const worktree = join(main, '.claude', 'worktrees', 'w');
+  mkdirSync(worktree, { recursive: true });
+  spawnSync('git', ['init', '-q', worktree]);
+  const metro = await listener(BASE, worktree);
+  try {
+    const r = runIn(main, box, ['reverse']);
+    assert.equal(r.status, 1);
+  } finally {
+    metro.kill();
+  }
+});
+
+test('without METRO_PORT and no Metro from this checkout, reverse and open fail instead of guessing 8081', () => {
+  const box = linuxBox();
+  const root = checkout();
+  for (const cmd of ['reverse', 'open']) {
+    const r = runIn(root, box, [cmd]);
+    assert.equal(r.status, 1, cmd);
+    assert.match(r.stderr, new RegExp(`no Metro running from ${root.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}; start one with`));
+  }
+  assert.deepEqual(box.calls(), [], 'nothing reached adb');
 });

@@ -230,13 +230,13 @@ describe('prod deep-link association files', () => {
     }
   });
 
-  it('claims the whole host except sign-in, like dev and beta', () => {
+  it('claims the whole host except sign-in and the view beacon, like dev and beta', () => {
     // A village-first URL can start with any pueblo slug, so the app claims every
-    // path; `/entrar` stays in the browser. The association file applies to EVERY
+    // path; `/entrar` stays in the browser, and `/_v` is the read site's view beacon. The association file applies to EVERY
     // installed version of the app, so this claim is safe only because every iOS
     // binary at or above `minSupported` (first: 1.2.1) routes the village-first URLs.
     for (const detail of association.applinks.details) {
-      expect(detail.paths).toEqual(['NOT /entrar', 'NOT /entrar/*', '*']);
+      expect(detail.paths).toEqual(['NOT /entrar', 'NOT /entrar/*', 'NOT /_v/*', '*']);
     }
   });
 });
@@ -289,6 +289,14 @@ describe('beta auto-submit workflow', () => {
 
   it('deletes the service account key even when the build fails', () => {
     expect(wf).toMatch(/if: always\(\)[\s\S]*rm -f apps\/mobile\/google-play-service-account\.json/);
+  });
+
+  // A bare checkout builds the ref the run was started from, so a manual
+  // dispatch from develop used to put develop in front of every tester.
+  it('builds beta in every job, even when dispatched from another branch', () => {
+    const checkouts = wf.match(/- uses: actions\/checkout@v\d+(\n\s+with:\n(\s{10}.+\n)+)?/g) ?? [];
+    expect(checkouts).toHaveLength(2);
+    for (const step of checkouts) expect(step).toMatch(/\n\s+ref: beta\n/);
   });
 
   // Mirrors the Android job — beta merges also build+submit iOS straight to

@@ -103,3 +103,16 @@ describe('upload cache headers', () => {
     }
   });
 });
+
+describe('uploadReceiptImage', () => {
+  it("writes under the group's receipts, in the uploader's own folder, and returns the URL", async () => {
+    const storage = await import('firebase/storage');
+    const { uploadReceiptImage } = await import('../../src/services/imageService');
+    vi.mocked(storage.ref).mockClear();
+    vi.mocked(storage.getDownloadURL).mockResolvedValue('https://example.test/r');
+    const image = { blob: new Blob([new Uint8Array(16)], { type: 'image/png' }), filename: 'r.png' };
+
+    await expect(uploadReceiptImage('org1', 'u1', image)).resolves.toBe('https://example.test/r');
+    expect(String(vi.mocked(storage.ref).mock.calls[0]?.[1])).toMatch(/^organizations\/org1\/receipts\/u1\/[^/]+$/);
+  });
+});

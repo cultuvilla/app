@@ -28,6 +28,7 @@ import { buildCosaRequestData } from '../../src/models/organization/CosaRequestD
 import { buildGroupNotificationPrefsData } from '../../src/models/notification/NotificationPrefsDataModel';
 import { buildNotificationSettingsData } from '../../src/models/notification/NotificationSettingsDataModel';
 import { buildActaData, buildLedgerEntryData } from '../../src/models/organization/RecordsDataModel';
+import { buildExpenseClaimData } from '../../src/models/organization/ExpenseClaimModel';
 import { buildLedgerCategoryData } from '../../src/models/organization/LedgerCategoryDataModel';
 import { buildOrgJoinRequestData } from '../../src/models/organization/OrgJoinRequestDataModel';
 import { buildOrgPresenceRequestData } from '../../src/models/organization/OrgPresenceRequestDataModel';
@@ -56,6 +57,14 @@ const SHAPE_CONTRACTS: ShapeContract[] = [
     label: 'organizations/{orgId}/ledgerEntries — isValidLedgerEntry',
     build: () => buildLedgerEntryData({ kind: 'expense', amountCents: 12000, on: '2026-08-14', concept: 'Orquesta', recordedBy: 'u1' }),
     ruleKeys: ['kind', 'amountCents', 'on', 'concept', 'category', 'reversesId', 'recordedBy', 'recordedAt'],
+  },
+  {
+    label: 'organizations/{orgId}/expenseClaims — isValidExpenseClaim',
+    build: () => buildExpenseClaimData({ claimantUid: 'u1', amountCents: 2450, concept: 'Pan', on: '2026-11-20' }),
+    ruleKeys: [
+      'claimantUid', 'amountCents', 'concept', 'on', 'hasReceipt', 'status', 'ledgerEntryId',
+      'decidedBy', 'decidedAt', 'repaidBy', 'repaidAt', 'createdAt',
+    ],
   },
   {
     label: 'organizations/{orgId}/ledgerCategories — isValidLedgerCategory',
@@ -108,7 +117,7 @@ const SHAPE_CONTRACTS: ShapeContract[] = [
       buildCuotaPaymentData({ socioId: 's1', periodKey: '2026', amountCents: 3000, method: 'bizum', paidOn: '2026-02-20', recordedBy: 'u1' }),
     ruleKeys: [
       'socioId', 'periodKey', 'kind', 'reversesId', 'amountCents', 'method', 'paidOn',
-      'note', 'recordedBy', 'recordedAt',
+      'note', 'recordedBy', 'recordedAt', 'source', 'heldBy', 'hasReceipt',
     ],
   },
   {

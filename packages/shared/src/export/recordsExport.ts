@@ -119,6 +119,16 @@ export function buildYearSummaryExport(input: YearSummaryExportInput): RosterExp
     p.cents / 100,
     null,
   ]);
+  const eventRows: RosterCell[][] = summary.events
+    .filter((e) => e.paidCents > 0)
+    .map((e) => [
+      dayCell(madridDayKey(e.startDate)),
+      'Ingreso',
+      `${e.title} (${String(e.paidCount)} ${e.paidCount === 1 ? 'pagado' : 'pagados'})`,
+      'Eventos',
+      e.paidCents / 100,
+      null,
+    ]);
   const entryRows: RosterCell[][] = summary.entries
     .filter((e) => !e.reversed)
     .map(({ entry }) => [
@@ -135,7 +145,7 @@ export function buildYearSummaryExport(input: YearSummaryExportInput): RosterExp
     subtitle: `Generado: ${formatDate(generatedAt, 'datetime')}`,
     sheetName: `Cuentas ${summary.year}`,
     columns,
-    rows: [...cuotaRows, ...entryRows],
+    rows: [...cuotaRows, ...eventRows, ...entryRows],
     summary: `Ingresos: ${cents(summary.incomeCents)}   ·   Gastos: ${cents(summary.expenseCents)}   ·   Saldo: ${cents(summary.balanceCents)}`,
   };
 }

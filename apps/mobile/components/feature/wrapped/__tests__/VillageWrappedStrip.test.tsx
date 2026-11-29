@@ -34,6 +34,22 @@ describe('VillageWrappedStrip', () => {
     expect(router.push).toHaveBeenCalledWith('/villa/fiestas/2026');
   });
 
+  it('lists the older years below the newest, each opening its own story', async () => {
+    mockPublished.mockResolvedValue([wrapped(2027), wrapped(2026), wrapped(2025)]);
+    const { findByTestId, getByTestId } = render(<VillageWrappedStrip municipalityId="m1" villageSlug="villa" />);
+    expect(await findByTestId('village-wrapped-other-years')).toBeTruthy();
+    expect(() => getByTestId('village-wrapped-year-2027')).toThrow();
+    fireEvent.press(getByTestId('village-wrapped-year-2025'));
+    expect(router.push).toHaveBeenCalledWith('/villa/fiestas/2025');
+  });
+
+  it('shows no other-years list while the village has a single year', async () => {
+    mockPublished.mockResolvedValue([wrapped(2026)]);
+    const { findByTestId, queryByTestId } = render(<VillageWrappedStrip municipalityId="m1" villageSlug="villa" />);
+    expect(await findByTestId('village-wrapped-strip')).toBeTruthy();
+    expect(queryByTestId('village-wrapped-other-years')).toBeNull();
+  });
+
   it('stays on the home however old the Wrapped is', async () => {
     mockPublished.mockResolvedValue([wrapped(2023)]);
     const { findByTestId } = render(<VillageWrappedStrip municipalityId="m1" villageSlug="villa" />);

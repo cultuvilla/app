@@ -42,10 +42,18 @@ export const MAX_CUOTA_YEAR_AMOUNTS = 30;
 
 const YearAmountsSchema = z.array(CuotaYearAmountSchema).max(MAX_CUOTA_YEAR_AMOUNTS);
 
+/** Oldest age a band may name. */
+export const MAX_CUOTA_AGE = 120;
+const AgeSchema = z.number().int().min(0).max(MAX_CUOTA_AGE).nullable();
+
 /**
  * An optional price other than the base one — reducida jubilados, familiar.
  * `coversPersonas`: a member on this tier pays once for themself and every
  * persona a cargo they answer for (a household payment).
+ *
+ * `ageFrom` / `ageUntil` make it an age band: a socio is on it in every period
+ * of a year in which the age they reach is at least `ageFrom` and below
+ * `ageUntil` (no proration — see `cuotaAgeTiers`). Both null: no age rule.
  */
 export const CuotaTierSchema = z.object({
   id: z.string().min(1).max(40),
@@ -54,6 +62,9 @@ export const CuotaTierSchema = z.object({
   /** Absent on docs saved by beta binaries. */
   yearAmounts: YearAmountsSchema.default([]),
   coversPersonas: z.boolean(),
+  /** Absent on docs saved before age bands. */
+  ageFrom: AgeSchema.default(null),
+  ageUntil: AgeSchema.default(null),
 });
 export type CuotaTier = z.infer<typeof CuotaTierSchema>;
 export const MAX_CUOTA_TIERS = 10;
@@ -84,7 +95,11 @@ export const CuotaSettingsDataSchema = z.object({
 });
 export type CuotaSettingsData = z.infer<typeof CuotaSettingsDataSchema>;
 
-export type CuotaTierInput = Omit<CuotaTier, 'yearAmounts'> & { yearAmounts?: CuotaYearAmount[] };
+export type CuotaTierInput = Omit<CuotaTier, 'yearAmounts' | 'ageFrom' | 'ageUntil'> & {
+  yearAmounts?: CuotaYearAmount[];
+  ageFrom?: number | null;
+  ageUntil?: number | null;
+};
 
 function sortedByYear(amounts: CuotaYearAmount[] | undefined): CuotaYearAmount[] {
   return [...(amounts ?? [])].sort((a, b) => a.year.localeCompare(b.year));
@@ -121,7 +136,13 @@ export function buildCuotaSettingsData(input: CuotaSettingsInput): CuotaSettings
     dueDay: input.dueDay,
     graceDays: input.graceDays,
     startPeriod: input.startPeriod,
-    tiers: (input.tiers ?? []).map((t) => ({ ...t, name: t.name.trim(), yearAmounts: sortedByYear(t.yearAmounts) })),
+    tiers: (input.tiers ?? []).map((t) => ({
+      ...t,
+      name: t.name.trim(),
+      yearAmounts: sortedByYear(t.yearAmounts),
+      ageFrom: t.ageFrom ?? null,
+      ageUntil: t.ageUntil ?? null,
+    })),
     bizum: blankToNull(input.bizum),
     iban: blankToNull(input.iban)?.replace(/\s+/g, ' ').toUpperCase() ?? null,
     payInstructions: blankToNull(input.payInstructions),
@@ -176,6 +197,14 @@ export const CUOTA_PAYMENT_METHODS: readonly CuotaPaymentMethod[] = CuotaPayment
 export const CuotaPaymentKindSchema = z.enum(['payment', 'reversal']);
 export type CuotaPaymentKind = z.infer<typeof CuotaPaymentKindSchema>;
 
+/**
+ * Who wrote a payment: the junta, the socio themself ("He pagado", which
+ * counts at once and an admin can reverse), or a member the junta lets collect
+ * cash ("He cobrado", see `cuotaCollectors`).
+ */
+export const CuotaPaymentSourceSchema = z.enum(['junta', 'socio', 'cobrador']);
+export type CuotaPaymentSource = z.infer<typeof CuotaPaymentSourceSchema>;
+
 export const CuotaPaymentDataSchema = z.object({
   socioId: z.string(),
   periodKey: PeriodKeySchema,
@@ -188,6 +217,15 @@ export const CuotaPaymentDataSchema = z.object({
   note: z.string().max(500).nullable(),
   recordedBy: z.string(),
   recordedAt: z.date(),
+  /** Absent on entries saved by binaries before self-reporting: those were all the junta's. */
+  source: CuotaPaymentSourceSchema.default('junta'),
+  /**
+   * Cash collected and not yet banked is in this member's custody until an
+   * admin ticks it off (`cuotaPaymentChecks`). Null for every other payment.
+   */
+  heldBy: z.string().nullable().default(null),
+  /** A receipt photo sits at `receipts/{paymentId}`, readable by the admins and its uploader. */
+  hasReceipt: z.boolean().default(false),
 });
 export type CuotaPaymentData = z.infer<typeof CuotaPaymentDataSchema>;
 
@@ -204,6 +242,9 @@ export interface CuotaPaymentInput {
   note?: string | null;
   recordedBy: string;
   recordedAt?: Date;
+  source?: CuotaPaymentSource;
+  heldBy?: string | null;
+  hasReceipt?: boolean;
 }
 
 export function buildCuotaPaymentData(input: CuotaPaymentInput): CuotaPaymentData {
@@ -218,6 +259,9 @@ export function buildCuotaPaymentData(input: CuotaPaymentInput): CuotaPaymentDat
     note: blankToNull(input.note),
     recordedBy: input.recordedBy,
     recordedAt: input.recordedAt ?? new Date(),
+    source: input.source ?? 'junta',
+    heldBy: input.heldBy ?? null,
+    hasReceipt: input.hasReceipt ?? false,
   };
 }
 
@@ -236,6 +280,11 @@ export function buildCuotaReversalData(
     note: blankToNull(input.note),
     recordedBy: input.recordedBy,
     recordedAt: input.recordedAt ?? new Date(),
+    // Only an admin reverses. Custody is read off the reversed payment's id, so
+    // the reversal holds no cash itself.
+    source: 'junta',
+    heldBy: null,
+    hasReceipt: false,
   };
 }
 

@@ -5,6 +5,7 @@ import { formatDate, formatDayKey } from '@cultuvilla/shared/utils';
 import { BottomSheet, Button, HStack, Pressable, Text, VStack } from '../../primitives';
 import { useT } from '../../../lib/i18n';
 import { centsLabel, CUOTA_STATUS_TONE } from '../../../lib/orgs/cuota';
+import { CheckedMark, ReceiptLink } from './CuotaCustody';
 
 /**
  * One socio's cuota, opened by tapping their row: where they stand, every
@@ -18,6 +19,9 @@ export function CuotaSocioSheet({
   reminderSentAt,
   entries,
   reversed,
+  orgId,
+  checked,
+  memberName,
   onRecord,
   onAssign,
   onReverse,
@@ -30,6 +34,11 @@ export function CuotaSocioSheet({
   reminderSentAt: Date | null;
   entries: CuotaPayment[];
   reversed: ReadonlySet<string | null>;
+  orgId: string;
+  /** Entries the junta ticked off: cash ingresado, or a socio's report seen in the bank. */
+  checked: ReadonlySet<string>;
+  /** A member's name by uid — who reported, collected or holds the cash. */
+  memberName: (uid: string) => string;
   onRecord: () => void;
   onAssign: () => void;
   onReverse: (p: CuotaPayment) => void;
@@ -81,11 +90,19 @@ export function CuotaSocioSheet({
                         date: formatDayKey(p.paidOn),
                       }),
                       p.kind === 'reversal' ? t('groups.cuota.reversal') : reversed.has(p.id) ? t('groups.cuota.reversed') : null,
+                      p.source === 'socio'
+                        ? t('groups.cuota.source.socio')
+                        : p.source === 'cobrador'
+                          ? t('groups.cuota.source.cobrador', { name: memberName(p.recordedBy) })
+                          : null,
+                      p.heldBy && !checked.has(p.id) && !reversed.has(p.id) ? t('groups.cuota.heldBy', { name: memberName(p.heldBy) }) : null,
                       p.note,
                     ]
                       .filter(Boolean)
                       .join(' · ')}
                   </Text>
+                  {p.hasReceipt ? <ReceiptLink orgId={orgId} paymentId={p.id} /> : null}
+                  <CheckedMark orgId={orgId} payment={p} checked={checked.has(p.id)} />
                   {p.kind === 'payment' && !reversed.has(p.id) ? (
                     <Pressable testID={`cuota-reverse-${p.id}`} accessibilityRole="button" hitSlop={8} onPress={() => onReverse(p)}>
                       <Text variant="bodySm" tone="danger" className="font-medium">

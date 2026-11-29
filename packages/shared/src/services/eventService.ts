@@ -23,6 +23,7 @@ import {
 import {
   buildEventData,
   eventEndBoundary,
+  madridYearBounds,
   type EventData,
   type EventDataInput,
   type EventStatus,
@@ -185,6 +186,35 @@ function organizationPublicEventsQuery(organizationId: string) {
  * filter a list), asked only when `includePrivate` — a vetted member. A refusal
  * there answers empty rather than costing the public half.
  */
+/**
+ * The events whose money belongs to a group (`prices.orgId`) and that start
+ * in `year`, by start date — what the group's year summary adds up. Two
+ * queries, because a list over `events` must pin visibility (see publicOnly):
+ * the public ones, and the ones private to this same group, which its admins
+ * belong to. An event private to some other group is not the junta's to see.
+ */
+export function watchPricedEventsForYear(
+  orgId: string,
+  year: string,
+  onNext: (events: EventWithId[]) => void,
+  onError: WatchError,
+): Unwatch {
+  const { from, to } = madridYearBounds(year);
+  const inYear = [where('prices.orgId', '==', orgId), where('startDate', '>=', from), where('startDate', '<', to)];
+  const col = eventsCollection(getDb());
+  return watchMerged<EventWithId>(
+    [
+      (next, error) => watchQuery(query(col, publicOnly(), ...inYear), next, error),
+      forbiddenAsEmpty<EventWithId>('events:watchPricedEventsForYear', (next, error) =>
+        watchQuery(query(col, where('visibilityOrgId', '==', orgId), ...inYear), next, error),
+      ),
+    ],
+    (rows) => [...rows].sort((a, b) => a.startDate.getTime() - b.startDate.getTime()),
+    onNext,
+    onError,
+  );
+}
+
 export function watchEventsByOrganization(
   organizationId: string,
   { includePrivate }: { includePrivate: boolean },

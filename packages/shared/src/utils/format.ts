@@ -8,7 +8,7 @@ import type { PartialDate } from '../models/person';
 
 const LOCALE = 'es-ES';
 
-export type DateStyle = 'short' | 'dayMonth' | 'dayMonthShort' | 'monthYear' | 'long' | 'weekdayDayMonth' | 'time' | 'datetime';
+export type DateStyle = 'short' | 'dayMonth' | 'dayMonthShort' | 'monthYear' | 'long' | 'weekdayDay' | 'weekdayDayMonth' | 'time' | 'datetime';
 
 /**
  * `timeZone` is an IANA zone (e.g. `Europe/Madrid`). Omit it in client code —
@@ -59,6 +59,14 @@ export function formatDate(date: Date, style: DateStyle = 'short', timeZone?: st
         month: 'long',
         year: 'numeric',
       }).format(date);
+    // A line of a week's agenda, where the month is plain from context: "Sáb 29".
+    // Some ICU builds end the weekday abbreviation with a period ("sáb."); drop it.
+    case 'weekdayDay': {
+      const parts = new Intl.DateTimeFormat(LOCALE, { ...tz, weekday: 'short', day: 'numeric' }).formatToParts(date);
+      const weekday = (parts.find((p) => p.type === 'weekday')?.value ?? '').replace(/\.$/, '');
+      const day = parts.find((p) => p.type === 'day')?.value ?? '';
+      return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${day}`;
+    }
     // A day of a programme, whose year is already in its title: "viernes, 24 de julio".
     case 'weekdayDayMonth':
       return new Intl.DateTimeFormat(LOCALE, { ...tz, weekday: 'long', day: 'numeric', month: 'long' }).format(date);
@@ -106,6 +114,16 @@ export function calendarDayOffset(date: Date, now: Date = new Date()): number {
 export function monthShortLabels(): string[] {
   return Array.from({ length: 12 }, (_, i) => {
     const raw = new Intl.DateTimeFormat(LOCALE, { month: 'short' }).format(new Date(2000, i, 1));
+    const trimmed = raw.replace(/\.$/, '');
+    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  });
+}
+
+/** Monday-first weekday abbreviations: «Lun» … «Dom». */
+export function weekdayShortLabels(): string[] {
+  // 2000-01-03 was a Monday.
+  return Array.from({ length: 7 }, (_, i) => {
+    const raw = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' }).format(new Date(2000, 0, 3 + i));
     const trimmed = raw.replace(/\.$/, '');
     return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
   });

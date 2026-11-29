@@ -3,6 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { buildYearSummaryExport } from '@cultuvilla/shared/export/recordsExport';
 import { buildYearSummary, periodLabel } from '@cultuvilla/shared/models/organization';
 import { watchCuotaPaymentsForYear, type CuotaPayment } from '@cultuvilla/shared/services/cuotaService';
+import { watchEventIncomeForYear } from '@cultuvilla/shared/services/registrationService';
+import type { EventIncome } from '@cultuvilla/shared/models/event/EventPricesModel';
 import {
   recordLedgerEntry,
   reverseLedgerEntry,
@@ -16,6 +18,7 @@ import { Fab } from '../../primitives/Fab';
 import { ScrollWithFab } from '../../layout/ScrollWithFab';
 import { ExportButton } from '../ExportButton';
 import { LedgerEntrySheet } from './LedgerEntrySheet';
+import { ExpenseClaimsAdmin } from './ExpenseClaims';
 import { LedgerCategoriesSheet } from './LedgerCategoriesSheet';
 import { useWatch } from '../../../lib/hooks/useWatch';
 import { useT } from '../../../lib/i18n';
@@ -51,9 +54,19 @@ export function YearSummaryAdmin({
   const ledger = useWatch<LedgerEntry[]>('groups:watchLedgerEntriesForYear', `${orgId}|${year}`, (next, error) =>
     watchLedgerEntriesForYear(orgId, year, next, error),
   );
+  // The group's priced events this year: what was marked paid at each.
+  const events = useWatch<EventIncome[]>('groups:watchEventIncomeForYear', `${orgId}|${year}`, (next, error) =>
+    watchEventIncomeForYear(orgId, year, next, error),
+  );
   const summary = useMemo(
-    () => buildYearSummary({ year, cuotaPayments: cuota.data ?? [], ledgerEntries: ledger.data ?? [] }),
-    [year, cuota.data, ledger.data],
+    () =>
+      buildYearSummary({
+        year,
+        cuotaPayments: cuota.data ?? [],
+        ledgerEntries: ledger.data ?? [],
+        eventIncome: events.data ?? [],
+      }),
+    [year, cuota.data, ledger.data, events.data],
   );
   const buildModel = useCallback(() => buildYearSummaryExport({ orgName, summary }), [orgName, summary]);
 
@@ -107,6 +120,8 @@ export function YearSummaryAdmin({
         />
       </HStack>
 
+      <ExpenseClaimsAdmin orgId={orgId} uid={uid} />
+
       {cuota.status === 'ready' && ledger.status === 'ready' ? (
         <>
           <Card testID="year-totals">
@@ -117,6 +132,19 @@ export function YearSummaryAdmin({
                   {t('groups.records.year.cuotaPeriod', { period: periodLabel(p.periodKey), amount: centsLabel(p.cents) })}
                 </Text>
               ))}
+              {summary.events.length > 0 ? (
+                <>
+                  <TotalLine label={t('groups.records.year.events')} cents={summary.eventCents} testID="year-events" />
+                  {summary.events.map((e) => (
+                    <Text key={e.eventId} variant="caption" tone="muted" testID={`year-event-${e.eventId}`}>
+                      {t('groups.records.year.eventLine', { title: e.title, amount: centsLabel(e.paidCents) })}
+                      {e.unpaidCents > 0
+                        ? ` · ${t('groups.records.year.eventUnpaid', { amount: centsLabel(e.unpaidCents) })}`
+                        : ''}
+                    </Text>
+                  ))}
+                </>
+              ) : null}
               <TotalLine label={t('groups.records.year.otherIncome')} cents={summary.otherIncomeCents} />
               <TotalLine label={t('groups.records.year.income')} cents={summary.incomeCents} bold />
               <TotalLine label={t('groups.records.year.expenses')} cents={summary.expenseCents} bold />

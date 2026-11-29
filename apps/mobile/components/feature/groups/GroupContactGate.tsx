@@ -7,7 +7,7 @@ import {
   socioContactMissing,
   type SocioContactRequirement,
 } from '@cultuvilla/shared/models/organization';
-import { removeOrgMember } from '@cultuvilla/shared/services/orgMemberService';
+import { leaveOrg } from '@cultuvilla/shared/services/orgMemberService';
 import {
   saveSocioContactSharing,
   watchMySocios,
@@ -186,7 +186,7 @@ export function GroupContactGate({
       t('groups.contactGate.confirmLeaveTitle'),
       t('groups.contactGate.confirmLeaveBody', { name: org.name }),
       () => {
-        removeOrgMember(org.id, uid).catch(() => showAlert(t('groups.contactGate.error')));
+        leaveOrg(org.id, uid).catch(() => showAlert(t('groups.contactGate.error')));
       },
       { confirmText: t('groups.contactGate.leave'), cancelText: t('common.cancel') },
     );

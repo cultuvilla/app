@@ -102,10 +102,12 @@ jobs:
   # The suite, split across machines by scripts/lib/maestro-suite.mjs
   # (shardFlows): each shard runs whole tens-groups of flows against its own
   # emulators and seed, so in-group order (20 → 22) still holds. One machine
-  # ran 22 flows in ~70 min (Maestro restarts its iOS driver per flow); four
-  # bring the whole workflow to roughly build + 35 min. Free on a public repo.
+  # ran 22 flows in ~70 min (Maestro restarts its iOS driver per flow). On four,
+  # the heaviest shard still carried ~70 min of flows and, with retries and
+  # ~15 min of setup, ran into the 120-min cap; five keep each under ~55 min
+  # (decided 2026-11-28, user). Free on a public repo.
   suite:
-    name: iOS E2E shard ${{ matrix.shard }}/4
+    name: iOS E2E shard ${{ matrix.shard }}/5
     needs: build
     runs-on: macos-26
     # ~15 min of setup (emulators, seed, deep-link trust) + a tens-group pair of
@@ -115,7 +117,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     # Job-level, not just on the suite step: the boot step reads them too, so a
     # shard a dispatched selection leaves empty skips its cold boot.
     env:
@@ -124,7 +126,7 @@ jobs:
       # firebase-tools logged "Failed to load function." and the app's callable
       # came back as "No hemos podido contactar con el servidor" (flows 11, 72).
       FUNCTIONS_DISCOVERY_TIMEOUT: '120'
-      E2E_SHARD: ${{ matrix.shard }}/4
+      E2E_SHARD: ${{ matrix.shard }}/5
       # Empty on every event but a dispatch that names flows.
       E2E_NATIVE_FLOW: ${{ inputs.flows }}
 

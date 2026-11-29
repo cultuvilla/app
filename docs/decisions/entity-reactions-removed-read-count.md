@@ -31,7 +31,9 @@ on six entity kinds. Product decided reactions add UI noise without clear value.
      on create, in all six entity blocks.
    - Fired **fire-and-forget once per detail-screen mount** (`useEffect` keyed on
      `entity?.id`, so re-renders/refocus don't re-fire and inflate the count).
-   - **Never displayed** — it exists purely for future analysis.
+   - **Never displayed** — it exists purely for future analysis. *(Superseded
+     2026-11-28: the read site's view beacon now adds shared-link visits to the same
+     counter — see web-is-a-read-site.md § The view beacon.)*
 
 ## Rationale for the callable (not a client increment)
 

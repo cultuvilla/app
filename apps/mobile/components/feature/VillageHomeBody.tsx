@@ -42,6 +42,7 @@ import { WordOfTheDayCard } from './vocabulary/WordOfTheDayCard';
 import { LocationMap } from './LocationMap';
 import { JoinVillageModal } from './JoinVillageModal';
 import { VillageWrappedStrip } from './wrapped/VillageWrappedStrip';
+import { FamilyVillagePrompt } from './FamilyVillagePrompt';
 import { OtherVillagesSection } from './OtherVillagesSection';
 import { WrappedPrompt } from './wrapped/WrappedPrompt';
 import { FiestasHomeCard } from './fiestas/FiestasHomeCard';
@@ -50,6 +51,7 @@ import { useAuth } from '../../lib/auth/useAuth';
 import { useRegisterGate } from '../../lib/auth/RegisterGateContext';
 import { useIsAppAdmin } from '../../lib/auth/useIsAppAdmin';
 import { useShareDeepLink } from '../../lib/deeplink/useShareDeepLink';
+import { useShareWeekAgenda } from '../../lib/deeplink/useShareWeekAgenda';
 import { useT } from '../../lib/i18n';
 import { usePush } from '../../lib/push/PushProvider';
 import { isProposalVisible } from '../../lib/proposals';
@@ -62,7 +64,8 @@ import { MAP_ZOOM_DEFAULT } from '@cultuvilla/shared/services/mapsService';
 import { useScrollEnabledWhileZooming } from '../primitives/ImageZoomOverlay';
 import { newsImageDownloadURL } from '@cultuvilla/shared/services/imageService';
 import type { NewsPostData } from '@cultuvilla/shared/models/news/NewsPostDataModel';
-import { formatDate, formatFestivalPosterDates } from '@cultuvilla/shared/utils';
+import { orgHubRow, showsTypeInsteadOfCount } from '@cultuvilla/shared/models/organization/OrganizationDataModel';
+import { formatDate, formatFestivalPosterDates, selectWeekAgenda } from '@cultuvilla/shared/utils';
 import {
   escudoFullUrl,
   hasManualEscudo,
@@ -87,11 +90,12 @@ export interface VillageHomeBodyProps {
  */
 export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
   const scrollEnabled = useScrollEnabledWhileZooming();
-  const { user, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const { offerPush } = usePush();
   const gate = useRegisterGate();
   const { isAppAdmin } = useIsAppAdmin();
   const share = useShareDeepLink();
+  const shareWeek = useShareWeekAgenda();
   const { t } = useT();
   const [joining, setJoining] = useState(false);
   const [pendingJoin, setPendingJoin] = useState(false);
@@ -199,8 +203,12 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
   // pending state left to filter here. Organizations keep the real
   // pending/approved/rejected review flow, so they still need the filter.
   const visibleOrgs = organizations.filter((o) => isProposalVisible(o.status, o.requestedBy, caps));
-  const penas = visibleOrgs.filter((o) => o.type === 'peña');
-  const agrupaciones = visibleOrgs.filter((o) => o.type !== 'peña');
+  const penas = visibleOrgs.filter((o) => orgHubRow(o.type) === 'peñas');
+  const agrupaciones = visibleOrgs.filter((o) => orgHubRow(o.type) === 'grupos');
+  // The week's public events, for «Compartir la semana». Members only: they are
+  // the ones in the pueblo's WhatsApp group. Hidden while events load.
+  const weekEvents =
+    isMember && sectionStatus.events === 'ready' ? selectWeekAgenda(events, new Date()) : [];
 
   // Censo CTA label: "Editar censo" once every current question has a non-empty
   // answer; "Rellenar censo" otherwise. A newly-added (still-unanswered)
@@ -296,7 +304,8 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
         </View>
 
         {/* ── slot 1: Unirme (non-members) / Añadir contenido (members)
-            + Editar (admins) + Compartir (everyone) ─────────────── */}
+            + Compartir (everyone) + Compartir la semana (members, when
+            the next seven days hold a public event) ─────────────── */}
         <HStack gap={3} className="px-4 pt-2 pb-2">
           {!membershipSettled ? (
             // Holds slot 1's width so Compartir does not jump when it resolves.
@@ -319,6 +328,13 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
             label={t('village.share.title')}
             onPress={() => void share(getVillageViewLink(villageSlug), village.name)}
           />
+          {weekEvents.length > 0 ? (
+            <ActionPill
+              label={t('village.weekAgenda.action')}
+              onPress={() => void shareWeek({ name: village.name, slug: villageSlug }, weekEvents)}
+              testID="village-share-week-action"
+            />
+          ) : null}
         </HStack>
 
         {/* ── The fiestas: their programme while they are on or coming up, or
@@ -334,6 +350,12 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
             events={events}
             fiestas={village.community?.fiestas ?? NO_FIESTAS}
           />
+        ) : null}
+
+        {/* ── Parents: the personas they added with no village, so the
+            people wall and the Wrapped can count them ─────────────── */}
+        {user && membershipSettled && (isMember || profile?.activeMunicipalityId === village.id) ? (
+          <FamilyVillagePrompt uid={user.uid} municipalityId={village.id} villageName={village.name} />
         ) : null}
 
         {/* ── No organizer yet (wiki phase) ─────────────────────── */}
@@ -385,7 +407,11 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
               org={o}
               villageId={village.id}
               villageSlug={villageSlug}
-              sub={o.type === 'comisión' ? t('organization.comisión') : t('village.hub.memberCount', { count: o.memberCount })}
+              sub={
+                showsTypeInsteadOfCount(o.type)
+                  ? t(`organization.${o.type}`)
+                  : t('village.hub.memberCount', { count: o.memberCount })
+              }
               icon={o.type === 'comisión' ? 'sparkles-outline' : 'business-outline'}
             />
           ))}

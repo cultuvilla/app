@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { getVillageMembers } from '@cultuvilla/shared/services/villageMemberService';
+import { getVillageMembers, isVillageAdmin } from '@cultuvilla/shared/services/villageMemberService';
+import { isAppAdmin } from '@cultuvilla/shared/services/adminService';
 import { getMunicipalityPeople } from '@cultuvilla/shared/services/municipalityPersonService';
 import { getPublicProfile } from '@cultuvilla/shared/services/userService';
 import { observability } from '@cultuvilla/shared';
 import { getOrganizationsByMunicipality } from '@cultuvilla/shared/services/organizationService';
+import { getUserOrgIds } from '@cultuvilla/shared/services/orgMemberService';
 import type { OrganizationData } from '@cultuvilla/shared/models/organization/OrganizationDataModel';
 import { colors, iconSizes } from '@cultuvilla/shared/design-system';
 import { LiveOwnerChip } from './LiveOwnerChip';
@@ -41,6 +43,13 @@ export interface OrganizerPickerProps {
   peopleLabel?: string;
   addPersonLabel?: string;
   selectPeopleTitle?: string;
+  /**
+   * When set, the group sheet offers only the groups this user is an
+   * integrante of: naming a group as organizer or contributor speaks for it, so
+   * the author must belong to it. The pueblo's admins and app admins still see
+   * every group. Groups already selected stay until removed.
+   */
+  ownGroupsOf?: string;
 }
 
 /**
@@ -50,7 +59,8 @@ export interface OrganizerPickerProps {
  *   their avatar + name (via {@link LiveOwnerChip}); the locked creator can't be
  *   removed. A dashed "Añadir persona" row opens a searchable member sheet.
  * - "Grupos involucrados" (organizations): the same row treatment, added via an
- *   "Añadir grupo" sheet listing the village's approved groups.
+ *   "Añadir grupo" sheet listing the village's approved groups (only the
+ *   author's own with `ownGroupsOf`).
  */
 export function OrganizerPicker({
   municipalityId,
@@ -62,6 +72,7 @@ export function OrganizerPicker({
   peopleLabel,
   addPersonLabel,
   selectPeopleTitle,
+  ownGroupsOf,
 }: OrganizerPickerProps) {
   const { t } = useT();
   const peopleLabelText = peopleLabel ?? t('event.organizersLabel');
@@ -94,20 +105,26 @@ export function OrganizerPicker({
   const currentMunicipality = useRef(municipalityId);
   currentMunicipality.current = municipalityId;
   const [orgsLoaded, setOrgsLoaded] = useState(false);
+  const [orgsFiltered, setOrgsFiltered] = useState(false);
   const [villagersLoaded, setVillagersLoaded] = useState(false);
 
   const loadOrgs = useCallback(async () => {
     const forMunicipality = municipalityId;
     try {
-      const orgDocs = await getOrganizationsByMunicipality(forMunicipality, 'approved');
+      const [orgDocs, myOrgIds] = await Promise.all([
+        getOrganizationsByMunicipality(forMunicipality, 'approved'),
+        ownGroupsOf ? ownGroupIdsUnlessAdmin(forMunicipality, ownGroupsOf) : Promise.resolve(null),
+      ]);
       if (currentMunicipality.current !== forMunicipality) return;
-      setOrgs(orgDocs);
+      const mine = myOrgIds ? new Set(myOrgIds) : null;
+      setOrgsFiltered(mine !== null);
+      setOrgs(mine ? orgDocs.filter((o) => mine.has(o.id)) : orgDocs);
       setOrgsLoaded(true);
     } catch (error) {
       // Left unloaded: opening the group sheet tries again.
       observability.captureError(error, { operation: 'organizerPicker:orgs' });
     }
-  }, [municipalityId]);
+  }, [municipalityId, ownGroupsOf]);
 
   const loadVillagers = useCallback(async () => {
     const forMunicipality = municipalityId;
@@ -309,7 +326,11 @@ export function OrganizerPicker({
         open={orgSheetOpen}
         title={t('event.organizer.selectOrgs')}
         confirmLabel={t('event.organizer.confirm')}
-        emptyLabel={orgs.length === 0 ? t('event.organizer.noGroups') : null}
+        emptyLabel={
+          orgs.length === 0
+            ? t(orgsFiltered ? 'event.organizer.noOwnGroups' : 'event.organizer.noGroups')
+            : null
+        }
         rows={orgRows}
         selected={orgSheetSelected}
         pinned={orgSheetPinned}
@@ -321,6 +342,19 @@ export function OrganizerPicker({
       />
     </VStack>
   );
+}
+
+/**
+ * The ids of the groups `userId` is an integrante of, or null when they are an
+ * admin of the pueblo or of the app, who may name any of its groups.
+ */
+async function ownGroupIdsUnlessAdmin(municipalityId: string, userId: string): Promise<string[] | null> {
+  const [villageAdmin, appAdmin, orgIds] = await Promise.all([
+    isVillageAdmin(municipalityId, userId).catch(() => false),
+    isAppAdmin(userId),
+    getUserOrgIds(userId),
+  ]);
+  return villageAdmin || appAdmin ? null : orgIds;
 }
 
 /** Dashed full-width "add another" affordance, matching the pueblo tab. */

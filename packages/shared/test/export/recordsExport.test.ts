@@ -46,6 +46,23 @@ describe('buildYearSummaryExport', () => {
   });
 });
 
+describe('event income in the year export', () => {
+  it('prints one income row per event that took money, dated on its day', () => {
+    const summary = buildYearSummary({
+      year: '2026',
+      cuotaPayments: [],
+      ledgerEntries: [],
+      eventIncome: [
+        { eventId: 'm', title: 'Matanza', startDate: new Date('2026-02-10T12:00:00Z'), paidCount: 3, paidCents: 4500, unpaidCount: 0, unpaidCents: 0 },
+        { eventId: 'x', title: 'Gratis', startDate: new Date('2026-03-10T12:00:00Z'), paidCount: 5, paidCents: 0, unpaidCount: 0, unpaidCents: 0 },
+      ],
+    });
+    const csv = toCsv(buildYearSummaryExport({ orgName: 'La Anduela', summary, generatedAt }), { bom: false }).split('\r\n');
+    expect(csv[1]).toMatch(/^10\/02\/2026;Ingreso;Matanza \(3 pagados\);Eventos;45,00\s€;$/);
+    expect(csv.some((line) => line.includes('Gratis'))).toBe(false);
+  });
+});
+
 describe('cuota row count', () => {
   it('says pagos for more than one payment', () => {
     const payment = (id: string, socioId: string) => ({

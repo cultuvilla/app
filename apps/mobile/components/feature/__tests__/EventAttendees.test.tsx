@@ -224,6 +224,35 @@ describe('EventAttendees', () => {
     await waitFor(() => expect(setRegistrationPaid).toHaveBeenCalledWith('e1', 'r1', true));
   });
 
+  describe('prices', () => {
+    const priced = [
+      { id: 'r1', personId: 'p1', name: 'Ana', status: 'confirmed', paidAt: new Date(), priceTier: 'adult', priceCents: 1500, isPersonPublic: true },
+      { id: 'r2', personId: 'p2', name: 'Luis', status: 'confirmed', paidAt: null, priceTier: 'socio', priceCents: 0 },
+      { id: 'r3', personId: 'p3', name: 'Nene', status: 'confirmed', paidAt: null, priceTier: 'child', priceCents: 800 },
+    ];
+
+    it('shows the organizer what each row pays, and what is collected and owed', async () => {
+      mockGet.mockResolvedValue(priced);
+      const { getByTestId } = render(
+        <EventAttendees eventId="e1" eventTitle="Matanza" eventDate={new Date('2026-12-12T13:00:00Z')} telephoneRequired={false} requiresPayment canManage />,
+      );
+      await waitFor(() => getByTestId('attendee-price-r1'));
+      expect(getByTestId('attendee-price-r1')).toHaveTextContent(/event\.prices\.tier\.adult · 15,00/);
+      expect(getByTestId('attendee-price-r2')).toHaveTextContent('event.prices.tier.socio · event.prices.free');
+      expect(getByTestId('attendees-money')).toHaveTextContent('event.prices.rosterTotals');
+    });
+
+    it('never shows the pueblo what anyone pays', async () => {
+      mockGet.mockResolvedValue(priced);
+      const { queryByTestId, getByText } = render(
+        <EventAttendees eventId="e1" eventTitle="Matanza" eventDate={new Date('2026-12-12T13:00:00Z')} telephoneRequired={false} requiresPayment canManage={false} />,
+      );
+      await waitFor(() => getByText('Ana'));
+      expect(queryByTestId('attendee-price-r1')).toBeNull();
+      expect(queryByTestId('attendees-money')).toBeNull();
+    });
+  });
+
   it('hides the paid checkbox when requiresPayment is false', async () => {
     mockGet.mockResolvedValue([{ id: 'r1', personId: 'p1', name: 'Ana', status: 'confirmed', paidAt: null }]);
     const { queryByTestId, getByText } = render(

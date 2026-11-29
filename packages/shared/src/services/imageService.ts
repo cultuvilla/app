@@ -204,6 +204,16 @@ export async function uploadHistoryEntryImage(
   );
 }
 
+/**
+ * Upload a receipt photo (a Bizum screenshot, a ticket) for a group's books.
+ * Returns the download URL, which the caller stores on the group's private
+ * `receipts/{id}` doc: Storage rules let only the uploader read the object
+ * itself, and the admins reach it through that doc.
+ */
+export async function uploadReceiptImage(orgId: string, uploaderUid: string, image: UploadableImage): Promise<string> {
+  return uploadToPath(`organizations/${orgId}/receipts/${uploaderUid}/${generateImageId(image.filename)}`, image);
+}
+
 /** Resolve a download URL for a stored news image path. */
 export async function newsImageDownloadURL(storagePath: string): Promise<string> {
   return getDownloadURL(ref(getFirebaseStorage(), storagePath));

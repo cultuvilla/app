@@ -6,6 +6,9 @@ import type { VillageHomeState } from '../../../lib/useVillageHome';
 import { buildNewsPostData } from '@cultuvilla/shared/models/news/NewsPostDataModel';
 import { buildPlaceData } from '@cultuvilla/shared/models/municipality';
 import { buildOrganizationData, type OrganizationType } from '@cultuvilla/shared/models/organization';
+import type { RankedVillage } from '@cultuvilla/shared/models/municipality/VillageRankingDataModel';
+import type { VillageWrapped } from '@cultuvilla/shared/services/villageWrappedService';
+import { partialOf } from '../../../test/fakeModule';
 
 const mockRefreshProfile = jest.fn(async () => undefined);
 let mockUser: { uid: string } | null = { uid: 'u1' };
@@ -35,52 +38,108 @@ jest.mock('../../../lib/auth/useIsAppAdmin', () => ({
   useIsAppAdmin: () => ({ isAppAdmin: mockIsAppAdmin }),
 }));
 jest.mock('../../../lib/deeplink/useShareDeepLink', () => ({ useShareDeepLink: () => jest.fn() }));
+const mockShareWeek = jest.fn(async (..._a: unknown[]) => undefined);
+jest.mock('../../../lib/deeplink/useShareWeekAgenda', () => ({
+  useShareWeekAgenda: () => (...a: unknown[]) => mockShareWeek(...a),
+}));
 jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() } }));
-jest.mock('@cultuvilla/shared/services/mapsService', () => ({ staticMapUrl: jest.fn().mockReturnValue('https://maps.example.test/static') }));
-jest.mock('@cultuvilla/shared/services/deepLinkService', () => ({
-  getVillageViewLink: jest.fn().mockReturnValue('https://example.test'),
-}));
+jest.mock('@cultuvilla/shared/services/mapsService', () =>
+  jest
+    .requireActual<typeof import('../../../test/fakeModule')>('../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/mapsService')>(
+      '@cultuvilla/shared/services/mapsService',
+      () => ({ staticMapUrl: jest.fn().mockReturnValue('https://maps.example.test/static') }),
+    ),
+);
+jest.mock('@cultuvilla/shared/services/deepLinkService', () =>
+  jest
+    .requireActual<typeof import('../../../test/fakeModule')>('../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/deepLinkService')>(
+      '@cultuvilla/shared/services/deepLinkService',
+      () => ({
+        getVillageViewLink: jest.fn().mockReturnValue('https://example.test'),
+      }),
+    ),
+);
 const mockJoinVillage = jest.fn(async (..._a: unknown[]) => undefined);
 const mockEnsureVillageMembership = jest.fn(async (..._a: unknown[]) => undefined);
-jest.mock('@cultuvilla/shared/services/villageMemberService', () => ({
-  joinVillage: (...a: unknown[]) => mockJoinVillage(...a),
-  ensureVillageMembership: (...a: unknown[]) => mockEnsureVillageMembership(...a),
-}));
+jest.mock('@cultuvilla/shared/services/villageMemberService', () =>
+  jest
+    .requireActual<typeof import('../../../test/fakeModule')>('../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/villageMemberService')>(
+      '@cultuvilla/shared/services/villageMemberService',
+      () => ({
+        joinVillage: (...a: unknown[]) => mockJoinVillage(...a),
+        ensureVillageMembership: (...a: unknown[]) => mockEnsureVillageMembership(...a),
+      }),
+    ),
+);
 // JoinVillageModal's barrio picker fetches approved barrios; none here, so the
 // picker hides itself and the modal shows only escudo + name + confirm.
-jest.mock('@cultuvilla/shared/services/municipalityService', () => ({
-  getBarrios: jest.fn().mockResolvedValue([]),
-  deletePlace: jest.fn(),
-  deleteBarrio: jest.fn(),
-}));
+jest.mock('@cultuvilla/shared/services/municipalityService', () =>
+  jest
+    .requireActual<typeof import('../../../test/fakeModule')>('../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/municipalityService')>(
+      '@cultuvilla/shared/services/municipalityService',
+      () => ({
+        getBarrios: jest.fn().mockResolvedValue([]),
+      }),
+    ),
+);
 // The prompt's own behaviour is covered in WrappedPrompt.test; here only who gets it.
 jest.mock('../wrapped/WrappedPrompt', () => {
   const { Text } = jest.requireActual('react-native');
   return { WrappedPrompt: () => <Text testID="wrapped-prompt">prompt</Text> };
 });
+// The family ask watches the user's personas; its own tests cover what it shows.
+jest.mock('../FamilyVillagePrompt', () => {
+  const { Text } = jest.requireActual('react-native');
+  return { FamilyVillagePrompt: () => <Text testID="family-village-prompt">ask</Text> };
+});
 // The fiestas card watches its own data; FiestasHomeCard's own tests cover it.
 jest.mock('../fiestas/FiestasHomeCard', () => ({ FiestasHomeCard: () => null }));
-const mockGetPublishedVillageWrapped = jest.fn(async (..._a: unknown[]) => [] as unknown[]);
-let mockRankedVillages: unknown[] = [];
-jest.mock('@cultuvilla/shared/services/villageRankingService', () => ({
-  watchRankedVillages: (next: (rows: unknown[]) => void) => {
-    next(mockRankedVillages);
-    return () => undefined;
-  },
-}));
-jest.mock('@cultuvilla/shared/services/cosatecaService', () => ({
-  watchVillageCosas: (_m: string, onNext: (rows: unknown[]) => void) => {
-    onNext([]);
-    return () => undefined;
-  },
-}));
-jest.mock('@cultuvilla/shared/services/villageWrappedService', () => ({
-  getPublishedVillageWrapped: (...a: unknown[]) => mockGetPublishedVillageWrapped(...a),
-}));
+const mockGetPublishedVillageWrapped = jest.fn(async (..._a: unknown[]) => [] as VillageWrapped[]);
+let mockRankedVillages: RankedVillage[] = [];
+jest.mock('@cultuvilla/shared/services/villageRankingService', () =>
+  jest
+    .requireActual<typeof import('../../../test/fakeModule')>('../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/villageRankingService')>(
+      '@cultuvilla/shared/services/villageRankingService',
+      () => ({
+        watchRankedVillages: (next) => {
+          next(mockRankedVillages);
+          return () => undefined;
+        },
+      }),
+    ),
+);
+jest.mock('@cultuvilla/shared/services/cosatecaService', () =>
+  jest
+    .requireActual<typeof import('../../../test/fakeModule')>('../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/cosatecaService')>(
+      '@cultuvilla/shared/services/cosatecaService',
+      () => ({
+        watchVillageCosas: (_m, onNext) => {
+          onNext([]);
+          return () => undefined;
+        },
+      }),
+    ),
+);
+jest.mock('@cultuvilla/shared/services/villageWrappedService', () =>
+  jest
+    .requireActual<typeof import('../../../test/fakeModule')>('../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/villageWrappedService')>(
+      '@cultuvilla/shared/services/villageWrappedService',
+      () => ({
+        getPublishedVillageWrapped: (...a) => mockGetPublishedVillageWrapped(...a),
+      }),
+    ),
+);
 // Real Spanish catalog so we can assert on the visible strings.
 jest.mock('../../../lib/i18n', () => {
   const { getMessages, translate } = jest.requireActual('@cultuvilla/i18n');
@@ -166,6 +225,14 @@ describe('VillageHomeBody — Embajador', () => {
 });
 
 describe('VillageHomeBody', () => {
+  it('asks a member about their family, and not a guest passing through', () => {
+    const member = render(<VillageHomeBody data={base} reload={jest.fn()} />);
+    expect(member.queryByTestId('family-village-prompt')).not.toBeNull();
+    member.unmount();
+    const visitor = render(<VillageHomeBody data={{ ...base, isMember: false }} reload={jest.fn()} />);
+    expect(visitor.queryByTestId('family-village-prompt')).toBeNull();
+  });
+
   it('hides the join CTA for a member', () => {
     const { queryByText } = render(<VillageHomeBody data={base} reload={jest.fn()} />);
     expect(queryByText('Unirme a este pueblo')).toBeNull();
@@ -358,6 +425,7 @@ describe('VillageHomeBody', () => {
       maxAttendees: null,
       telephoneRequired: false,
       requiresPayment: false,
+      prices: null,
       signupFields: [],
     attendeesVisibility: 'members' as const,
     visibility: 'public' as const,
@@ -748,9 +816,50 @@ describe('VillageHomeBody — resumen de fiestas', () => {
   });
 
   it('shows the published resumen to everyone', async () => {
-    mockGetPublishedVillageWrapped.mockResolvedValueOnce([{ id: 'm1_2026', year: 2026, images: { cover: 'https://x/c.png' } }]);
+    mockGetPublishedVillageWrapped.mockResolvedValueOnce([
+      partialOf<VillageWrapped>({ id: 'm1_2026', year: 2026, images: { cover: 'https://x/c.png' } }),
+    ]);
     const { findByTestId } = render(<VillageHomeBody data={{ ...base, isMember: false }} reload={jest.fn()} />);
     fireEvent.press(await findByTestId('village-wrapped-strip'));
     expect(router.push).toHaveBeenCalledWith('/anaya/fiestas/2026');
+  });
+});
+
+describe('VillageHomeBody — Compartir la semana', () => {
+  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
+  const weekEvent = (id: string, startDate: Date, visibilityOrgId: string | null = null) =>
+    ({
+      id,
+      title: `Evento ${id}`,
+      startDate,
+      endDate: null,
+      status: 'published',
+      visibility: visibilityOrgId ? 'organization' : 'public',
+      visibilityOrgId,
+      confirmedCount: 0,
+      imageURL: null,
+      villageCoverImage: null,
+    }) as unknown as VillageHomeState['events'][number];
+
+  beforeEach(() => mockShareWeek.mockClear());
+
+  it('lets a member share the coming week, with only its public events', () => {
+    const events = [weekEvent('pub', inDays(2)), weekEvent('priv', inDays(3), 'org1'), weekEvent('far', inDays(20))];
+    const { getByTestId } = render(<VillageHomeBody data={{ ...base, events }} reload={jest.fn()} />);
+    fireEvent.press(getByTestId('village-share-week-action'));
+    expect(mockShareWeek).toHaveBeenCalledWith({ name: 'Anaya', slug: 'anaya' }, [events[0]]);
+  });
+
+  it('hides it when the week holds no public event', () => {
+    const events = [weekEvent('priv', inDays(1), 'org1'), weekEvent('far', inDays(20))];
+    const { queryByTestId } = render(<VillageHomeBody data={{ ...base, events }} reload={jest.fn()} />);
+    expect(queryByTestId('village-share-week-action')).toBeNull();
+  });
+
+  it('hides it from a non-member', () => {
+    const { queryByTestId } = render(
+      <VillageHomeBody data={{ ...base, isMember: false, events: [weekEvent('pub', inDays(1))] }} reload={jest.fn()} />,
+    );
+    expect(queryByTestId('village-share-week-action')).toBeNull();
   });
 });

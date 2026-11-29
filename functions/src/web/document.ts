@@ -22,6 +22,8 @@ export interface Page {
   status?: number;
   /** `landing` lets the body run full-bleed bands instead of the reading column. */
   layout?: 'landing';
+  /** The view beacon this page loads (`view.ts`): entity pages count their visits. */
+  beacon?: string;
 }
 
 export interface DocumentContext {
@@ -94,6 +96,7 @@ ${landing ? html`<link rel="preload" href="/brand/gloock-latin.woff2" as="font" 
 ${head.jsonLd ? jsonLdScript(head.jsonLd) : null}
 </head><body>
 ${landing ? html`<div class="wrap">${header}</div><main class="landing">${page.body}</main><div class="wrap">${footer}</div>` : html`<div class="wrap">${header}<main>${page.body}</main>${footer}</div>`}
+${page.beacon ? html`<img class="beacon" src="${page.beacon}" alt="" width="1" height="1"/>` : null}
 ${CTA_SCRIPT}
 </body></html>`)
   );

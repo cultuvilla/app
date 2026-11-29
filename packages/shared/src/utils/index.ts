@@ -7,6 +7,7 @@ export {
   formatRelativeTime,
   monthLongLabels,
   monthShortLabels,
+  weekdayShortLabels,
   type DateStyle,
 } from './format';
 export * from './festivalPosterDates';
@@ -22,6 +23,7 @@ export {
 } from './phone';
 export { buildGoogleCalendarUrl, type CalendarEventInput } from './calendar';
 export { compareVersions } from './semver';
+export { foldForSearch, matchesSearch } from './searchText';
 export {
   isBehindRememberedWall,
   resolveVersionGate,
@@ -46,3 +48,4 @@ export { webOriginForProject } from './webOrigin';
 export * from './urls';
 export * from './wordOfTheDay';
 export { isValidEmail } from './email';
+export { selectWeekAgenda, WEEK_AGENDA_MAX_LINES, type WeekAgendaEvent } from './weekAgenda';

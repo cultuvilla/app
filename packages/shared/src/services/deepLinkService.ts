@@ -11,6 +11,9 @@ import {
   type EntityLinkTarget,
   type UrlEntityKind,
 } from '../utils/urls';
+import { formatDate } from '../utils/format';
+import { EVENT_TZ } from '../models/event/EventDataModel';
+import { WEEK_AGENDA_MAX_LINES, type WeekAgendaEvent } from '../utils/weekAgenda';
 
 export type LinkKind = 'content' | 'invite';
 export type DeepLinkResource = UrlEntityKind | 'village' | 'user' | 'wrapped' | 'studio';
@@ -145,4 +148,35 @@ export function buildShareMessage(
     url: deepLink.url,
     name,
   });
+}
+
+/**
+ * The week's agenda as one WhatsApp-ready text: a title, one line per event
+ * with its read-site link, then the village link. The soonest event comes
+ * first because WhatsApp previews the first link. `events` is already
+ * `selectWeekAgenda`'s pick; past WEEK_AGENDA_MAX_LINES the rest are counted.
+ * Times are Madrid's, the zone every event day is cut in.
+ */
+export function buildWeekAgendaMessage(
+  village: { name: string; slug: string },
+  events: readonly WeekAgendaEvent[],
+  t: DeepLinkTranslate,
+): string {
+  const lines = events.slice(0, WEEK_AGENDA_MAX_LINES).map((e) =>
+    t('village.weekAgenda.message.line', {
+      when: `${formatDate(e.startDate, 'weekdayDay', EVENT_TZ)} · ${formatDate(e.startDate, 'time', EVENT_TZ)}`,
+      title: e.title,
+      url: getEventLink({ ...e, villageSlug: village.slug }).url,
+    }),
+  );
+  const rest = events.length - lines.length;
+  return [
+    t('village.weekAgenda.message.title', { name: village.name }),
+    ...lines,
+    ...(rest > 0 ? [t('village.weekAgenda.message.more', { count: rest })] : []),
+    t('village.weekAgenda.message.footer', {
+      name: village.name,
+      url: getVillageViewLink(village.slug).url,
+    }),
+  ].join('\n');
 }

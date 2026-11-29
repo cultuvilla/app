@@ -12,11 +12,11 @@
 #                             wait for boot_completed=1. On Linux, create it
 #                             first if missing (CULTUVILLA_AVD_IMAGE,
 #                             CULTUVILLA_AVD_DEVICE).
-#   reverse                   `adb reverse` Metro's port (8081, or METRO_PORT) so the device
-#                             can reach the Metro bundler running in WSL.
+#   reverse                   `adb reverse` the port of this checkout's Metro
+#                             so the device can reach it (see "Metro port").
 #   open                      Force-stop + open Cultuvilla (Dev) pointed at
-#                             http://localhost:8081 via the dev-launcher
-#                             deep link.
+#                             this checkout's Metro via the dev-launcher
+#                             deep link (METRO_URL overrides the URL).
 #   metro                     Start Metro in apps/mobile (foreground, kill
 #                             with Ctrl-C). Sets ADB_PATH so expo finds
 #                             adb.exe if it ever needs it.
@@ -29,6 +29,11 @@
 #   tap    <x> <y>            Tap at logical pixel coordinates.
 #   key    <KEYCODE>          Send a keycode (e.g. BACK, HOME, MENU).
 #   doctor                    Print device + Metro status.
+#
+# Metro port: METRO_PORT wins when set. Otherwise reverse/open look for the
+# Metro running from this checkout on the series metro-port.sh hands out
+# (8081, 8091 ... 8171) and fail when there is none, never guessing 8081:
+# another checkout's Metro there would serve the device the wrong bundle.
 #
 # Usage:
 #   ./scripts/avd-dev.sh boot
@@ -69,11 +74,43 @@ PKG=${PKG:-com.cultuvilla.app.dev}
 # The app's `cultuvilla://` scheme goes to Expo Router, which reads
 # expo-development-client as a village slug ("No encontramos este pueblo").
 SCHEME=${SCHEME:-exp+cultuvilla}
-METRO_PORT=${METRO_PORT:-8081}
-METRO_URL=${METRO_URL:-http://localhost:$METRO_PORT}
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+# The series start; tests move it off the ports real Metros use.
+METRO_PORT_BASE=${METRO_PORT_BASE:-8081}
 DEFAULT_AVD=${DEFAULT_AVD:-Cultuvilla_Big}
 
 cmd=${1:-doctor}; shift || true
+
+# The first port of the series whose listener runs from this checkout:
+# `ss -p` names the listening PID, its cwd names the folder, and git maps
+# that folder to its checkout — so a worktree's Metro, whose cwd sits under
+# the main checkout's .claude/worktrees/, never counts as the main one's.
+find_metro_port() {
+  local i port pid cwd top
+  for ((i = 0; i < 10; i++)); do
+    port=$((METRO_PORT_BASE + i * 10))
+    for pid in $(ss -Hltnp "sport = :$port" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
+      cwd=$(readlink "/proc/$pid/cwd" 2>/dev/null) || continue
+      top=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || continue
+      if [ "$(cd "$top" && pwd -P)" = "$ROOT" ]; then
+        echo "$port"
+        return 0
+      fi
+    done
+  done
+  return 1
+}
+
+# Sets METRO_PORT and METRO_URL, or exits naming the fix.
+resolve_metro() {
+  if [ -z "${METRO_PORT:-}" ]; then
+    METRO_PORT=$(find_metro_port) || {
+      echo "no Metro running from $ROOT; start one with \`scripts/avd-dev.sh metro\` (or set METRO_PORT)" >&2
+      exit 1
+    }
+  fi
+  METRO_URL=${METRO_URL:-http://localhost:$METRO_PORT}
+}
 
 require_adb() {
   [ -x "$ADB" ] || { echo "adb not found at $ADB" >&2; exit 1; }
@@ -132,11 +169,13 @@ case "$cmd" in
     ;;
   reverse)
     require_adb
+    resolve_metro
     "$ADB" reverse "tcp:$METRO_PORT" "tcp:$METRO_PORT"
     "$ADB" reverse --list
     ;;
   open)
     require_adb
+    [ -n "${METRO_URL:-}" ] || resolve_metro
     "$ADB" shell am force-stop "$PKG"
     sleep 1
     encoded=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$METRO_URL")
@@ -144,7 +183,7 @@ case "$cmd" in
       -d "$SCHEME://expo-development-client/?url=$encoded"
     ;;
   metro)
-    cd "$(git rev-parse --show-toplevel)/apps/mobile"
+    cd "$ROOT/apps/mobile"
     ADB_PATH="$ADB" exec pnpm start "$@"
     ;;
   shot)
@@ -195,14 +234,19 @@ case "$cmd" in
     "$ADB" reverse --list || true
     pid=$("$ADB" shell pidof "$PKG" 2>/dev/null | tr -d '\r' || true)
     echo "$PKG pid: ${pid:-<not running>}"
-    if curl -sf "$METRO_URL/status" >/dev/null 2>&1; then
-      echo "metro   : up ($METRO_URL)"
+    if [ -z "${METRO_PORT:-}" ] && ! METRO_PORT=$(find_metro_port); then
+      echo "metro   : none running from $ROOT"
     else
-      echo "metro   : down ($METRO_URL)"
+      METRO_URL=${METRO_URL:-http://localhost:$METRO_PORT}
+      if curl -sf "$METRO_URL/status" >/dev/null 2>&1; then
+        echo "metro   : up ($METRO_URL)"
+      else
+        echo "metro   : down ($METRO_URL)"
+      fi
     fi
     ;;
   *)
-    sed -n '2,40p' "$0"
+    sed -n '2,/^set -e/{/^set -e/!p}' "$0"
     exit 2
     ;;
 esac

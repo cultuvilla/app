@@ -4,11 +4,11 @@
     "details": [
       {
         "appID": "78RB67NT38.com.cultuvilla.app",
-        "paths": ["NOT /entrar", "NOT /entrar/*", "*"]
+        "paths": ["NOT /entrar", "NOT /entrar/*", "NOT /_v/*", "*"]
       },
       {
         "appID": "8HWS4483VD.com.cultuvilla.app",
-        "paths": ["NOT /entrar", "NOT /entrar/*", "*"]
+        "paths": ["NOT /entrar", "NOT /entrar/*", "NOT /_v/*", "*"]
       }
     ]
   }

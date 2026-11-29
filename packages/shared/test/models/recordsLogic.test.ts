@@ -195,6 +195,33 @@ describe('buildYearSummary', () => {
   });
 });
 
+describe('buildYearSummary — event income', () => {
+  it('adds the money marked paid at the group\u2019s priced events, oldest event first', () => {
+    const income = (id: string, day: string, paidCents: number, unpaidCents = 0) => ({
+      eventId: id,
+      title: id,
+      startDate: new Date(`${day}T12:00:00Z`),
+      paidCount: 1,
+      paidCents,
+      unpaidCount: unpaidCents > 0 ? 1 : 0,
+      unpaidCents,
+    });
+    const summary = buildYearSummary({
+      year: '2026',
+      cuotaPayments: [cuota('c1', '2026', 3000, '2026-02-01')],
+      ledgerEntries: [entry('e1', 'expense', 1000, '2026-08-01')],
+      eventIncome: [income('verano', '2026-08-15', 9000, 1500), income('matanza', '2026-02-10', 4500)],
+    });
+    expect(summary.events.map((e) => e.eventId)).toEqual(['matanza', 'verano']);
+    // What is still owed is shown, never counted.
+    expect(summary).toMatchObject({ eventCents: 13500, incomeCents: 16500, balanceCents: 15500 });
+  });
+
+  it('counts no event income when none is given', () => {
+    expect(buildYearSummary({ year: '2026', cuotaPayments: [], ledgerEntries: [] })).toMatchObject({ events: [], eventCents: 0 });
+  });
+});
+
 describe('RecordsDataModel', () => {
   it('builds a valid acta: trimmed, blank lines dropped, attendees deduplicated, hidden from socios', () => {
     const acta = buildActaData({
