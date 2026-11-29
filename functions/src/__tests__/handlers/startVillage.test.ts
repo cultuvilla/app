@@ -15,6 +15,16 @@ const ft = functionsTestFactory({ projectId: process.env.GCLOUD_PROJECT || 'cult
 const MUNICIPALITY_ID = 'mun-1';
 const STARTER_ID = 'alice';
 
+/** A Firebase download URL for `path` in the project's default bucket. */
+function downloadUrl(path: string): string {
+  const bucket = admin.storage().bucket().name;
+  return `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(path)}?alt=media&token=t`;
+}
+/** What uploadMunicipalityImage returns for this pueblo. */
+function escudoUpload(file: string): string {
+  return downloadUrl(`municipalities/${MUNICIPALITY_ID}/images/${file}`);
+}
+
 async function seedMunicipality(communityActive: boolean): Promise<void> {
   const now = new Date();
   await admin
@@ -172,12 +182,34 @@ describe('startVillage (callable)', () => {
       uid: STARTER_ID,
       data: {
         municipalityId: MUNICIPALITY_ID,
-        escudoManualUrl: '  https://example.com/escudo.webp  ',
+        escudoManualUrl: `  ${escudoUpload('escudo.webp')}  `,
       },
     });
 
     const muniDoc = await admin.firestore().doc(`municipalities/${MUNICIPALITY_ID}`).get();
-    expect(muniDoc.data()?.escudoManualUrl).toBe('https://example.com/escudo.webp');
+    expect(muniDoc.data()?.escudoManualUrl).toBe(escudoUpload('escudo.webp'));
+  });
+
+  // The escudo is shown on the public village page, so it must be an image
+  // uploaded to this pueblo's own folder in the project's bucket.
+  it.each([
+    ['another host', 'https://example.com/escudo.webp'],
+    ['another bucket', `https://firebasestorage.googleapis.com/v0/b/evil.appspot.com/o/${encodeURIComponent(`municipalities/${MUNICIPALITY_ID}/images/e.webp`)}?alt=media`],
+    ['another pueblo\'s folder', downloadUrl(`municipalities/other/images/e.webp`)],
+    ['a path outside the images folder', downloadUrl(`users/${STARTER_ID}/e.webp`)],
+    ['a path that climbs out of the folder', downloadUrl(`municipalities/${MUNICIPALITY_ID}/images/../../other/images/e.webp`)],
+    ['plain http', downloadUrl(`municipalities/${MUNICIPALITY_ID}/images/e.webp`).replace('https:', 'http:')],
+    ['a non-URL', 'javascript:alert(1)'],
+  ])('refuses an escudoManualUrl on %s and activates nothing', async (_label, url) => {
+    await seedMunicipality(false);
+
+    await expect(
+      callStart({ uid: STARTER_ID, data: { municipalityId: MUNICIPALITY_ID, escudoManualUrl: url } }),
+    ).rejects.toThrow(/escudo/i);
+
+    const muniDoc = await admin.firestore().doc(`municipalities/${MUNICIPALITY_ID}`).get();
+    expect(muniDoc.data()?.escudoManualUrl).toBeNull();
+    expect(muniDoc.data()?.communityActive).toBe(false);
   });
 
   it('never writes location during activation, ignoring any location fields sent', async () => {
@@ -232,7 +264,7 @@ describe('startVillage (callable)', () => {
       uid: STARTER_ID,
       data: {
         municipalityId: MUNICIPALITY_ID,
-        escudoManualUrl: 'https://example.com/new.webp',
+        escudoManualUrl: escudoUpload('new.webp'),
       },
     });
 

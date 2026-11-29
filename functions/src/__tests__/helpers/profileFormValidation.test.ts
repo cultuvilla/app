@@ -7,6 +7,7 @@ import {
   type PrevField,
   type UsedValuesByKey,
 } from '../../helpers/profileFormValidation';
+import { OptionsSourceSchema, PREDEFINED_FIELDS } from '@cultuvilla/shared/models';
 
 const predefined = (key: string, required = true): ProfileFormField => ({
   source: 'predefined',
@@ -209,7 +210,7 @@ describe('ensureValidFieldShape optionsSource', () => {
   it('rejects optionsSource on text', () => {
     expect(() => { ensureValidFieldShape({ ...base, type: 'text', optionsSource: 'barrios' }); }).toThrow();
   });
-  it.each(['events', 'festivalPosters', 'news'])('accepts select with optionsSource %s', (source) => {
+  it.each(OptionsSourceSchema.options)('accepts select with optionsSource %s', (source) => {
     expect(() => { ensureValidFieldShape({ ...base, type: 'select', optionsSource: source }); }).not.toThrow();
   });
   it('rejects an unknown optionsSource', () => {
@@ -217,7 +218,21 @@ describe('ensureValidFieldShape optionsSource', () => {
   });
 });
 
+describe('ensureValidFieldShape predefined keys', () => {
+  it.each(Object.keys(PREDEFINED_FIELDS))('accepts the registered predefined field %s', (key) => {
+    expect(() => { ensureValidFieldShape(predefined(key)); }).not.toThrow();
+  });
+  it('rejects an Object.prototype name as a predefined key', () => {
+    expect(() => { ensureValidFieldShape(predefined('toString')); }).toThrow(HttpsError);
+  });
+});
+
 describe('validateTransition dynamic source', () => {
+  it('skips option-removal when a static field switches to a dynamic source', () => {
+    const prev = [{ source: 'custom' as const, key: 'k', type: 'select' as const, options: ['a', 'b'] }];
+    const next = [{ ...base, type: 'select' as const, optionsSource: 'barrios' as const }];
+    expect(() => { validateTransition(prev, next, { k: new Set(['a']) }); }).not.toThrow();
+  });
   it('skips option-removal for dynamic fields', () => {
     const prev = [{ source: 'custom' as const, key: 'k', type: 'select' as const, optionsSource: 'barrios' as const }];
     const next = [{ ...base, type: 'select' as const, optionsSource: 'barrios' as const }];
