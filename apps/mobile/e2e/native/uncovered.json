@@ -541,6 +541,7 @@
   "village-cosateca-entry": "unit-tested: components/feature/groups/__tests__/VillageCosatecaEntry.test.tsx",
   "village-description": "unit-tested: components/feature/__tests__/VillageHomeBody.test.tsx",
   "village-join-dormant": "unit-tested: app/(tabs)/__tests__/mi-pueblo.test.tsx",
+  "village-share-week-action": "unit-tested: components/feature/__tests__/VillageHomeBody.test.tsx",
   "village-wrapped-other-years": "unit-tested: components/feature/wrapped/__tests__/VillageWrappedStrip.test.tsx",
   "village-wrapped-strip": "unit-tested: components/feature/__tests__/VillageHomeBody.test.tsx",
   "village-wrapped-year-*": "unit-tested: components/feature/wrapped/__tests__/VillageWrappedStrip.test.tsx",
