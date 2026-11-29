@@ -17,7 +17,7 @@ const STRANGER_ID = 'nosy';
 
 const SIZE = { id: 'size', label: 'Talla', type: 'select', required: true, options: ['S', 'M'] };
 
-async function seedEvent(signupFields: unknown[] = []): Promise<void> {
+async function seedEvent(signupFields: unknown[] = [], status = 'published'): Promise<void> {
   const now = new Date();
   await admin.firestore().doc(`events/${EVENT_ID}`).set({
     title: 'Carrera',
@@ -29,7 +29,7 @@ async function seedEvent(signupFields: unknown[] = []): Promise<void> {
     telephoneRequired: false,
     requiresPayment: false,
     signupFields,
-    status: 'published',
+    status,
     organizerUserIds: [ORGANIZER_ID],
     organizerOrgIds: [],
     createdBy: ORGANIZER_ID,
@@ -81,6 +81,15 @@ describe('addWalkInRegistration (callable)', () => {
     await expect(
       callWalkIn({ uid: STRANGER_ID, data: { eventId: EVENT_ID, name: 'Ana' } }),
     ).rejects.toThrow(/organizador|permission/i);
+  });
+
+  it('refuses a walk-in on a cancelled event', async () => {
+    await seedEvent([], 'cancelled');
+    await expect(
+      callWalkIn({ uid: ORGANIZER_ID, data: { eventId: EVENT_ID, name: 'Ana' } }),
+    ).rejects.toThrow(/ya no admite/i);
+    const regs = await admin.firestore().collection(`events/${EVENT_ID}/registrations`).get();
+    expect(regs.size).toBe(0);
   });
 
   it('stores the organizer-entered answers in the private doc', async () => {

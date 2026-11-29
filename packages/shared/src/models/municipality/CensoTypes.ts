@@ -71,6 +71,9 @@ export type ProfileAnswerValue = z.infer<typeof ProfileAnswerValueSchema>;
 export const ProfileAnswersSchema = z.record(z.string(), ProfileAnswerValueSchema);
 export type ProfileAnswers = z.infer<typeof ProfileAnswersSchema>;
 
+/** A custom field's key: what slugifyFieldKey produces from a label. */
+export const CUSTOM_FIELD_KEY_PATTERN = /^[a-z0-9_]{1,40}$/;
+
 export function slugifyFieldKey(label: string): string {
   return label
     .toLowerCase()
