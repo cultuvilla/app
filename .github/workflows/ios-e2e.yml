@@ -113,7 +113,9 @@ jobs:
     # ~15 min of setup (emulators, seed, deep-link trust) + a tens-group pair of
     # deep flows, ~45-60 min, plus a retry or two. Generous on purpose, as for
     # Android: timing out mid-suite tells you nothing (75 cut off two shards).
-    timeout-minutes: 120
+    # A slow runner then needed 20 min of setup and 98 of flows, and 120 cut
+    # off a shard whose flows had all passed (ios-e2e 46332429586).
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
