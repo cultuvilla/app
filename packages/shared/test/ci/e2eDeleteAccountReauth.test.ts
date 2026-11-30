@@ -15,9 +15,9 @@ const envValue = (key: string) => flow.match(new RegExp(`^  ${key}: (\\S+)$`, 'm
 
 describe('flow 92 answers the delete screen’s reauth step', () => {
   it("names the OTP doc of the flow's own email", () => {
-    const email = envValue('EMAIL');
-    expect(email).toBeDefined();
-    const id = createHash('sha256').update(email!.toLowerCase()).digest('hex');
+    const email = envValue('EMAIL') ?? '';
+    expect(email).toContain('@');
+    const id = createHash('sha256').update(email.toLowerCase()).digest('hex');
     expect(envValue('OTP_DOC')).toBe(`authOtpCodes/${id}`);
   });
 
