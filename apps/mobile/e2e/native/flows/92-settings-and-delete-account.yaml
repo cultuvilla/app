@@ -14,6 +14,7 @@ env:
   PASSWORD: e2e-cultuvilla-pw
   UID: e2e-throwaway
   PERSON_ID: e2e-person-throwaway
+  OTP_DOC: authOtpCodes/cad01c889a3968c75331d3648c51ca669149e3c48125e1f06e4e5a0a57148606
 ---
 # The lookup must see the account first, or its "absent" at the end proves
 # nothing.
@@ -45,7 +46,7 @@ env:
 - extendedWaitUntil:
     notVisible:
       id: 'user-menu-handle'
-    timeout: 5000
+    timeout: 15000
 - openLink: 'cultuvilla://ajustes'
 - extendedWaitUntil:
     visible:
@@ -179,6 +180,40 @@ env:
 - runFlow: ../subflows/close-keyboard.yaml
 - tapOn:
     id: 'delete-account-submit'
+# deleteAccount refuses a sign-in older than FRESH_AUTH_WINDOW_SEC (5 min), and
+# on a slow runner the steps above took that long (ios-e2e 46332429586: 300 s
+# from login to delete). The screen then asks for an emailed code, as it does a
+# real user, so the flow answers it. The confirm step leaves either way: the
+# reauth step replaces it, or the account is deleted and signed out.
+- extendedWaitUntil:
+    notVisible:
+      id: 'delete-account-submit'
+    timeout: 240000
+- runFlow:
+    when:
+      visible:
+        id: 'delete-account-reauth-code'
+    commands:
+      # sha256 of the lower-cased email (functions/src/auth/rateLimit.ts),
+      # precomputed as in flow 11: Maestro's JS runtime has no crypto.
+      - runScript:
+          file: ../scripts/docField.js
+          env:
+            DOC_PATH: ${OTP_DOC}
+            FIELD: emulatorCode
+            EXPECT: present
+            # Not warmed (the path is rare), so sendAuthOtpCode may boot cold.
+            TIMEOUT_MS: '120000'
+      - assertTrue: ${output.ok == 'true'}
+      - evalScript: ${output.reauthCode = output.value}
+      - runFlow:
+          file: ../subflows/type-into.yaml
+          env:
+            INPUT: 'delete-account-reauth-code'
+            TEXT: ${output.reauthCode}
+      - runFlow: ../subflows/close-keyboard.yaml
+      - tapOn:
+          id: 'delete-account-reauth-submit'
 # deleteAccount is a callable; its first call boots the worker.
 - runScript:
     file: ../scripts/docField.js

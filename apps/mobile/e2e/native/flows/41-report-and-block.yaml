@@ -63,7 +63,7 @@ onFlowComplete:
 - extendedWaitUntil:
     notVisible:
       id: 'report-sheet-handle'
-    timeout: 5000
+    timeout: 15000
 - runScript:
     file: ../scripts/queryCollection.js
     env:
@@ -94,7 +94,7 @@ onFlowComplete:
 - extendedWaitUntil:
     notVisible:
       id: 'report-sheet-handle'
-    timeout: 5000
+    timeout: 15000
 - runScript:
     file: ../scripts/docField.js
     env:

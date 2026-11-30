@@ -80,7 +80,7 @@ appId: com.cultuvilla.app.dev
 - extendedWaitUntil:
     notVisible:
       id: 'register-sheet-handle'
-    timeout: 5000
+    timeout: 15000
 
 # A seat-claim link asks a signed-out visitor to sign in before anything else;
 # the token is only read once they claim, so any token shows it.
