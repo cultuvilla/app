@@ -140,6 +140,14 @@ describe('iOS E2E build hygiene', () => {
 });
 
 describe('iOS runner', () => {
+  // A slow macOS runner took 20 min of setup and 98 of flows on shard 5, every
+  // flow passing, and the 120-min cap cancelled it during the artifact upload
+  // (ios-e2e 46332429586). If runners keep slowing, report it, don't raise it.
+  it('gives each shard job 150 minutes', () => {
+    const suite = workflow.slice(workflow.indexOf('name: iOS E2E shard'));
+    expect(suite.match(/^ {4}timeout-minutes: (\d+)$/m)?.[1]).toBe('150');
+  });
+
   // A cold Simulator boot pins the runner's three cores for minutes. Overlapping
   // the suite's start timed Maestro's driver out ~40 minutes into a run;
   // overlapping the build halved its speed and ran the job into its timeout.
