@@ -1,162 +1,34 @@
-# Family Tree — Idea Exploration
+# Family tree
 
 **Priority:** low
 
-> Pre-spec exploration. Not yet a formal design. Use as reference before writing the full spec.
+Decided 2026-11-28 (Álvaro): keep as an idea, rewrite on persons; not now.
 
----
+**Goal:** a village's genealogy — living neighbours and their ancestors, linked as parents, children and spouses — browsable from one person outward.
 
-## What we're building
+## Context
 
-A family tree section for each village — a multi-generational genealogy graph where:
+An earlier draft of this idea proposed a new global `/people` collection. That collection does not exist and is not needed: `persons/` already is the global person node (`packages/shared/src/models/person/PersonDataModel.ts`):
 
-- Anyone (village member) can **propose** new people or relationships
-- Only certain roles (village admin, or a dedicated "árbol moderator") can **approve** additions
-- The tree includes both living villagers and deceased ancestors
-- People can be linked across villages (a person from one pueblo who married into another is one person, not two entries)
+- one doc per human, alive or not: `givenName`, `middleNames`, both surnames, `nickname`, `sex`, `birthday` and `deathDate` as partial dates, `birthPlace`, `burialPlace` (a cemetery place), `biography`, `photoURL`;
+- `municipalityLinks: {municipalityId, barrioId}[]`, so one person belongs to several pueblos without being copied;
+- `userId` when the person has an account; personas a user created for family members have `createdBy` and no `userId`;
+- `isPublic`, already gating public read in `firestore.rules`;
+- the `municipalityPeople` projection already lists a village's persons (it is how a `municipalityLinks`-scoped collection is queried; an array-of-objects field cannot be filtered on directly).
 
----
+So the tree is persons plus edges between them. Nothing records an edge today.
 
-## Key architectural decision
+## Design / approach
 
-The family tree lives in a **top-level `/people` collection**, not nested under any village. This is consistent with the open-feed migration (events and orgs also moving to top-level).
+- **Edges:** a top-level `kinship/` collection (`personAId`, `personBId`, `type`: `parent-child` | `spouse`, `municipalityIds` for scoping, `createdBy`, a moderation status). A persona's creator relationship (`createdBy`) is not kinship and stays as it is.
+- **Proposing and approving:** a village member proposes an ancestor (a new person doc, `userId: null`) or an edge; a village admin approves. Whether a separate "árbol" role is worth having is open.
+- **Reading:** a village tree is small (hundreds to a few thousand persons), so load the village's persons and edges once and traverse on the device. A graph database pays off only for cross-village "how are we related" queries.
+- **Showing:** centred on one person, N generations up and down, navigating by tapping a relative — the pattern every genealogy app uses. A native rendering library is to be chosen; the earlier draft's React Flow is web-only.
 
-```
-/people/{personId}           ← canonical person, global
-/relationships/{relId}       ← edges between people
-```
+## Open questions
 
-A person has a `villageIds: string[]` field. "Show the tree for village X" is just a query:
-`where villageIds array-contains 'villageX'`
-
-This avoids duplicating people who belong to multiple village lineages — María Hernández is one document even if she appears in three pueblo trees.
-
-**Distinction from existing concepts:**
-
-| Concept | What it is |
-|---|---|
-| `User` | A Firebase auth account |
-| `Persona` | A proxy the user registers for events (up to 50/user) |
-| `Person` (tree node) | A human in the genealogy — may be alive or deceased, may or may not have a user account |
-
-A living villager who uses the app can be linked: `Person.userId = 'uid123'`. A deceased great-grandparent is just a Person with no userId.
-
----
-
-## Data model sketch (not final)
-
-```ts
-// /people/{personId}
-interface Person {
-  // Identity
-  firstName: string
-  lastName: string              // primer apellido
-  secondLastName?: string       // segundo apellido
-  maidenName?: string
-  nickname?: string             // mote del pueblo
-  gender?: 'male' | 'female' | 'other'
-
-  // Dates
-  birthYear?: number
-  birthDate?: Date
-  deathYear?: number
-  deathDate?: Date
-  alive: boolean
-
-  // Village links
-  villageIds: string[]          // pueblos this person belongs to
-  birthVillageId?: string
-
-  // App link (if they're a user)
-  userId?: string
-
-  // Moderation
-  status: 'pending' | 'approved' | 'rejected'
-  proposedBy: string            // userId
-  proposedAt: Date
-  approvedBy?: string
-  approvedAt?: Date
-
-  // Media
-  photoUrl?: string
-}
-
-// /relationships/{relId}
-interface Relationship {
-  personAId: string
-  personBId: string
-  type: 'parent-child' | 'spouse' | 'adopted'
-  // For parent-child: personA is parent, personB is child
-  villageIds: string[]          // for filtering
-
-  status: 'pending' | 'approved' | 'rejected'
-  proposedBy: string
-  proposedAt: Date
-  approvedBy?: string
-  approvedAt?: Date
-}
-```
-
----
-
-## Technology choice: Firestore + React Flow
-
-### Why not a graph database (Neo4j, etc.)
-
-Graph databases (Neo4j, AuraDB) excel at deep traversal queries — finding all ancestors, computing relationship paths between two people, "how is Pedro related to Carmen?". These queries are expensive on Firestore because every hop is a separate network round trip.
-
-**However, for village scale this doesn't matter:**
-
-- A village tree is roughly 500–3,000 people and 1,000–8,000 relationships — ~300-500KB of JSON
-- The correct approach is **load the full village tree once** into memory, then run all traversals client-side
-- This eliminates the N+1 round-trip problem entirely
-- A graph DB would add: new infrastructure, new query language (Cypher), no real-time sync, permissions bridge layer — significant complexity for no practical gain at this scale
-
-The crossover point where a graph DB pays off: multi-village "how are these strangers related?" queries, or trees exceeding ~10,000 nodes. That's a v2 problem.
-
-### Query capability comparison
-
-| Query | Firestore approach | Cost |
-|---|---|---|
-| Fetch one person | Direct doc fetch | Trivial |
-| Direct relatives | 2 round trips | Trivial |
-| N-generation ancestors | Load-all, traverse in memory | Fine at village scale |
-| Path between two people | Load-all, BFS/DFS client-side | Fine at village scale |
-| All descendants of X | Load-all, traverse in memory | Fine at village scale |
-| All pending proposals | `where status == 'pending'` | Trivial |
-| All people in village X | `where villageIds array-contains 'X'` | Trivial |
-
-### Visualization: React Flow
-
-Rendering 2,000 nodes simultaneously on screen is visually useless and technically taxing. All serious genealogy apps (Ancestry, Geni, FamilySearch) use the same pattern:
-
-> **Centrado en una persona** — show N generations up, M generations down from a selected person. Navigate by clicking relatives.
-
-**React Flow** (`reactflow`) is the right library for this:
-- SVG + React component nodes — each person card is a standard React component
-- Handles ~1,000 nodes comfortably, more than enough for village scale
-- Interactive: pan, zoom, click to navigate
-- Custom nodes: photo, name, dates, "proposed" badge for pending entries
-
-A secondary "full village overview" mode is viable as a simplified zoomed-out map (small nodes, just names), not as the primary interaction.
-
----
-
-## Roles and moderation flow
-
-```
-Village member  →  proposes a Person or Relationship  →  status: 'pending'
-Village admin   →  approves/rejects                   →  status: 'approved'/'rejected'
-```
-
-A dedicated "árbol moderator" role (separate from village admin) is worth considering — someone trusted with genealogy accuracy who isn't necessarily the org admin. TBD in full spec.
-
----
-
-## Open questions (for full spec)
-
-1. **Árbol moderator role:** separate role, or just village admin?
-2. **Privacy for living people:** should living person details (full birthdate, address) be restricted to village members only, with public view showing only name + approximate decade?
-3. **GEDCOM import/export:** standard genealogy format — worth supporting for people who already have family tree data in other apps?
-4. **Merge/deduplication:** when two people propose the same ancestor, how do we detect and merge duplicates?
-5. **Relationship to Personas:** if a user has a Persona for their grandmother, and that grandmother is also added to the tree, should they be linkable?
+1. A separate árbol moderator role, or the village admins?
+2. Living people: what does the public read site show — name only? `isPublic` is per person, not per field.
+3. Duplicates: two members add the same great-grandmother. Detect and merge how?
+4. Personas: a user's persona for their grandmother *is* her person doc, so linking is free — but who may edit it once others' edges point at it?
+5. GEDCOM import/export, for families who already keep a tree elsewhere?

@@ -1,7 +1,6 @@
 # Image delivery through a CDN
 
-**Priority:** low
-**Next:** set a GCP budget alert on `cultuvilla-prod` so storage/egress growth is noticed before it is billed
+**Priority:** low — revisit when a budget alert fires on egress
 
 ## Goal
 
@@ -50,11 +49,16 @@ the GCP pricing calculator before acting on the numbers.)
 - Which images are public-by-design (news, events, places, barrios, orgs,
   posters, history) versus auth-gated (person/user photos)? Only the former can
   move behind a public CDN.
-- `variantImageURL` rewrites Firebase download URLs; a CDN host means a second
-  URL shape in that helper (and in `ogRenderer`'s image handling).
+- `variantImageURL` (`packages/shared/src/utils/imageVariants.ts`) rewrites
+  Firebase download URLs; a CDN host means a second URL shape in that helper. Its
+  callers include the read site (`functions/src/web/data.ts`, which also feeds the
+  pages' `og:image`) and the app's village sync (`apps/mobile/lib/sync/villageSync.ts`).
 - At what monthly egress does option 1's fixed cost break even?
 
-## First step regardless of option
+## The trigger is in place
 
-Set a GCP budget alert on `cultuvilla-prod` so storage/egress growth is noticed
-before it is billed, not after.
+The budget alert this plan first asked for exists: monthly Cloud Billing budgets
+per env are declared under `budgets` in
+[infra/env-parity.json](../../../infra/env-parity.json) and written by
+`scripts/setup-budget-alerts.mjs` (prod EUR 5 a month, the account EUR 8). When one
+fires on Storage egress, pick an option above.

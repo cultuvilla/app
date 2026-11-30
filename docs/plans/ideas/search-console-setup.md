@@ -1,6 +1,10 @@
 # Search Console for the read site
 
 **Priority:** low
+**Gate:** blocked:Álvaro doing the console steps himself (recheck 2026-12-14)
+**Next:** once the property exists, check coverage and the event page's rich results, then retire
+
+Decided 2026-11-28 (Álvaro): Álvaro does it himself; pages opened.
 
 **Goal:** Google indexes the read site's public pages, and we can see how they do in search.
 

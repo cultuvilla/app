@@ -1,6 +1,9 @@
 # Vector (SVG) master for the Cultuvilla logo
 
 **Priority:** low
+**Gate:** blocked:the designer's vector, which Álvaro is asking for
+
+Decided 2026-11-28 (Álvaro): Álvaro asks the designer for the vector.
 
 ## Goal
 
@@ -16,6 +19,8 @@ byte-identical to `packages/shared/assets/icons/logo_cultuvilla_nobg.png`. Every
 other copy is a downscale of it:
 
 - `apps/mobile/components/auth/AuthHeader.tsx` — `require('../../assets/logo.png')`
+- `apps/mobile/components/primitives/Avatar.tsx` — the same PNG as the Embajador
+  seal on an avatar, drawn as small as 16 dp
 - `apps/mobile/lib/export/cultuvillaLogo.ts` — 128 px base64 for the xlsx export
 - `functions/src/wrapped/render/brand/logo.png` — 160 px for the Wrapped cards
 - `scripts/generate-qr.mjs` — QR centre logo
@@ -43,12 +48,12 @@ of the brand master's `#496345`. One vector master settles which is canonical.
    vector. Its wordmark comes from the lettering SVG via
    `scripts/prepare-intro-lottie.mjs`; if the logo ever enters the animation
    again, extend that script the same way rather than embedding a PNG.
-4. Where the app renders the logo in-UI (`AuthHeader`), consider
+4. Where the app renders the logo in-UI (`AuthHeader`, and the Embajador seal in
+   `Avatar`, where a downscaled raster blurs most), consider
    `react-native-svg` so it is crisp at any size — only if it's already a
    dependency or worth adding for other reasons.
 
 ## Open questions
 
-- Does the designer have the original vector (AI/Figma), or does it need redrawing?
 - Should the SVG ship with or without the white door/path cut-outs as real holes
   (transparent) vs white fills? Holes are more reusable on non-white grounds.
