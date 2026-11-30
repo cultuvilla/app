@@ -15,17 +15,14 @@ Read this top-down: **Actionable now** is what a batch can pick up today; the re
 | Plan | Pri | Landed | Advanced | Next |
 |---|---|---|---|---|
 | [emulator-job-hangs](ongoing/emulator-job-hangs.md) | high | none | this cycle | read the cancelled runs' logs to find which suite was still running at the cutoff, reproduce it locally under `pnpm test`, and make the hung step fail fast with its name instead of hanging |
-| [firebase-error-code-lint](ongoing/firebase-error-code-lint.md) | high | dev | this cycle \* | step 3: a fakeModule helper in apps/mobile/test/ and a lint rule against new hand-written service jest.mock factories, existing ones allowlisted behind a ratchet (#788 shipped the fix and the error-code rule, #793 the jest guards) |
 | [single-react-version](ongoing/single-react-version.md) | high | none | this cycle | find what resolves react@19.1.0 next to the declared 19.2.3, pin one version (pnpm override or peer fix), and prove the native fingerprint is unchanged |
 | [crashlytics-native-crashes](ongoing/crashlytics-native-crashes.md) | medium | none | this cycle | add the Crashlytics native module behind captureError, update Play data-safety and App Store privacy docs in the repo; native, so it ships with the next store build |
 | [github-security-alerts](ongoing/github-security-alerts.md) | medium | none | this cycle | triage Dependabot alerts runtime-first, critical first, landing each update on a green full gate; fold in Dependabot PRs #774 and #762 |
 | [hand-written-mock-burndown](ongoing/hand-written-mock-burndown.md) | medium | none | this cycle | four parallel slices (components/feature A–L, components/feature M–Z, app/**, lib/** + the rest) each move their files to `fakeModule`/`fakeService` and lower `apps/mobile/test/handWrittenServiceFactories.json` |
-| [ios-e2e-emulator-watch-keepalive](ongoing/ios-e2e-emulator-watch-keepalive.md) | medium | dev | this cycle | classify ios-e2e gate run 2 (44927921605 on b2c4ab83: shards 1 and 2 red, shard 4 cancelled); check the cancelled-listener probe line and that the 499 count is 0 (#746). Then get 3 fully green develop runs, drop flow 13's re-sign-in fallback (#662), and settle the contact-gate question (diag 13). Worker w18-ios-keepalive may still be on it: read ~/.claude/orchestrator/cultuvilla-cultu-upgrade/reports/w18-ios-keepalive.log first |
 | [orphaned-session-guard](ongoing/orphaned-session-guard.md) | medium | none | this cycle | detect a deleted or disabled account on launch and sign the device out with a short notice; draft the copy and send it to the leader for Álvaro before landing |
 | [persona-delete-cancels-registrations](ongoing/persona-delete-cancels-registrations.md) | medium | none | this cycle | make persona deletion cancel each upcoming registration through the normal cancel path (seats and waitlists move), with tests |
 | [production-release-decisions-script](ongoing/production-release-decisions-script.md) | medium | none | this cycle | move production-release.yml's store/Android/OTA decision shell into a table-tested scripts/production-release-plan.mjs |
 | [public-visibility-predicate](ongoing/public-visibility-predicate.md) | medium | dev | this cycle \* | switch the sitemap event gate to the shared predicate's completed-event rule (Álvaro said go 2026-11-28) |
-| [remember-the-update-wall](ongoing/remember-the-update-wall.md) | medium | none | this cycle | cache the last minSupported on device and block from it at cold start before the network answers |
 | [rules-coverage-ratchet](ongoing/rules-coverage-ratchet.md) | medium | none | this cycle | collect the emulator rule-coverage report per test file, add the ratchet check, and write the 13 missing tests |
 | [bounded-text-scaling](ongoing/bounded-text-scaling.md) | low | none | this cycle | cap the font multiplier at 1.5 through a preset on the Text primitive, with tests |
 | [data-stores-in-env-parity](ongoing/data-stores-in-env-parity.md) | low | dev | this cycle \* | grant roles/bigquery.metadataViewer to gha-deployer in dev, beta and prod (Álvaro said go 2026-11-28), record it in infra/env-parity.json, and add BigQuery datasets to the dataStores check |
@@ -51,16 +48,20 @@ Read this top-down: **Actionable now** is what a batch can pick up today; the re
 |---|---|---|---|---|
 | [account-deletion-coverage](ongoing/account-deletion-coverage.md) | high | dev | this cycle \* | once a release carrying #780 is live in prod, run `pnpm audit:refs -- --env=prod` (its 20 deletion invariants must read 0) and retire. Shipped: #780; beta orphan and the 15 prod orphans repaired 2026-11-27 (#786) |
 | [cloud-run-revision-cleanup](ongoing/cloud-run-revision-cleanup.md) | high | dev | this cycle | after the first prod deploy that carries #775, confirm its "Clean up old Cloud Run revisions" step ran on prod (log shows deletes or 0 deletable), then retire. Prod drained by hand 2026-11-27 (970 deleted, 0 failed, 136 left, 68/68 services Ready); dev's ~14.8k backlog drains 150 per deploy |
+| [group-member-reported-money](ongoing/group-member-reported-money.md) | high | dev | this cycle | retire once live on prod; witness the QA entries in docs/qa/pending (group-member-reported-money.md, group-member-expenses.md) |
 | [hard-wall-replaces-app-tree](ongoing/hard-wall-replaces-app-tree.md) | high | dev | this cycle | after the next release, confirm on a beta build with a raised wall that only the blocker renders, then retire (#787 shipped it) |
 | [i18n-count-plural-guard](ongoing/i18n-count-plural-guard.md) | high | dev | this cycle | once 1.14.0 is live, confirm on prod that the fixed strings (Ver todas, member and resident counts, Wrapped, emails) read in the singular for 1, then retire |
 | [projections-converge-on-source](ongoing/projections-converge-on-source.md) | high | dev | this cycle \* | once a release carrying #777 is live in prod, check the full prod audit is 0 and retire (dev deploy green) |
 | [referential-integrity-audit](ongoing/referential-integrity-audit.md) | high | dev | this cycle | after the next release, dispatch "Audit Referential Integrity" with ref beta and with ref main and confirm both run green (read-only), then retire |
 | [blocking-overlay-in-tree](ongoing/blocking-overlay-in-tree.md) | medium | dev | this cycle \* | once a release carrying #765 is on beta, open a form with the overlay over a sheet on an iOS TestFlight build and confirm nothing freezes, then retire |
+| [entity-reach-for-authors](ongoing/entity-reach-for-authors.md) | medium | dev | this cycle | retire once live on prod; witness docs/qa/pending/entity-reach-for-authors.md |
 | [play-release-notes](ongoing/play-release-notes.md) | medium | dev | this cycle | once that release reaches beta and main, check "Set the Play release notes" is green in beta-build-and-submit and production-release, then `pnpm play:notes:show --profile beta` and `--profile production` show the es-ES notes (ADC with the androidpublisher scope: the verify-play-release-notes skill) |
+| [remember-the-update-wall](ongoing/remember-the-update-wall.md) | medium | dev | this cycle \* | Witness docs/qa/pending/remember-the-update-wall.md in the release QA pass. |
 | [scheduled-schema-audit](ongoing/scheduled-schema-audit.md) | medium | dev | this cycle | after the release brings firestore-schema-audit.yml to beta and main, dispatch "Firestore schema audit" on beta and on main once and confirm both legs authenticate via WIF and pass |
 | [trigger-retry-window](ongoing/trigger-retry-window.md) | medium | dev | this cycle \* | once a release carrying #776 is live in prod, confirm no trigger logs a redelivery older than the window, then retire (dev deploy green) |
 | [verify-deployed-functions](ongoing/verify-deployed-functions.md) | medium | dev | this cycle | on the next beta deploy, confirm the "Parity check — live rules, indexes and functions are this commit's" step is green with no function-health findings, then retire this plan (#772 shipped it; dev green in run 46006747833) |
-| [village-home-own-membership-read](ongoing/village-home-own-membership-read.md) | medium | dev | this cycle | once 1.14.0 is live, confirm a member with a stale roster doc in their village still sees the member home, then retire |
+| [village-first-steps](ongoing/village-first-steps.md) | medium | dev | this cycle | retire once live on prod; witness its QA entry (docs/qa/pending/village-first-steps.md) |
+| [village-home-own-membership-read](ongoing/village-home-own-membership-read.md) | medium | dev | this cycle \* | once 1.14.0 is live, confirm a member with a stale roster doc in their village still sees the member home, then retire |
 
 ## Soaking
 
@@ -88,10 +89,14 @@ Read this top-down: **Actionable now** is what a batch can pick up today; the re
 | [mobile-raw-hex-to-tokens](ongoing/mobile-raw-hex-to-tokens.md) | low | dev | 1 cycle ago | the first release carrying #725 is live in prod | byte-identical refactor guarded by noTokenHexLiterals.test.ts; retire once a release carrying #725 is live in prod |
 | [non-prod-delivery-guard](ongoing/non-prod-delivery-guard.md) | high | beta | this cycle | first `Delivery withheld outside production` log line on dev and on beta (no probe write; decided by the leader 2026-11-27 pending Álvaro) | read Cloud Logging on villa-events and cultuvilla-beta for `Delivery withheld outside production`; one line from each env retires this plan |
 | [multi-village-groups](ongoing/multi-village-groups.md) | medium | none | this cycle | the first release carrying this is live in prod | once merged, witness docs/qa/pending/multi-village-groups.md on dev; after the release, check on prod that `org-municipality-ids` ran and every approved group still shows in its own pueblo, then retire this plan |
+| [org-member-delete-contract](ongoing/org-member-delete-contract.md) | medium | dev | this cycle | minSupported reaches the release carrying removeOrgMember via changeOrgMemberRole remove:true | tighten organizations/{id}/members delete to owner/app admin, Breaking-Client-Exempt once drained |
+| [organizer-org-membership-contract](ongoing/organizer-org-membership-contract.md) | medium | dev | this cycle | minSupported reaches the release with the member-only OrganizerPicker | rules: organizerOrgIds/contributorOrgIds new ids must be orgs the author is a member of |
 
 ## Waiting on you
 
-_None._
+| Plan | Pri | Landed | Advanced | Waiting on | Next |
+|---|---|---|---|---|---|
+| [village-fiestas-wrapped](ongoing/village-fiestas-wrapped.md) | low | dev | this cycle | personal-cards-deferred | Álvaro decides whether to build the personal cards; until then, tune the auto-publish values after the first season with several villages |
 
 ## Blocked
 
@@ -115,6 +120,8 @@ Sweeps walked past, newest first:
 
 | Commit | Date | Plan files | Subject |
 |---|---|---|---|
+| `16576e94` | 2026-11-30 | 5 | docs(plans): rewrite five ideas against today's code and decisions |
+| `53ded3ae` | 2026-11-30 | 13 | docs(plans): record what this batch landed on dev, and the two contract steps it left |
 | `0893f091` | 2026-11-28 | 8 | docs(plans): record Álvaro's go on eight Cultuvilla decisions |
 | `1232469f` | 2026-11-28 | 7 | docs(plans): record the overnight landings, retire functions-test-casts |
 | `4d20fd2e` | 2026-11-27 | 14 | docs(plans): approve the first Órdago harvest batch and the Cloud Run gateways |
