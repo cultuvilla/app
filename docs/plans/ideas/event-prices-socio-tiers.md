@@ -20,7 +20,7 @@ event income, and tells the treasurer to type it in by hand.
 - **Registration picks the tier** — a socio's own rows resolve from the roster; the
   member adds non-socio guests with a head count per tier.
 - **Who paid:** the existing `paidAt`, plus method; self-reported like cuotas once
-  [group-member-reported-money](group-member-reported-money.md) lands.
+  [group-member-reported-money](../ongoing/group-member-reported-money.md) lands.
 - **Event money in the group's year summary**, per event, instead of a manual entry —
   which needs org admins to read their org events' registrations (they can't today).
 

@@ -1,9 +1,15 @@
 # Show the people who post how many saw it
 
 **Priority:** medium — the count already exists and nobody sees it; whoever shares a pueblo's content gets no sign that it worked
-**Gate:** decision:Show each entity's view count, app and shared-link visits together, to the people who can edit it — with the read site counting link visits as its second write?
+**Landed:** dev
+**Gate:** release:1.14.0
+**Next:** retire once live on prod; witness docs/qa/pending/entity-reach-for-authors.md
 
 **Goal:** whoever can edit an event, news post, cartel, place, barrio, group, history entry or word sees one quiet line, "143 visitas", on its detail screen, counting both app opens and visits from a shared link. Posting stops being a shot in the dark, and the `readCount` the app has collected since July (since September for history entries and words) finally gets used.
+
+## Shipped
+
+Both phases are on dev: the read site's `/_v` view beacon counting shared-link visits into `readCount` (#843, merged 2026-11-29), and the «N visitas» line for whoever can edit the entity (#855, merged 2026-11-28).
 
 ## Context
 
@@ -40,7 +46,7 @@ Phase 1 is useful alone and can ship first.
 
 ## Approval
 
-**Needs your yes.** It changes what a user is shown: authors start seeing a number. The question is the `Gate` one. Recommended answer: yes, one combined number, shown only to editors. It reuses a count that has been accumulating since July, lets the read site's second write be an anonymous counter, and gives the person doing the sharing a reason to share again, without showing a popularity number to the whole pueblo.
+Approved: the Gate question this plan carried (one combined number, shown only to editors, with the read site counting link visits as its second write) was answered yes before #843 and #855 were built.
 
 ## Out of scope
 

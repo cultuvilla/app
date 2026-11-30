@@ -118,7 +118,7 @@ This is the exception, not a precedent: the next web write needs its own yes.
 
 Decided by the user on 2026-11-28: the read site's **second** write is a view
 counter, so the people who can edit an entity see how many people opened it, from
-a shared link as well as in the app (`docs/plans/ideas/entity-reach-for-authors.md`).
+a shared link as well as in the app (`docs/plans/ongoing/entity-reach-for-authors.md`).
 
 - Every entity page (event, news, group, place, barrio, cartel, history entry)
   and every word page carries a 1×1 `<img>` to `/_v/<kind>/<municipalityId>/<id>`.
