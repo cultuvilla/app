@@ -15,6 +15,7 @@ import { EntityComments } from '../../../components/feature/EntityComments';
 import { EntityContributors } from '../../../components/feature/EntityContributors';
 import { useT } from '../../../lib/i18n';
 import { useWatch } from '../../../lib/hooks/useWatch';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 import { observability, OBSERVABILITY_EVENTS } from '@cultuvilla/shared';
 import { watchFestivalPoster } from '@cultuvilla/shared/services/festivalPosterService';
 import { recordEntityView } from '@cultuvilla/shared/services/commentsService';
@@ -70,6 +71,7 @@ function FestivalPosterDetailScreen() {
     <EntityDetailScaffold
       loading={loading}
       notFound={!loading && !poster}
+      pending={isPendingWrite(poster)}
       imageUri={poster?.images[0] ?? null}
       fallbackIcon={ENTITY_FALLBACK_ICON.festivalPoster}
       actions={actions}

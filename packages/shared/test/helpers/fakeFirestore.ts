@@ -246,8 +246,11 @@ export function createFakeFirestoreModule() {
   // the emulator integration tests.
   function onSnapshot(
     target: { _col: string; _id?: string; id?: string; _group?: boolean; _constraints?: unknown[] },
-    onNext: (snap: unknown) => void,
+    ...rest: unknown[]
   ) {
+    // The `watch*` helpers pass listen options before the callback.
+    const onNext = rest.find((arg): arg is (snap: unknown) => void => typeof arg === 'function');
+    if (!onNext) throw new Error('onSnapshot fake: no callback');
     if (typeof target._id === 'string' && typeof target.id === 'string') {
       onNext(makeDocSnap(target._col, target.id));
     } else {

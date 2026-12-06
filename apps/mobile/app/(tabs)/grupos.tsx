@@ -38,6 +38,7 @@ import { useGroupNotices } from '../../lib/orgs/useGroupNotices';
 import { useMyMessageValues } from '../../lib/orgs/useMyMessageValues';
 import { useMyGroups, type MyGroup } from '../../lib/orgs/useMyGroups';
 import { pickGroupId, readLastGroupId, rememberLastGroupId } from '../../lib/orgs/lastGroup';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 
 /**
  * Mis grupos: the private side of the groups the user belongs to. The home
@@ -271,6 +272,7 @@ function GroupHome({ group, uid, onSwitch }: { group: MyGroup; uid: string; onSw
           renderItem={({ item: e }) => (
             <EntityCard
               label={e.title}
+              pending={isPendingWrite(e)}
               sub={formatDate(e.startDate, 'short')}
               icon="calendar-outline"
               imageUri={e.imageURL ?? e.villageCoverImage}

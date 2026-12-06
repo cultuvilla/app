@@ -15,6 +15,7 @@ import { useWatch } from '../../../lib/hooks/useWatch';
 import { useT } from '../../../lib/i18n';
 import { useEventTaskBadges } from '../../../lib/orgs/useEventTaskBadges';
 import { createEventHref, groupEventHref } from '../../../lib/navigation/routes';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 
 type OrgEvent = EventData & { id: string };
 type EventFilter = 'upcoming' | 'past';
@@ -67,6 +68,7 @@ export function GroupEvents({ org }: { org: OrganizationData & { id: string } })
           <EntityCard
             size={cardSize}
             label={e.title}
+            pending={isPendingWrite(e)}
             sub={formatDate(e.startDate, 'short')}
             icon="calendar-outline"
             imageUri={e.imageURL ?? e.villageCoverImage}

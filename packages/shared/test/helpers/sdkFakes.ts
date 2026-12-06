@@ -74,11 +74,21 @@ export function fakeWriteBatch(batch: Partial<Record<keyof WriteBatch, unknown>>
   return batch as unknown as WriteBatch;
 }
 
+/**
+ * The callbacks of an `onSnapshot` call, with or without the listen-options
+ * argument the `watch*` helpers pass (`includeMetadataChanges`).
+ */
+export function listenerArgs(args: unknown[]): { next: (snap: unknown) => void; error: (err: unknown) => void } {
+  const [, second, third, fourth] = args;
+  const [next, error] = typeof second === 'function' ? [second, third] : [third, fourth];
+  return { next: next as (snap: unknown) => void, error: error as (err: unknown) => void };
+}
+
 /** An `onSnapshot` implementation that emits `snapshot` once, synchronously. */
 export function emitOnce(snapshot: unknown): typeof onSnapshot {
-  const listen = (_target: unknown, next: (snap: unknown) => void) => {
-    next(snapshot);
+  const listen = (...args: unknown[]) => {
+    listenerArgs(args).next(snapshot);
     return () => undefined;
   };
-  return listen as unknown as typeof onSnapshot;
+  return listen;
 }

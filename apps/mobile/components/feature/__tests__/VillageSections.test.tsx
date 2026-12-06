@@ -92,3 +92,23 @@ describe('<EntityCard>', () => {
     });
   });
 });
+
+// A write queued on the phone shows in every listener before the server has
+// it; the card must not look like everything else (Matabuena, 2026-12-06).
+describe('<EntityCard pending>', () => {
+  it('says it is not sent yet in place of its second line, and speaks it', () => {
+    const { getByTestId, getByText, queryByText, getByLabelText } = render(
+      <EntityCard label="Torneo de Mus" sub="6 dic" icon="calendar-outline" pending onPress={jest.fn()} />,
+    );
+    expect(getByTestId('entity-card-pending')).toBeTruthy();
+    expect(getByText('Pendiente de enviar')).toBeTruthy();
+    expect(queryByText('6 dic')).toBeNull();
+    expect(getByLabelText('Torneo de Mus, Pendiente de enviar')).toBeTruthy();
+  });
+
+  it('shows its usual second line once the server has it', () => {
+    const { getByText, queryByTestId } = render(<EntityCard label="Torneo de Mus" sub="6 dic" icon="calendar-outline" />);
+    expect(getByText('6 dic')).toBeTruthy();
+    expect(queryByTestId('entity-card-pending')).toBeNull();
+  });
+});

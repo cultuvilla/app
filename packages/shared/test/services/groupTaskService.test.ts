@@ -125,7 +125,12 @@ describe('groupTaskService', () => {
 
   it('watchGroupTask listens to the one task', () => {
     watchGroupTask('org1', 't1', vi.fn(), vi.fn());
-    expect(onSnapshot).toHaveBeenCalledWith(expect.objectContaining({ _path: 'organizations/org1/tasks/t1' }), expect.anything(), expect.anything());
+    expect(onSnapshot).toHaveBeenCalledWith(
+      expect.objectContaining({ _path: 'organizations/org1/tasks/t1' }),
+      { includeMetadataChanges: true },
+      expect.anything(),
+      expect.anything(),
+    );
   });
 
   it('respondToTaskShift goes through the callable', async () => {

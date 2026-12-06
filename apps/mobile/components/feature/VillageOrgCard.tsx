@@ -5,6 +5,7 @@ import { EntityCard } from './VillageSections';
 import { orgHref } from '../../lib/navigation/routes';
 import { useT } from '../../lib/i18n';
 import { useVillageRefs } from '../../lib/orgs/useVillageRefs';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 
 const NONE: string[] = [];
 
@@ -32,6 +33,7 @@ export function VillageOrgCard({
   return (
     <EntityCard
       label={org.name}
+      pending={isPendingWrite(org)}
       sub={visitor && home ? t('organization.villages.from', { village: home.name }) : sub}
       icon={icon}
       imageUri={org.images[0] ?? null}

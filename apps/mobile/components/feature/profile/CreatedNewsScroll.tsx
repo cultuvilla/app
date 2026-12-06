@@ -5,6 +5,7 @@ import { EntityCard } from '../VillageSections';
 import { newsImageDownloadURL } from '@cultuvilla/shared/services/imageService';
 import { formatDate } from '@cultuvilla/shared/utils';
 import type { NewsPostData } from '@cultuvilla/shared/models/news/NewsPostDataModel';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 
 export type CreatedNews = NewsPostData & { id: string };
 
@@ -64,6 +65,7 @@ function NewsScrollCard({ post, onPress }: { post: CreatedNews; onPress: () => v
   return (
     <EntityCard
       label={post.title}
+      pending={isPendingWrite(post)}
       sub={formatDate(post.publishedAt ?? post.createdAt, 'short')}
       icon="newspaper-outline"
       imageUri={imageUri}

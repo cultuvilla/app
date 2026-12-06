@@ -25,6 +25,7 @@ import { EntityComments } from '../../../components/feature/EntityComments';
 import { EntityContributors } from '../../../components/feature/EntityContributors';
 import { useT } from '../../../lib/i18n';
 import { useWatch } from '../../../lib/hooks/useWatch';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 import { useShareDeepLink } from '../../../lib/deeplink/useShareDeepLink';
 import { useEntityCapabilities } from '../../../lib/auth/useEntityCapabilities';
 import { showAlert } from '../../../lib/dialogs';
@@ -163,6 +164,7 @@ function PlaceDetailScreen() {
       <EntityDetailScaffold
         loading={loading}
         notFound={!loading && !place}
+        pending={isPendingWrite(place)}
         imageUri={place?.images[0] ?? null}
         fallbackIcon={ENTITY_FALLBACK_ICON.place}
         actions={actions}

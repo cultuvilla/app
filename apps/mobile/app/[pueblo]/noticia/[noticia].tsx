@@ -12,6 +12,7 @@ import { EntityComments } from '../../../components/feature/EntityComments';
 import { useEntityCapabilities } from '../../../lib/auth/useEntityCapabilities';
 import { useT } from '../../../lib/i18n';
 import { useWatch } from '../../../lib/hooks/useWatch';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 import { useShareDeepLink } from '../../../lib/deeplink/useShareDeepLink';
 import { observability, OBSERVABILITY_EVENTS } from '@cultuvilla/shared';
 import { getNewsLink } from '@cultuvilla/shared/services/deepLinkService';
@@ -98,6 +99,7 @@ export default function NewsDetailScreen() {
     <EntityDetailScaffold
       loading={loading}
       notFound={!loading && !post}
+      pending={isPendingWrite(post)}
       imageUri={imageUrl}
       fallbackIcon={ENTITY_FALLBACK_ICON.news}
       actions={actions}

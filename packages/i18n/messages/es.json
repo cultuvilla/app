@@ -50,6 +50,7 @@
       "retry": "Reintentar"
     },
     "offline": "Sin conexión — mostrando datos guardados",
+    "pendingSync": "Pendiente de enviar",
     "remove": "Quitar",
     "errorTitle": "Error",
     "actionFailed": "No se pudo completar la acción.",
@@ -1076,6 +1077,10 @@
     "imageLabel": "Imagen",
     "addImage": "Añadir imagen",
     "changeImage": "Cambiar imagen",
+    "waitingForConnection": "Esperando conexión…",
+    "coverPendingLeaveTitle": "El cartel aún no se ha subido",
+    "coverPendingLeaveBody": "¿Salir igualmente?",
+    "coverPendingLeaveConfirm": "Salir",
     "stepBasics": "Lo básico",
     "stepWhen": "Cuándo y dónde",
     "stepDetails": "Detalles",

@@ -9,6 +9,7 @@ import { Section, EntityCard } from './VillageSections';
 import { useWatch } from '../../lib/hooks/useWatch';
 import { useT } from '../../lib/i18n';
 import { eventHref } from '../../lib/navigation/routes';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 
 type Event = EventData & { id: string };
 
@@ -39,6 +40,7 @@ export function OrgEventsSection({ orgId, includePrivate }: { orgId: string; inc
         renderItem={({ item: e }) => (
           <EntityCard
             label={e.title}
+            pending={isPendingWrite(e)}
             sub={formatDate(e.startDate, 'short')}
             icon="calendar-outline"
             imageUri={e.imageURL ?? e.villageCoverImage}

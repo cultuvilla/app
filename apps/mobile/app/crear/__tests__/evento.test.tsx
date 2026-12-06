@@ -22,8 +22,18 @@ jest.mock('../../../lib/firestoreErrorLog', () => ({
   withFirestoreErrorLog: (_label: string, fn: () => unknown) => fn(),
 }));
 const mockParams: { eventId?: string; villageId?: string; copyFrom?: string } = {};
+type MockBeforeRemove = (e: { preventDefault: () => void; data: { action: unknown } }) => void;
+const mockBeforeRemove: MockBeforeRemove[] = [];
+const mockNavigation = {
+  addListener: (_event: string, listener: MockBeforeRemove) => {
+    mockBeforeRemove.push(listener);
+    return () => undefined;
+  },
+  dispatch: jest.fn(),
+};
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn() },
+  useNavigation: () => mockNavigation,
   useLocalSearchParams: () => mockParams,
   Redirect: ({ href }: { href: string }) => {
     const { Text } = require('react-native');
@@ -518,6 +528,33 @@ describe('NewEventScreen cover upload', () => {
       expect.objectContaining({ filename: 'cover.jpg', contentType: 'image/jpeg' }),
     );
     expect(updateEvent).toHaveBeenCalledWith('e-1', { imageURL: 'https://cdn.test/cover.jpg' });
+  });
+
+  // The cover cannot queue on the phone the way the event write does: leaving
+  // while it is still on its way would lose it, so the screen asks first.
+  it('asks before leaving while the cover is still uploading, and not after', async () => {
+    let finishUpload: (url: string) => void = () => undefined;
+    (uploadEventImage as jest.Mock).mockImplementation(
+      () =>
+        new Promise<string>((resolve) => {
+          finishUpload = resolve;
+        }),
+    );
+    (showConfirm as jest.Mock).mockClear();
+    await fillFormAndSubmit(render(<NewEventScreen />), true);
+    await waitFor(() => expect(uploadEventImage).toHaveBeenCalled());
+
+    const leave = () => {
+      const e = { preventDefault: jest.fn(), data: { action: { type: 'GO_BACK' } } };
+      for (const listener of mockBeforeRemove) listener(e);
+      return e;
+    };
+    expect(leave().preventDefault).toHaveBeenCalled();
+    expect((showConfirm as jest.Mock).mock.calls.at(-1)?.[0]).toBe('event.coverPendingLeaveTitle');
+
+    finishUpload('https://cdn.test/cover.jpg');
+    await waitFor(() => expect(updateEvent).toHaveBeenCalledWith('e-1', { imageURL: 'https://cdn.test/cover.jpg' }));
+    expect(leave().preventDefault).not.toHaveBeenCalled();
   });
 
   // The regression: before the event id was stashed, a failed upload left the

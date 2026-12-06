@@ -36,6 +36,17 @@ describe('EntityDetailScaffold', () => {
     expect(queryByTestId('entity-view-count')).toBeTruthy();
   });
 
+  // A write still queued on the phone shows in the listener before the server
+  // has it; the screen must say so (Matabuena, 2026-12-06).
+  it('says when the entity is not on the server yet', () => {
+    const { queryByTestId, getByText, rerender } = render(
+      <EntityDetailScaffold loading={false} imageUri={null} fallbackIcon="image-outline" title="Fiestas" />,
+    );
+    expect(queryByTestId('entity-pending')).toBeNull();
+    rerender(<EntityDetailScaffold loading={false} imageUri={null} fallbackIcon="image-outline" title="Fiestas" pending />);
+    getByText('common.pendingSync');
+  });
+
   it('renders the not-found state', () => {
     const { getByText } = render(
       <EntityDetailScaffold loading={false} notFound imageUri={null} fallbackIcon="image-outline" />,

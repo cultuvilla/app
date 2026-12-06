@@ -45,7 +45,9 @@ vi.mock('firebase/firestore', async (importOriginal) => {
       state.ref = ref;
       return ref;
     },
-    onSnapshot: (_ref: unknown, next: (snap: Snap) => void, fail: (err: unknown) => void) => {
+    onSnapshot: (...args: unknown[]) => {
+      const [, maybeNext] = args;
+      const [next, fail] = (typeof maybeNext === 'function' ? args.slice(1) : args.slice(2)) as [(snap: Snap) => void, (err: unknown) => void];
       state.next = next;
       state.fail = fail;
       return state.unsubscribe;

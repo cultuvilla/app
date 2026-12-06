@@ -13,6 +13,7 @@ import type { EntityDetailAction } from '../../../../components/feature/EntityDe
 import { ENTITY_FALLBACK_ICON } from '../../../../lib/entities/registry';
 import { useT } from '../../../../lib/i18n';
 import { useWatch } from '../../../../lib/hooks/useWatch';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 import { useAuth } from '../../../../lib/auth/useAuth';
 import { useRegisterGate } from '../../../../lib/auth/RegisterGateContext';
 import { useOrgCapabilities } from '../../../../lib/auth/useOrgCapabilities';
@@ -230,6 +231,7 @@ export default function OrgDetailScreen() {
     <EntityDetailScaffold
       loading={loading}
       notFound={!loading && !org}
+      pending={isPendingWrite(org)}
       imageUri={org?.images[0] ?? null}
       fallbackIcon={ENTITY_FALLBACK_ICON.organization}
       actions={actions}

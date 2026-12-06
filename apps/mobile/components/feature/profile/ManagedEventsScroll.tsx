@@ -6,6 +6,7 @@ import {
   isEventOngoing,
   type EventData,
 } from '@cultuvilla/shared/models/event/EventDataModel';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 
 export type ManagedEvent = EventData & { id: string };
 
@@ -53,6 +54,7 @@ export function ManagedEventsScroll({
         return (
           <EntityCard
             label={item.title}
+            pending={isPendingWrite(item)}
             sub={isOngoing ? ongoingLabel : formatDate(item.startDate, 'short')}
             icon="calendar-outline"
             imageUri={item.imageURL ?? item.villageCoverImage}

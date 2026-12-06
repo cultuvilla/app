@@ -31,6 +31,7 @@ import { useT } from '../../lib/i18n';
 import { useCallable } from '../../lib/useCallable';
 import { withFirestoreErrorLog } from '../../lib/firestoreErrorLog';
 import { showConfirm } from '../../lib/dialogs';
+import { useLeaveGuard } from '../../lib/navigation/useLeaveGuard';
 import { pickImageAsBlob } from '../../lib/images';
 import { getMunicipality } from '@cultuvilla/shared/services/municipalityService';
 import { escudoThumbDisplayUrl } from '@cultuvilla/shared/models/municipality';
@@ -487,83 +488,104 @@ export default function NewEventScreen() {
   const createdEventIdsRef = useRef<string[] | null>(null);
   // Same for the checklist: a retry never writes it twice.
   const tasksCreatedRef = useRef(false);
+  // A cover not yet in Storage. The event write queues on the phone and reaches
+  // the server by itself; the cover does not, so leaving now would lose it.
+  const coverInFlightRef = useRef(false);
 
-  const { fire: submit, isPending } = useCallable({
+  const { fire: submit, isPending, isSlow } = useCallable({
     operation: editMode ? 'event:update' : 'event:create',
-    callable: async () => {
-      if (!municipalityId || !user || !startDate) return;
-      // coords is validated non-null before submit() is reachable
-      const ready = { ...draft, startDate, coords: coords! };
-
-      // ── Edit: patch the existing event; only touch the cover if replaced ──
-      if (editMode && eventId) {
-        await updateEvent(eventId, buildEventUpdate(ready, derived, { villageName: municipalityName }));
-        if (cover) {
-          const url = await uploadEventImage(municipalityId, eventId, {
-            blob: cover.blob,
-            filename: 'cover.jpg',
-            contentType: cover.contentType,
-          });
-          await updateEvent(eventId, { imageURL: url });
-        }
-        return eventId;
-      }
-
-      // ── Create ────────────────────────────────────────────────────────────
-      // Creating the event and uploading its cover are two round-trips, and the
-      // upload is the one that fails on a weak link (a 5 MB image outlives the
-      // Storage SDK's own retry budget). The event exists by then, so a retry
-      // has to finish *that* event — re-running createEvent would leave the
-      // user with a duplicate for every failed attempt. The id survives in a
-      // ref for exactly as long as the form does.
-      let newIds = createdEventIdsRef.current;
-      if (!newIds) {
-        const input = buildEventCreateInput(ready, derived, {
-          uid: user.uid,
-          municipalityId,
-          villageName: municipalityName,
-          villageCoordinates: municipalityCoordinates,
-          hasNewCover: !!cover,
-        });
-        newIds = derived.seriesRule
-          ? await createEventSeries({ ...input, endDate: derived.slotEnd }, derived.seriesRule)
-          : [await createEvent(input)];
-        createdEventIdsRef.current = newIds;
-      }
-      const [firstId] = newIds;
-      if (!firstId) return;
-      // The checklist hangs off the first occurrence, the one the group plans.
-      const tasks = taskRows.filter((r) => r.title.trim() !== '');
-      if (tasksOffered && tasksEnabled && taskOrg && tasks.length > 0 && !tasksCreatedRef.current) {
-        const today = madridDayKey(new Date());
-        await createGroupTasks(
-          taskOrg,
-          tasks.map((r) =>
-            repeatsYearly && r.month !== null
-              ? yearlyEventTask({ title: r.title.trim(), month: r.month }, { today, eventId: firstId })
-              : { title: r.title.trim(), dueOn: r.dueOn ? madridDayKey(r.dueOn) : null, eventId: firstId },
-          ),
-          user.uid,
-        );
-        tasksCreatedRef.current = true;
-      }
-      if (cover) {
-        // One upload, under the first occurrence; the rest point at it.
-        const url = await uploadEventImage(municipalityId, firstId, {
-          blob: cover.blob,
-          filename: 'cover.jpg',
-          contentType: cover.contentType,
-        });
-        if (newIds.length === 1) await updateEvent(firstId, { imageURL: url });
-        else await setEventsImage(newIds, url);
-      }
-      return firstId;
+    callable: () => {
+      coverInFlightRef.current = cover !== null;
+      return save().finally(() => {
+        coverInFlightRef.current = false;
+      });
     },
     onSuccess: (id) => {
       if (id) router.replace(eventHref({ id, title, villageSlug, visibilityOrgId }));
     },
     swallow: true,
   });
+
+  useLeaveGuard(
+    () => coverInFlightRef.current,
+    (leave) =>
+      showConfirm(t('event.coverPendingLeaveTitle'), t('event.coverPendingLeaveBody'), leave, {
+        confirmText: t('event.coverPendingLeaveConfirm'),
+        cancelText: t('common.cancel'),
+      }),
+  );
+
+  async function save(): Promise<string | undefined> {
+    if (!municipalityId || !user || !startDate) return;
+    // coords is validated non-null before submit() is reachable
+    const ready = { ...draft, startDate, coords: coords! };
+
+    // ── Edit: patch the existing event; only touch the cover if replaced ──
+    if (editMode && eventId) {
+      await updateEvent(eventId, buildEventUpdate(ready, derived, { villageName: municipalityName }));
+      if (cover) {
+        const url = await uploadEventImage(municipalityId, eventId, {
+          blob: cover.blob,
+          filename: 'cover.jpg',
+          contentType: cover.contentType,
+        });
+        coverInFlightRef.current = false;
+        await updateEvent(eventId, { imageURL: url });
+      }
+      return eventId;
+    }
+
+    // ── Create ────────────────────────────────────────────────────────────
+    // Creating the event and uploading its cover are two round-trips, and the
+    // upload is the one that fails on a weak link (a 5 MB image outlives the
+    // Storage SDK's own retry budget). The event exists by then, so a retry
+    // has to finish *that* event — re-running createEvent would leave the
+    // user with a duplicate for every failed attempt. The id survives in a
+    // ref for exactly as long as the form does.
+    let newIds = createdEventIdsRef.current;
+    if (!newIds) {
+      const input = buildEventCreateInput(ready, derived, {
+        uid: user.uid,
+        municipalityId,
+        villageName: municipalityName,
+        villageCoordinates: municipalityCoordinates,
+        hasNewCover: !!cover,
+      });
+      newIds = derived.seriesRule
+        ? await createEventSeries({ ...input, endDate: derived.slotEnd }, derived.seriesRule)
+        : [await createEvent(input)];
+      createdEventIdsRef.current = newIds;
+    }
+    const [firstId] = newIds;
+    if (!firstId) return;
+    // The checklist hangs off the first occurrence, the one the group plans.
+    const tasks = taskRows.filter((r) => r.title.trim() !== '');
+    if (tasksOffered && tasksEnabled && taskOrg && tasks.length > 0 && !tasksCreatedRef.current) {
+      const today = madridDayKey(new Date());
+      await createGroupTasks(
+        taskOrg,
+        tasks.map((r) =>
+          repeatsYearly && r.month !== null
+            ? yearlyEventTask({ title: r.title.trim(), month: r.month }, { today, eventId: firstId })
+            : { title: r.title.trim(), dueOn: r.dueOn ? madridDayKey(r.dueOn) : null, eventId: firstId },
+        ),
+        user.uid,
+      );
+      tasksCreatedRef.current = true;
+    }
+    if (cover) {
+      // One upload, under the first occurrence; the rest point at it.
+      const url = await uploadEventImage(municipalityId, firstId, {
+        blob: cover.blob,
+        filename: 'cover.jpg',
+        contentType: cover.contentType,
+      });
+      coverInFlightRef.current = false;
+      if (newIds.length === 1) await updateEvent(firstId, { imageURL: url });
+      else await setEventsImage(newIds, url);
+    }
+    return firstId;
+  }
 
   // Edit mode is organizer-gated (mirrors the event update rules); a
   // non-organizer who deep-links here is sent back to the public detail.
@@ -1205,7 +1227,9 @@ export default function NewEventScreen() {
         <Stepper
           steps={steps}
           onComplete={handleComplete}
-          submitLabel={editMode ? t('common.save') : t('event.createEvent')}
+          submitLabel={
+            isSlow ? t('event.waitingForConnection') : editMode ? t('common.save') : t('event.createEvent')
+          }
           loading={isPending}
           allStepsReachable={editMode}
           primaryTestID="event-form-primary"
