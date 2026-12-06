@@ -389,7 +389,11 @@ const config: ExpoConfig = {
     [
       'expo-notifications',
       {
-        // Tints the small status-bar icon on Android.
+        // Android draws the status-bar icon from the alpha channel alone, so
+        // the full-colour app icon showed as a solid white circle. This is
+        // the logo as a white silhouette on transparent; `color` tints it in
+        // the expanded notification.
+        icon: './assets/notification-icon.png',
         color: '#bb5d3a',
         // The channel a push lands in if it arrives before the app has ever
         // run and created its own (see ensureAndroidChannels). Every push the
