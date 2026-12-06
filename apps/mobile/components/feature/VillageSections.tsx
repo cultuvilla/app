@@ -206,6 +206,7 @@ function BigCard({
   statBadge,
   size = CARD_W,
   progressBadge,
+  pending = false,
   onPress,
 }: {
   label: string;
@@ -236,9 +237,16 @@ function BigCard({
   size?: number;
   /** Top-left, e.g. the tasks done of an event's checklist. */
   progressBadge?: ProgressBadge;
+  /**
+   * Saved on this phone but not yet on the server (`isPendingWrite`). The
+   * second line says so in place of its usual text until the server confirms.
+   */
+  pending?: boolean;
   onPress?: () => void;
 }) {
   const { t } = useT();
+  const secondLine = pending ? t('common.pendingSync') : secondary;
+  const secondLineTestID = pending ? 'entity-card-pending' : undefined;
   const topRightBadge = statBadge && statBadge.count > 0
     ? statBadge
     : commentCount && commentCount > 0
@@ -249,7 +257,7 @@ function BigCard({
   const spokenCount = topRightBadge
     ? t(`entityCard.a11y.${topRightBadge.spoken}.${topRightBadge.count === 1 ? 'one' : 'other'}`, { count: topRightBadge.count })
     : null;
-  const accessibilityLabel = [label, secondary, spokenCount, progressBadge?.spoken].filter(Boolean).join(', ');
+  const accessibilityLabel = [label, secondLine, spokenCount, progressBadge?.spoken].filter(Boolean).join(', ');
 
   const body = crest ? (
     <View
@@ -288,9 +296,9 @@ function BigCard({
         <Text variant="body" className="font-medium" numberOfLines={2}>
           {label}
         </Text>
-        {secondary ? (
-          <Text variant="bodySm" tone="muted" numberOfLines={1} style={{ marginTop: 2 }}>
-            {secondary}
+        {secondLine ? (
+          <Text testID={secondLineTestID} variant="bodySm" tone="muted" numberOfLines={1} style={{ marginTop: 2 }}>
+            {secondLine}
           </Text>
         ) : null}
       </View>
@@ -375,13 +383,14 @@ function BigCard({
         <Text variant="body" className="font-medium" numberOfLines={2} style={{ color: colors.light.fg['on-media'] }}>
           {label}
         </Text>
-        {secondary ? (
+        {secondLine ? (
           <Text
+            testID={secondLineTestID}
             variant="bodySm"
             numberOfLines={1}
             style={{ color: 'rgba(255,255,255,0.85)', marginTop: 2 }}
           >
-            {secondary}
+            {secondLine}
           </Text>
         ) : null}
       </View>
@@ -438,6 +447,7 @@ export function EntityCard({
   statBadge,
   size,
   progressBadge,
+  pending,
   onPress,
 }: {
   label: string;
@@ -453,6 +463,8 @@ export function EntityCard({
   statBadge?: StatBadge;
   size?: number;
   progressBadge?: ProgressBadge;
+  /** Not yet on the server — see BigCard. */
+  pending?: boolean;
   onPress?: () => void;
 }) {
   return (
@@ -467,6 +479,7 @@ export function EntityCard({
       statBadge={statBadge}
       size={size}
       progressBadge={progressBadge}
+      pending={pending}
       onPress={onPress}
     />
   );

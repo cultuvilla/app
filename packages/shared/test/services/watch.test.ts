@@ -4,6 +4,7 @@ import {
   watchCount,
   watchDoc,
   forbiddenAsEmpty,
+  isPendingWrite,
   watchDocsByIds,
   watchMerged,
   watchQuery,
@@ -16,7 +17,7 @@ type SnapshotCallback = (snap: unknown) => void;
 const snapshots = vi.hoisted(() => ({ next: undefined as ((snap: unknown) => void) | undefined }));
 
 vi.mock('../../src/firebase/sdk/firestore', () => ({
-  onSnapshot: (_target: unknown, onNext: SnapshotCallback) => {
+  onSnapshot: (_target: unknown, _options: unknown, onNext: SnapshotCallback) => {
     snapshots.next = onNext;
     return () => undefined;
   },
@@ -211,5 +212,76 @@ describe('forbiddenAsEmpty', () => {
     forbiddenAsEmpty('test', failingPart('firestore/unavailable'))(onNext, onError);
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onNext).not.toHaveBeenCalled();
+  });
+});
+
+// Offline-first shows a write in every listener the moment it is made, before
+// the server has it. A row the server has not confirmed must say so, or the
+// phone shows an event the server never got (Matabuena, 2026-12-06).
+describe('pending writes', () => {
+  const doc = (id: string, pending: boolean) => ({
+    id,
+    data: () => ({ n: 1 }),
+    metadata: { hasPendingWrites: pending },
+  });
+  const querySnap = (docs: ReturnType<typeof doc>[], changes: number) => ({
+    docs,
+    docChanges: () => Array.from({ length: changes }),
+    metadata: { hasPendingWrites: docs.some((d) => d.metadata.hasPendingWrites) },
+  });
+
+  it('marks only the query rows the server has not confirmed', () => {
+    const onNext = vi.fn();
+    watchQuery({} as Query<{ n: number }>, onNext, vi.fn());
+    snapshots.next?.(querySnap([doc('a', true), doc('b', false)], 2));
+    const [rows] = onNext.mock.calls[0] as [{ id: string }[]];
+    expect(rows.map(isPendingWrite)).toEqual([true, false]);
+  });
+
+  it('keeps the mark through a spread but never as a field a write would carry', () => {
+    const onNext = vi.fn();
+    watchQuery({} as Query<{ n: number }>, onNext, vi.fn());
+    snapshots.next?.(querySnap([doc('a', true)], 1));
+    const [[row]] = onNext.mock.calls[0] as [[{ id: string }]];
+    expect(isPendingWrite({ ...row, extra: 1 })).toBe(true);
+    expect(Object.keys(row)).toEqual(['id', 'n']);
+    expect(JSON.parse(JSON.stringify(row))).toEqual({ id: 'a', n: 1 });
+  });
+
+  it('re-emits when the server confirms a write that changed no data', () => {
+    const onNext = vi.fn();
+    watchQuery({} as Query<{ n: number }>, onNext, vi.fn());
+    snapshots.next?.(querySnap([doc('a', true)], 1));
+    snapshots.next?.(querySnap([doc('a', false)], 0));
+    expect(onNext).toHaveBeenCalledTimes(2);
+    const [rows] = onNext.mock.calls[1] as [{ id: string }[]];
+    expect(isPendingWrite(rows[0])).toBe(false);
+  });
+
+  it('skips a cache-to-server flip that changes nothing', () => {
+    const onNext = vi.fn();
+    watchQuery({} as Query<{ n: number }>, onNext, vi.fn());
+    snapshots.next?.(querySnap([doc('a', false)], 1));
+    snapshots.next?.(querySnap([doc('a', false)], 0));
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('emits the first answer even when it is empty', () => {
+    const onNext = vi.fn();
+    watchQuery({} as Query<{ n: number }>, onNext, vi.fn());
+    snapshots.next?.(querySnap([], 0));
+    expect(onNext).toHaveBeenCalledWith([]);
+  });
+
+  it('marks a pending doc', () => {
+    const onNext = vi.fn();
+    watchDoc({} as DocumentReference<{ n: number }>, onNext, vi.fn());
+    snapshots.next?.({ id: 'a', exists: () => true, data: () => ({ n: 1 }), metadata: { hasPendingWrites: true } });
+    expect(isPendingWrite(onNext.mock.calls[0]?.[0])).toBe(true);
+  });
+
+  it('reads anything else as confirmed', () => {
+    expect(isPendingWrite(null)).toBe(false);
+    expect(isPendingWrite({ id: 'a' })).toBe(false);
   });
 });

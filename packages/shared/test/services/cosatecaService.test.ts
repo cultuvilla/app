@@ -149,7 +149,7 @@ describe('cosatecaService', () => {
   it('watchCosaRequestsToAnswer merges my cosas with the groups I run, newest first, once all answer', () => {
     const listeners: ((snap: unknown) => void)[] = [];
     const errors: ((e: unknown) => void)[] = [];
-    vi.mocked(onSnapshot).mockImplementation(((_q: unknown, next: (s: unknown) => void, err: (e: unknown) => void) => {
+    vi.mocked(onSnapshot).mockImplementation(((_q: unknown, _options: unknown, next: (s: unknown) => void, err: (e: unknown) => void) => {
       listeners.push(next);
       errors.push(err);
       return () => undefined;
@@ -184,7 +184,7 @@ describe('cosatecaService', () => {
 
   it('watchCosaRequestsToAnswer leaves out a booking whose slot has started', () => {
     const listeners: ((snap: unknown) => void)[] = [];
-    vi.mocked(onSnapshot).mockImplementation(((_q: unknown, next: (s: unknown) => void) => {
+    vi.mocked(onSnapshot).mockImplementation(((_q: unknown, _options: unknown, next: (s: unknown) => void) => {
       listeners.push(next);
       return () => undefined;
     }) as never);

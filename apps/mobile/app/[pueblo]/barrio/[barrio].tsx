@@ -20,6 +20,7 @@ import { DetailSectionHeading } from '../../../components/feature/DetailSectionH
 import { EntityComments } from '../../../components/feature/EntityComments';
 import { useT } from '../../../lib/i18n';
 import { useWatch } from '../../../lib/hooks/useWatch';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 import { useShareDeepLink } from '../../../lib/deeplink/useShareDeepLink';
 import { useAuth } from '../../../lib/auth/useAuth';
 import { useEntityCapabilities } from '../../../lib/auth/useEntityCapabilities';
@@ -97,6 +98,7 @@ function BarrioDetailScreen() {
     <EntityDetailScaffold
       loading={loading}
       notFound={!loading && !barrio}
+      pending={isPendingWrite(barrio)}
       imageUri={barrio?.images[0] ?? null}
       fallbackIcon={ENTITY_FALLBACK_ICON.barrio}
       actions={actions}

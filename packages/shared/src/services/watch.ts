@@ -23,6 +23,37 @@ function allAnswered<T>(parts: (T[] | undefined)[]): parts is T[][] {
   return parts.every((rows) => rows !== undefined);
 }
 
+/**
+ * Marks a row the device holds but the server has not confirmed yet — a write
+ * still queued on the phone (offline-first: the native SDK shows a write in
+ * every listener the moment it is made). A symbol key, so it survives a spread
+ * (`{ ...row }`) but is never written back: Firestore and the Zod converters
+ * only see string keys.
+ */
+const PENDING_WRITE = Symbol('cultuvilla.pendingWrite');
+
+/** Whether `row` came from a `watch*` read and the server has not confirmed it yet. */
+export function isPendingWrite(row: unknown): boolean {
+  return typeof row === 'object' && row !== null && (row as Record<symbol, unknown>)[PENDING_WRITE] === true;
+}
+
+function withPending<R extends object>(row: R, pending: boolean): R {
+  if (pending) Object.defineProperty(row, PENDING_WRITE, { value: true, enumerable: true });
+  return row;
+}
+
+/**
+ * Metadata changes are what tell a listener a queued write reached the server:
+ * without them, a write the server accepts unchanged never re-emits, and the
+ * row would read as pending forever.
+ */
+const LISTEN = { includeMetadataChanges: true } as const;
+
+/** A snapshot's pending flag; read loosely, since test fakes and SDK shims may omit metadata. */
+function hasPendingWrites(snap: { metadata?: { hasPendingWrites?: boolean } }): boolean {
+  return snap.metadata?.hasPendingWrites === true;
+}
+
 function asError(err: unknown): Error {
   return err instanceof Error ? err : new Error(String(err));
 }
@@ -55,9 +86,19 @@ export function watchQueryWith<T, R>(
   onNext: (value: R) => void,
   onError: WatchError,
 ): Unwatch {
+  let emitted = false;
+  let hadPending = false;
   return onSnapshot(
     q,
+    LISTEN,
     (snap) => {
+      // Listening to metadata also wakes on every cache ↔ server flip; with no
+      // data change and nothing pending either side, there is nothing new to read.
+      const pending = hasPendingWrites(snap);
+      const changed = typeof snap.docChanges === 'function' ? snap.docChanges().length > 0 : true;
+      if (emitted && !changed && !pending && !hadPending) return;
+      emitted = true;
+      hadPending = pending;
       readOrReport(() => read(snap.docs), onNext, onError);
     },
     (err: unknown) => {
@@ -71,7 +112,12 @@ export function watchQuery<T>(
   onNext: (rows: (T & { id: string })[]) => void,
   onError: WatchError,
 ): Unwatch {
-  return watchQueryWith(q, (docs) => docs.map((d) => ({ id: d.id, ...d.data() })), onNext, onError);
+  return watchQueryWith(
+    q,
+    (docs) => docs.map((d) => withPending({ id: d.id, ...d.data() }, hasPendingWrites(d))),
+    onNext,
+    onError,
+  );
 }
 
 /**
@@ -90,6 +136,7 @@ export function watchDoc<T>(
 ): Unwatch {
   return onSnapshot(
     ref,
+    LISTEN,
     (snap) => {
       // Check existence before `data()`: the native SDK runs the converter on a
       // missing doc too, and the strict schema throws on its empty data.
@@ -97,7 +144,9 @@ export function watchDoc<T>(
         () => {
           if (!snap.exists()) return null;
           const data = snap.data();
-          return data === undefined ? null : { id: snap.id, ...data };
+          return data === undefined
+            ? null
+            : withPending({ id: snap.id, ...data }, hasPendingWrites(snap));
         },
         onNext,
         onError,

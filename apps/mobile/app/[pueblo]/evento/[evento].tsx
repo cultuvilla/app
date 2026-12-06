@@ -40,6 +40,7 @@ import { buildNameWithNickname } from '@cultuvilla/shared/models/person/PersonDa
 import { formatDate, buildGoogleCalendarUrl } from '@cultuvilla/shared/utils';
 import { useT } from '../../../lib/i18n';
 import { useWatch } from '../../../lib/hooks/useWatch';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 import { eventEndBoundary, isPrivateEvent } from '@cultuvilla/shared/models/event/EventDataModel';
 import type { EventData } from '@cultuvilla/shared/models/event/EventDataModel';
 import type { PersonData } from '@cultuvilla/shared/models/person/PersonDataModel';
@@ -147,6 +148,7 @@ export default function EventDetailScreen() {
     <EntityDetailScaffold
       loading={status === 'loading'}
       notFound={status !== 'loading' && !event}
+      pending={isPendingWrite(event)}
       imageUri={event?.imageURL ?? null}
       fallbackImageUri={event?.villageCoverImage ?? null}
       fallbackIcon={ENTITY_FALLBACK_ICON.event}

@@ -24,6 +24,7 @@ import { CreatedNewsScroll } from './CreatedNewsScroll';
 import { useProfileData } from '../../../lib/profile/useProfileData';
 import { useAmbassadorVillages } from '../../../lib/hooks/useAmbassadorVillages';
 import { useCallableErrorHandler } from '../../../lib/callableError';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 
 export interface ProfileViewProps {
   uid: string;
@@ -192,6 +193,7 @@ export function ProfileView({
             <EntityCard
               key={o.id}
               label={o.name}
+              pending={isPendingWrite(o)}
               sub={t(`profile.orgRole.${o.role}`)}
               icon="business-outline"
               imageUri={o.imageURL}
@@ -211,6 +213,7 @@ export function ProfileView({
             <EntityCard
               key={o.id}
               label={o.name}
+              pending={isPendingWrite(o)}
               sub={t(`profile.orgRole.${o.role}`)}
               icon="people-circle-outline"
               imageUri={o.imageURL}

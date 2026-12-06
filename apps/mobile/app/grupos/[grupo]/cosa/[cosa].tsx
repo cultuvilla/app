@@ -29,6 +29,7 @@ import { MyReservas, ReservaBlackouts, ReservaBooking } from '../../../../compon
 import { useAuth } from '../../../../lib/auth/useAuth';
 import { showAlert, showConfirm } from '../../../../lib/dialogs';
 import { useWatch } from '../../../../lib/hooks/useWatch';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 import { useT } from '../../../../lib/i18n';
 import { groupCosaRequestHref } from '../../../../lib/navigation/routes';
 import { cosaAvailabilityLabel, cosaHeldSinceLabel, cosaOwnerLabel, cosatecaErrorMessage } from '../../../../lib/orgs/cosateca';
@@ -186,6 +187,7 @@ export default function CosaScreen() {
     <>
       <EntityDetailScaffold
         loading={false}
+        pending={isPendingWrite(cosa)}
         imageUri={cosa.imageURL ?? null}
         fallbackIcon="cube-outline"
         actions={actions}

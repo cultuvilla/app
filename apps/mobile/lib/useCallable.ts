@@ -4,7 +4,7 @@
 // `isPending` flag — bind buttons' `disabled={isPending}` to kill the
 // rapid-tap double-fire bug for free.
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { getMessages, lookup } from '@cultuvilla/i18n';
@@ -12,6 +12,13 @@ import {
   useCallableErrorHandler,
   type ShowCallableErrorOptions,
 } from './callableError';
+
+/**
+ * How long an action may run before `isSlow`. A Firestore write on a weak link
+ * does not fail — it waits for the server — so past this the button should say
+ * it is waiting for a connection rather than spin in silence.
+ */
+export const SLOW_AFTER_MS = 8_000;
 
 // The last-resort alert must work where useT() would throw: outside the
 // I18nProvider during early boot, as the error handler itself allows.
@@ -41,12 +48,23 @@ export interface UseCallableReturn<TArgs extends unknown[], TResult> {
   /** Invoke the wrapped callable. Sets `isPending` true while in flight. */
   fire: (...args: TArgs) => Promise<TResult | undefined>;
   isPending: boolean;
+  /** Still pending after {@link SLOW_AFTER_MS}: most likely waiting on the connection. */
+  isSlow: boolean;
 }
 
 export function useCallable<TArgs extends unknown[], TResult>(
   options: UseCallableOptions<TArgs, TResult>,
 ): UseCallableReturn<TArgs, TResult> {
   const [isPending, setIsPending] = useState(false);
+  const [isSlow, setIsSlow] = useState(false);
+  useEffect(() => {
+    if (!isPending) {
+      setIsSlow(false);
+      return;
+    }
+    const timer = setTimeout(() => setIsSlow(true), SLOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [isPending]);
   const showCallableError = useCallableErrorHandler();
 
   // Stash latest options in a ref so `fire`'s identity stays stable.
@@ -101,5 +119,5 @@ export function useCallable<TArgs extends unknown[], TResult>(
     [showCallableError],
   );
 
-  return { fire, isPending };
+  return { fire, isPending, isSlow };
 }

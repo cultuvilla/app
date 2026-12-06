@@ -13,7 +13,7 @@ vi.mock('../../src/firebase/refs/client', () => ({
   eventDoc: vi.fn(() => ({})),
 }));
 vi.mock('../../src/firebase/sdk/firestore', () => ({
-  onSnapshot: (_q: unknown, next: Listener['next'], error: Listener['error']) => {
+  onSnapshot: (_q: unknown, _options: unknown, next: Listener['next'], error: Listener['error']) => {
     listeners.push({ next, error });
     return () => undefined;
   },

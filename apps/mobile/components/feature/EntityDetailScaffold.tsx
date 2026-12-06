@@ -37,6 +37,8 @@ export type EntityDetailScaffoldProps = {
   title?: string;
   /** The entity's `readCount`, passed only when the viewer can edit it; `null` hides the line. */
   viewCount?: number | null;
+  /** Saved on this phone but not yet on the server (`isPendingWrite`). */
+  pending?: boolean;
   children?: ReactNode;
   /** Absolutely-positioned bottom affordance (register / join). Styles must
    * live on `style`, not `className`, to render on RN-Web. */
@@ -57,6 +59,7 @@ export function EntityDetailScaffold({
   actions = [],
   title,
   viewCount = null,
+  pending = false,
   children,
   fab,
   scrollContentClassName = 'pb-10',
@@ -113,6 +116,11 @@ export function EntityDetailScaffold({
               />
               <VStack gap={3} className="p-4">
                 {title ? <Text variant="h1">{title}</Text> : null}
+                {pending ? (
+                  <Text testID="entity-pending" variant="bodySm" tone="muted">
+                    {t('common.pendingSync')}
+                  </Text>
+                ) : null}
                 {viewCount !== null ? <EntityViewCount count={viewCount} /> : null}
                 <DetailScrollProvider scrollRef={scrollRef}>{children}</DetailScrollProvider>
               </VStack>

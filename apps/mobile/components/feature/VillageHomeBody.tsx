@@ -75,6 +75,7 @@ import { VillageCosatecaEntry } from './groups/cosateca/VillageCosatecaEntry';
 import { VillageOrgCard } from './VillageOrgCard';
 import { FirstStepsCard } from './FirstStepsCard';
 import { isVillageWithoutPosts, showAmbassadorAsk } from '../../lib/village/firstSteps';
+import { isPendingWrite } from '@cultuvilla/shared/services/watch';
 
 export interface VillageHomeBodyProps {
   data: VillageHomeState;
@@ -471,6 +472,7 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
           renderItem={({ item: e }) => (
             <EntityCard
               label={e.title}
+              pending={isPendingWrite(e)}
               sub={formatDate(e.startDate, 'short')}
               icon="calendar-outline"
               imageUri={e.imageURL ?? e.villageCoverImage}
@@ -495,6 +497,7 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
             <EntityCard
               key={p.id}
               label={String(p.year)}
+              pending={isPendingWrite(p)}
               sub={[p.title, formatFestivalPosterDates(p)].filter(Boolean).join(' · ') || undefined}
               icon="image-outline"
               imageUri={p.images[0] ?? null}
@@ -526,6 +529,7 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
               renderItem={({ item: b }) => (
                 <EntityCard
                   label={b.name}
+                  pending={isPendingWrite(b)}
                   sub={[
                     b.isSeat ? t('village.admin.barrios.seat') : null,
                     t('village.admin.barrios.residentCount', { count: b.residentCount }),
@@ -553,6 +557,7 @@ export function VillageHomeBody({ data, reload }: VillageHomeBodyProps) {
             <EntityCard
               key={p.id}
               label={p.name}
+              pending={isPendingWrite(p)}
               icon="location-outline"
               imageUri={p.images[0] ?? null}
               commentCount={p.kind === 'cemetery' ? undefined : p.commentCount}
@@ -685,6 +690,7 @@ function NewsEntityCard({
   return (
     <EntityCard
       label={post.title}
+      pending={isPendingWrite(post)}
       sub={t(`news.compose.category.${post.category}`)}
       icon="newspaper-outline"
       imageUri={imageUri}
