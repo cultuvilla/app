@@ -247,10 +247,21 @@ env:
       EMAIL: e2e-user@cultuvilla.test
       PASSWORD: ${PASSWORD}
 - openLink: 'cultuvilla://${VILLAGE_SLUG}/entidad/_${output.orgId}'
+# The founder is a member of an 'otros' group (it keeps a socio roster) who has
+# not answered the contact question, so its card renders, late, above the join
+# requests. Scrolling before it lands found the row and the card then pushed it
+# off screen before the tap (android-e2e 47261967426, 2026-12-04).
+- extendedWaitUntil:
+    visible:
+      id: 'socio-consent-card'
+    timeout: 45000
+- waitForAnimationToEnd:
+    timeout: 5000
 - scrollUntilVisible:
     element:
       id: 'approve-join-${output.orgId}-${JOINER_UID}'
     direction: DOWN
+    centerElement: true
     timeout: 45000
 - waitForAnimationToEnd:
     timeout: 5000
