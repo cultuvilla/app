@@ -12,9 +12,7 @@ Read this top-down: **Actionable now** is what a batch can pick up today; the re
 
 ## Actionable now
 
-| Plan | Pri | Landed | Advanced | Next |
-|---|---|---|---|---|
-| [e2e-callable-cold-start](ongoing/e2e-callable-cold-start.md) | medium | n/a | this cycle \* | find why a callable warmed at suite start is cold again ~10 min later (ios-e2e run 46299996779, flow 11: sendAuthOtpCode 18.3 s), warm just before each flow's first callable or keep workers alive, and prove it on 3 ios-e2e runs |
+_None._
 
 ## Waiting on release 1.14.0
 
