@@ -1,4 +1,4 @@
-import { createContext, useCallback, useEffect, useReducer, useRef, type ReactNode } from 'react';
+import { createContext, useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Linking, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
@@ -176,6 +176,7 @@ function getEmailLinkContinueUrl(): string {
  * outlives the deadline is pruned when the platform reports its token dead.
  */
 export const SIGN_OUT_CLEANUP_TIMEOUT_MS = 3000;
+const UNMOUNT_TIMEOUT_MS = 1000;
 
 function settleWithin(work: Promise<unknown>, ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -737,10 +738,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signInWithEmailAndPassword(getAuth(), email, devLogin.password);
   };
 
+  // Sign-out ends in `terminate` + a JS restart. Any Firestore call a screen
+  // makes once terminate has started reaches a client that is shutting down,
+  // and on Android the native SDK throws on the module thread — fatal in the
+  // bridgeless runtime, so the app is left on a blank screen instead of
+  // restarting. The auth flip is what makes screens call again (a hook keyed
+  // on the uid re-subscribes), so the screens are gone before it: the
+  // provider renders nothing until the restart, and only once that render has
+  // committed — every listener's cleanup run — does auth flip.
+  const [signingOut, setSigningOut] = useState(false);
+  const unmountedRef = useRef<(() => void) | null>(null);
+
+  const unmountScreens = (): Promise<void> =>
+    new Promise<void>((resolve) => {
+      unmountedRef.current = resolve;
+      setSigningOut(true);
+    });
+
   const signOut = async (): Promise<void> => {
     await teardownSession();
-    await fbSignOut(getAuth());
-    await clearLocalCacheAndRestart();
+    // Bounded like the rest of the cleanup: a commit that never comes (no
+    // provider on screen, a test renderer holding updates) must not leave the
+    // user stuck signed in.
+    await settleWithin(unmountScreens(), UNMOUNT_TIMEOUT_MS);
+    try {
+      await fbSignOut(getAuth());
+      await clearLocalCacheAndRestart();
+    } catch (error) {
+      setSigningOut(false);
+      throw error;
+    }
   };
   signOutRef.current = signOut;
 
@@ -801,7 +828,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInWithDevAccount,
       }}
     >
-      {children}
+      {signingOut ? <ScreensUnmounted onCommit={unmountedRef} /> : children}
     </AuthContext.Provider>
   );
+}
+
+/** Mounted in place of the app while it signs out; its effect runs once the screens' cleanups have. */
+function ScreensUnmounted({ onCommit }: { onCommit: { current: (() => void) | null } }): null {
+  useEffect(() => {
+    const resolve = onCommit.current;
+    onCommit.current = null;
+    resolve?.();
+  }, [onCommit]);
+  return null;
 }
