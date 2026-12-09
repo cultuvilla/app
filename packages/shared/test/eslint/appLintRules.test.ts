@@ -61,12 +61,7 @@ describe('app lint gate: exemption lists', () => {
       'lib/observability/crashlytics.ts',
       'lib/observability/__tests__/crashlytics.native.test.ts',
     ]);
-    expect(mobile.SEAM_ALLOWLIST).toEqual([
-      'lib/auth/**',
-      'lib/useOwnerSummary.ts',
-      'lib/__tests__/useOwnerSummary.test.ts',
-      'components/feature/__tests__/LiveAvatar.test.tsx',
-    ]);
+    expect(mobile.SEAM_ALLOWLIST).toEqual(['lib/auth/**']);
   });
 
   it('studio exempts only its auth boundary', () => {

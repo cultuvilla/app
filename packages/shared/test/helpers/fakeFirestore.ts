@@ -42,6 +42,7 @@ function makeFakeDocRef(colId: string, docId: string) {
     id: docId,
     _col: colId,
     _id: fullId,
+    path: fullId,
     get: (field: string) => (store[fullId] ?? {})[field],
   };
   ref['withConverter'] = () => ref;
