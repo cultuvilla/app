@@ -20,15 +20,30 @@
  * (functions/src/shared/define/emulatorWarmUp.ts): no handler runs, nothing
  * is written.
  * Warming is best effort: a failure is announced and the run goes on, slower.
+ *
+ * Warming once does not hold, because the macOS runner swaps: about 1.35 GB of
+ * swap was in use and paging the whole run (runner-cpu.log, ios-e2e
+ * 48280140824), so an idle worker is paged out and its next call pages it back
+ * in. Over 20 ios-e2e runs a call's latency followed its worker's idle time:
+ * under a minute, 0.9 s on average and never over 10 s; idle 15 min or more,
+ * 5.9 s and up to 33 s, warmed or not. So while a flow runs, startKeepAlive
+ * pings the callables it waits on, which keeps their workers resident.
  */
+import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** Every callable here is defined in the functions' default region. */
 export const WARM_REGION = 'us-central1';
 
 /** functions/src/shared/define/emulatorWarmUp.ts `WARM_UP_HEADER`. */
 export const WARM_UP_HEADER = 'x-cultuvilla-warm-up';
+
+/** Under a minute idle, no call took over 10 s; this keeps well inside that. */
+export const KEEP_ALIVE_INTERVAL_MS = 20_000;
+
+const SELF = fileURLToPath(import.meta.url);
 
 /** `apps/mobile/e2e/native/callables.json`: flow file → callables it waits on. */
 export function readFlowCallables(suiteDir) {
@@ -91,3 +106,61 @@ export async function warmCallables({
   if (failed.length) log.warn(`[${label}] !! could not warm, so these start cold: ${failed.join(', ')}`);
   return { warmed, failed };
 }
+
+async function ping(host, project, name, fetchImpl = fetch) {
+  const res = await fetchImpl(`http://${host}/${project}/${WARM_REGION}/${name}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', [WARM_UP_HEADER]: '1' },
+    body: '{"data":null}',
+    signal: AbortSignal.timeout(60_000),
+  });
+  await res.text().catch(() => '');
+  return res.status;
+}
+
+/**
+ * Pings `names` every `intervalMs` from a child process, until `stop()`. A
+ * child, because the suite runs each flow with spawnSync, which blocks this
+ * process's own timers for the whole flow. The child also exits by itself once
+ * this process is gone, so a crashed suite cannot leave it running.
+ */
+export function startKeepAlive({
+  names,
+  host,
+  project,
+  intervalMs = KEEP_ALIVE_INTERVAL_MS,
+  spawnImpl = spawn,
+}) {
+  if (names.length === 0 || !host) return { child: null, stop: () => {} };
+  const child = spawnImpl(
+    process.execPath,
+    [SELF, '--keep-alive', String(process.pid), host, project, String(intervalMs), ...names],
+    { stdio: 'ignore' },
+  );
+  child.on?.('error', () => {});
+  return {
+    child,
+    stop: () => {
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    },
+  };
+}
+
+function alive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function keepAliveMain([parentPid, host, project, intervalMs, ...names]) {
+  for (;;) {
+    if (!alive(Number(parentPid))) process.exit(0);
+    for (const name of names) await ping(host, project, name).catch(() => {});
+    await new Promise((r) => setTimeout(r, Number(intervalMs)));
+  }
+}
+
+if (process.argv[1] === SELF && process.argv[2] === '--keep-alive') await keepAliveMain(process.argv.slice(3));

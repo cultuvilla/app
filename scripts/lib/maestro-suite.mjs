@@ -13,7 +13,7 @@ import { mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emulatorTargets, restoreSnapshot, takeSnapshot } from './emulator-snapshot.mjs';
-import { callablesToWarm, readFlowCallables, warmCallables } from './warm-callables.mjs';
+import { callablesToWarm, readFlowCallables, startKeepAlive, warmCallables } from './warm-callables.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const SUITE_DIR = path.join(ROOT, 'apps', 'mobile', 'e2e', 'native');
@@ -134,6 +134,8 @@ export function run(label, cmd, args, opts = {}) {
  * (scripts/lib/warm-callables.mjs), so a worker boot never lands in a UI wait.
  * A restore warms again: it pauses and resumes background triggers, and the
  * resume reloads the Functions emulator, which drops every warm worker.
+ * While each flow runs, its own callables are pinged to stay resident, since
+ * the macOS runner swaps idle workers out.
  * `beforeEachFlow` runs before every flow: platform-specific state that
  * Maestro's `clearState` does not reach. Leftover backend docs are reset for
  * every platform here.
@@ -159,13 +161,12 @@ export async function runMaestroSuite({
   }
 
   const flowCallables = readFlowCallables(SUITE_DIR);
+  const functionsEmulator = {
+    host: process.env.FIREBASE_FUNCTIONS_EMULATOR_HOST,
+    project: process.env.E2E_FIREBASE_PROJECT || process.env.GCLOUD_PROJECT || 'cultuvilla-test',
+  };
   const warmFor = (remaining) =>
-    warmCallables({
-      label,
-      names: callablesToWarm(remaining, flowCallables),
-      host: process.env.FIREBASE_FUNCTIONS_EMULATOR_HOST,
-      project: process.env.E2E_FIREBASE_PROJECT || process.env.GCLOUD_PROJECT || 'cultuvilla-test',
-    });
+    warmCallables({ label, names: callablesToWarm(remaining, flowCallables), ...functionsEmulator });
   await warmFor(flows);
 
   const failed = [];
@@ -189,21 +190,29 @@ export async function runMaestroSuite({
       }
       await deleteLeftoverDocs(label);
       if (emulators && attempt === 1) start = await takeSnapshot(emulators);
-      status = run(
-        label,
-        MAESTRO,
-        [
-          '--device',
-          device,
-          'test',
-          path.join(FLOWS_DIR, name),
-          '--format',
-          'junit',
-          '--output',
-          path.join(reportDir, `${name.replace(/\.yaml$/, '')}${attempt > 1 ? `.retry${attempt - 1}` : ''}.xml`),
-        ],
-        { env, timeout: flowTimeoutMs(name) },
-      );
+      // Keeps this flow's callable workers from being swapped out while it
+      // runs (scripts/lib/warm-callables.mjs). Stopped in `finally`, so a flow
+      // that times out or throws never leaves it pinging into the next one.
+      const keepAlive = startKeepAlive({ names: flowCallables[name] ?? [], ...functionsEmulator });
+      try {
+        status = run(
+          label,
+          MAESTRO,
+          [
+            '--device',
+            device,
+            'test',
+            path.join(FLOWS_DIR, name),
+            '--format',
+            'junit',
+            '--output',
+            path.join(reportDir, `${name.replace(/\.yaml$/, '')}${attempt > 1 ? `.retry${attempt - 1}` : ''}.xml`),
+          ],
+          { env, timeout: flowTimeoutMs(name) },
+        );
+      } finally {
+        keepAlive.stop();
+      }
       if (status === 0 && attempt > 1) flaky.push(name);
     }
     if (status !== 0) failed.push(name);

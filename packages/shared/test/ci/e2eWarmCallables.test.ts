@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { spawn, spawnSync } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 
 // The native E2E runner warms the Functions emulator's worker for every
 // callable a run's flows wait on, before the first flow: a cold worker queued
@@ -25,11 +29,28 @@ type FetchLike = (url: string, init: { method: string; headers: Record<string, s
   status: number;
   json?: () => Promise<unknown>;
 }>;
-const { WARM_REGION, WARM_UP_HEADER, callablesToWarm, readFlowCallables, warmCallables } = (await import(
+interface FakeChild {
+  exitCode: number | null;
+  signalCode: string | null;
+  kill: (signal: string) => void;
+  on?: (event: string, cb: () => void) => void;
+}
+interface KeepAlive {
+  child: FakeChild | ChildProcess | null;
+  stop: () => void;
+}
+const { WARM_REGION, WARM_UP_HEADER, callablesToWarm, readFlowCallables, startKeepAlive, warmCallables } = (await import(
   pathToFileURL(resolve(repoRoot, 'scripts/lib/warm-callables.mjs')).href
 )) as {
   WARM_REGION: string;
   WARM_UP_HEADER: string;
+  startKeepAlive: (opts: {
+    names: string[];
+    host: string | undefined;
+    project: string;
+    intervalMs?: number;
+    spawnImpl?: (cmd: string, args: string[], opts: object) => FakeChild;
+  }) => KeepAlive;
   callablesToWarm: (flows: string[], map: Record<string, string[]>) => string[];
   readFlowCallables: (dir: string) => Record<string, string[]>;
   warmCallables: (opts: {
@@ -204,18 +225,102 @@ describe('warmCallables', () => {
   });
 });
 
+describe('startKeepAlive', () => {
+  const fakeSpawn = () => {
+    const spawned: { args: string[]; child: FakeChild & { kills: string[] } }[] = [];
+    const spawnImpl = (_cmd: string, args: string[]) => {
+      const child = {
+        exitCode: null,
+        signalCode: null,
+        kills: [] as string[],
+        kill(signal: string) {
+          this.kills.push(signal);
+        },
+      };
+      spawned.push({ args, child });
+      return child;
+    };
+    return { spawned, spawnImpl };
+  };
+
+  it("pings only the flow's callables, and stop() kills the child", () => {
+    const { spawned, spawnImpl } = fakeSpawn();
+    const keepAlive = startKeepAlive({ names: ['a', 'b'], host: 'h:1', project: 'p', spawnImpl });
+    expect(spawned).toHaveLength(1);
+    expect(spawned[0].args.slice(1)).toEqual(['--keep-alive', String(process.pid), 'h:1', 'p', '20000', 'a', 'b']);
+    keepAlive.stop();
+    expect(spawned[0].child.kills).toEqual(['SIGKILL']);
+  });
+
+  it('starts nothing for a flow with no callables, or with no emulator', () => {
+    const { spawned, spawnImpl } = fakeSpawn();
+    startKeepAlive({ names: [], host: 'h:1', project: 'p', spawnImpl }).stop();
+    startKeepAlive({ names: ['a'], host: undefined, project: 'p', spawnImpl }).stop();
+    expect(spawned).toHaveLength(0);
+  });
+
+  // The real child, against a stand-in Functions emulator.
+  it('pings through the warm-up path until stopped, then stops for good', async () => {
+    const hits: { url: string; header: string | string[] | undefined; body: string }[] = [];
+    const server = createServer((req, res) => {
+      let body = '';
+      req.on('data', (c: Buffer) => (body += c.toString()));
+      req.on('end', () => {
+        hits.push({ url: req.url ?? '', header: req.headers[WARM_UP_HEADER], body });
+        res.setHeader('Content-Type', 'application/json');
+        res.end('{"result":{"warmed":true}}');
+      });
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const host = `127.0.0.1:${String((server.address() as AddressInfo).port)}`;
+    try {
+      const keepAlive = startKeepAlive({ names: ['sendGroupMessage'], host, project: 'p', intervalMs: 50 });
+      const until = Date.now() + 10_000;
+      while (hits.length < 3 && Date.now() < until) await new Promise((r) => setTimeout(r, 20));
+      keepAlive.stop();
+      const child = keepAlive.child as ChildProcess;
+      await new Promise((r) => {
+        if (child.exitCode !== null || child.signalCode !== null) r(null);
+        else child.once('exit', r);
+      });
+      expect(hits.length).toBeGreaterThanOrEqual(3);
+      expect(hits[0]).toEqual({ url: `/p/${WARM_REGION}/sendGroupMessage`, header: '1', body: '{"data":null}' });
+      const after = hits.length;
+      await new Promise((r) => setTimeout(r, 200));
+      expect(hits.length).toBe(after);
+    } finally {
+      server.close();
+    }
+  });
+});
+
+// If the suite itself dies (run() exits the process on a spawn failure, past
+// any finally), the child must not outlive it.
+it('a keep-alive child exits by itself once the suite process is gone', async () => {
+  const deadPid = spawnSync(process.execPath, ['-e', '']).pid;
+  const child = spawn(
+    process.execPath,
+    [resolve(repoRoot, 'scripts/lib/warm-callables.mjs'), '--keep-alive', String(deadPid), '127.0.0.1:9', 'p', '50', 'a'],
+    { stdio: 'ignore' },
+  );
+  const code = await new Promise((r) => child.once('exit', r));
+  expect(code).toBe(0);
+});
+
 describe('the suite loop', () => {
   const lib = read('scripts/lib/maestro-suite.mjs');
   const body = lib.slice(lib.indexOf('export async function runMaestroSuite'));
   const loop = body.indexOf('for (const [index, name] of flows.entries())');
 
   it("warms the planned flows' callables before the first flow", () => {
-    const helper = body.indexOf('const warmFor = (remaining) =>');
+    const helper = body.indexOf('const functionsEmulator = {');
     expect(helper).toBeGreaterThan(-1);
+    expect(body.indexOf('const warmFor = (remaining) =>')).toBeGreaterThan(helper);
     expect(loop).toBeGreaterThan(helper);
     const before = body.slice(helper, loop);
     expect(before).toContain('names: callablesToWarm(remaining, flowCallables)');
     expect(before).toContain('host: process.env.FIREBASE_FUNCTIONS_EMULATOR_HOST');
+    expect(before).toContain('...functionsEmulator');
     expect(before).toContain('await warmFor(flows);');
   });
 
@@ -230,5 +335,21 @@ describe('the suite loop', () => {
     expect(restore).toBeGreaterThan(-1);
     expect(rewarm).toBeGreaterThan(restore);
     expect(rewarm).toBeLessThan(inLoop.indexOf('status = run('));
+  });
+
+  // A keep-alive that outlived its flow would ping the previous flow's
+  // callables through the next one, and a flow that times out returns from
+  // run() like any other failure does: stop() must sit in a finally around it.
+  it("keeps each flow's own callables alive while it runs, and always stops", () => {
+    const inLoop = body.slice(loop);
+    const start = inLoop.indexOf('const keepAlive = startKeepAlive({ names: flowCallables[name] ?? []');
+    const tryAt = inLoop.indexOf('try {', start);
+    const runAt = inLoop.indexOf('status = run(');
+    const finallyAt = inLoop.indexOf('} finally {', runAt);
+    expect(start).toBeGreaterThan(-1);
+    expect(tryAt).toBeGreaterThan(start);
+    expect(runAt).toBeGreaterThan(tryAt);
+    expect(finallyAt).toBeGreaterThan(runAt);
+    expect(inLoop.slice(finallyAt, finallyAt + 60)).toContain('keepAlive.stop();');
   });
 });
