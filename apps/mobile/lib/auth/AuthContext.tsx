@@ -360,10 +360,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return signInWithEmailAndPassword(auth, email, password);
     };
+    // The REAL sign-out, not a bare fbSignOut: a flow switches users with it
+    // instead of `clearState`'s reinstall, so the next user must start exactly
+    // as on a shared phone — push row gone, listeners torn down, Firestore cache
+    // wiped and the JS restarted. Signed out already, it does nothing: the
+    // restart may hand the same link back as the initial URL, and signing out
+    // again would restart the app forever.
     const signOutFixture = (): Promise<unknown> => {
       const auth = getAuth();
       if (!isE2EEmulatorHost(auth.emulatorConfig?.host)) return Promise.resolve();
-      return fbSignOut(auth);
+      if (!auth.currentUser) return Promise.resolve();
+      return signOutRef.current();
     };
 
     // The driver hands us credentials over the app's own URL scheme
@@ -377,7 +384,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const parsed = parseE2ELoginLink(url);
       if (!parsed) return;
       if (parsed.email === '') {
-        void signOutFixture();
+        void signOutFixture().catch((e) => {
+          console.warn('[e2e-login] sign-out failed:', e instanceof Error ? e.message : e);
+        });
         return;
       }
       void login(parsed.email, parsed.password).catch((e) => {

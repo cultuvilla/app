@@ -188,8 +188,11 @@ env:
         }
 
 # ── Another villager ──
+# Also the proof that a user switch leaks nothing: the creator's session read
+# Hijita into this device's cache a moment ago, and switch-user (no reinstall)
+# must leave none of it for the next user to paint.
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${JOINER_EMAIL}
       PASSWORD: ${PASSWORD}
@@ -210,7 +213,7 @@ env:
 
 # ── Delete ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${USER_EMAIL}
       PASSWORD: ${PASSWORD}

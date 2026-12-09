@@ -5,7 +5,7 @@
 appId: com.cultuvilla.app.dev
 ---
 - runFlow:
-    file: login.yaml
+    file: switch-user.yaml
     env:
       EMAIL: ${EMAIL}
       PASSWORD: ${PASSWORD}

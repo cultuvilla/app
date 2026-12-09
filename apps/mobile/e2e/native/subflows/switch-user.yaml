@@ -1,0 +1,53 @@
+# Change the signed-in user without reinstalling the app. login.yaml starts a
+# flow from `clearState`; every later actor in the same flow comes through here,
+# which saves the reinstall (about a minute a login on iOS).
+#
+# The sign-out is the app's REAL one (`e2eLogin=` with no value, see
+# AuthContext.tsx): push row removed, listeners torn down, the Firestore cache
+# wiped and the JS restarted — what a user switching accounts on a shared phone
+# gets, so the next user inherits nothing.
+#
+# Read login.yaml's note first; the same lessons hold. What differs:
+#
+#  1. Wait for the sign-in screen before sending any credential. `/entrar`
+#     renders only for a guest (the AuthGate sends a signed-in user away), so
+#     its email field proves the previous user is gone. A credential sent
+#     earlier signs the next user in only for the previous user's sign-out,
+#     still running, to sign them out again.
+#  2. The re-ask carries the credentials. The JS restart follows the sign-out,
+#     and a link that lands mid-restart is dropped; asking again with the
+#     credentials is harmless once the session exists.
+appId: com.cultuvilla.app.dev
+---
+- openLink: 'cultuvilla://perfil?e2eLogin='
+- repeat:
+    times: 6
+    commands:
+      - runFlow:
+          when:
+            notVisible:
+              id: 'login-email-input'
+          commands:
+            - openLink: 'cultuvilla://entrar'
+            - waitForAnimationToEnd:
+                timeout: 4000
+- extendedWaitUntil:
+    visible:
+      id: 'login-email-input'
+    timeout: 60000
+- openLink: 'cultuvilla://perfil?e2eLogin=${EMAIL}%7C${PASSWORD}'
+- repeat:
+    times: 4
+    commands:
+      - runFlow:
+          when:
+            notVisible:
+              id: 'profile-edit-action'
+          commands:
+            - openLink: 'cultuvilla://perfil?e2eLogin=${EMAIL}%7C${PASSWORD}'
+            - waitForAnimationToEnd:
+                timeout: 4000
+- extendedWaitUntil:
+    visible:
+      id: 'profile-edit-action'
+    timeout: 60000

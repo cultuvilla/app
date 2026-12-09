@@ -45,7 +45,7 @@ env:
 
 # ── A second villager asks too; this one is turned down below. ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: e2e-user@cultuvilla.test
       PASSWORD: ${PASSWORD}
@@ -64,7 +64,7 @@ env:
 
 # ── The org admin admits one and turns the other down from the Buzón. ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: e2e-admin@cultuvilla.test
       PASSWORD: ${PASSWORD}

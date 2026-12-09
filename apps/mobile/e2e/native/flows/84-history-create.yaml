@@ -192,7 +192,7 @@ env:
 
 # ── Another villager ──
 - runFlow:
-    file: ../subflows/login.yaml
+    file: ../subflows/switch-user.yaml
     env:
       EMAIL: ${JOINER_EMAIL}
       PASSWORD: ${PASSWORD}
