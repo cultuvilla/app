@@ -16,7 +16,6 @@ Read this top-down: **Actionable now** is what a batch can pick up today; the re
 |---|---|---|---|---|
 | [e2e-callable-cold-start](ongoing/e2e-callable-cold-start.md) | medium | n/a | this cycle \* | find why a callable warmed at suite start is cold again ~10 min later (ios-e2e run 46299996779, flow 11: sendAuthOtpCode 18.3 s), warm just before each flow's first callable or keep workers alive, and prove it on 3 ios-e2e runs |
 | [e2e-user-switch-without-reinstall](ongoing/e2e-user-switch-without-reinstall.md) | medium | none | this cycle | verify the plan against develop, then land the parked switch-user commit 9ee6059b rebuilt on develop |
-| [github-security-alerts](ongoing/github-security-alerts.md) | medium | dev | this cycle \* | land the green Dependabot PRs, fix or replace #860 and #862, handle the major-upgrade groups #812 left, dismiss fflate (inflateSync only), then count top-level organizationJoinRequests per env read-only |
 
 ## Waiting on release 1.14.0
 
