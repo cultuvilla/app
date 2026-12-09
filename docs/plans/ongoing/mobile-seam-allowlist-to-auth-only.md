@@ -2,8 +2,8 @@
 
 **Priority:** medium — the last two app files that reach Firebase without a service; one of them is the only client callable call that skips `getCallable`, which the gateway contract step depends on
 **Landed:** dev
-**Gate:** none
-**Next:** verify the plan against develop, then build the useOwnerSummary half (errorBridge shipped in #835)
+**Gate:** release:1.14.0
+**Next:** retire once a release carrying #835 and #878 is live on both stores (SEAM_ALLOWLIST is now `lib/auth/**` only; packages/shared/src/hooks is gone)
 
 **Goal:** Move `useOwnerSummary`'s document reads and `errorBridge`'s two callables into `packages/shared` services, so `SEAM_ALLOWLIST` shrinks to `lib/auth/**`, every client callable goes through `getCallable`, and the shared package loses its React hooks.
 
