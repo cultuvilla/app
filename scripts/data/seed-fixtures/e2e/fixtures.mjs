@@ -148,7 +148,8 @@ export const approvalOrg = {
 // A group with a socio roster and a second member, for the Grupos flows
 // (12–15: avisos and chat, cuota and socios, tareas, cosateca). `users.admin`
 // is its admin and `users.attendee` (e2e-user) an integrante, so every feature has a writer
-// and a reader. Nothing else touches it: the 7x flows change approvalOrg.
+// and a reader. Flows 81 and 83 credit it as e2e-user's own group (a villager is
+// offered only the groups they belong to); the 7x flows change approvalOrg.
 export const groupOrg = {
   docId: 'e2e-org-asociacion',
   name: 'Asociación Cultural E2E',
