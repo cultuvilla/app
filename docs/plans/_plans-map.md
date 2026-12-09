@@ -15,7 +15,6 @@ Read this top-down: **Actionable now** is what a batch can pick up today; the re
 | Plan | Pri | Landed | Advanced | Next |
 |---|---|---|---|---|
 | [e2e-callable-cold-start](ongoing/e2e-callable-cold-start.md) | medium | n/a | this cycle \* | find why a callable warmed at suite start is cold again ~10 min later (ios-e2e run 46299996779, flow 11: sendAuthOtpCode 18.3 s), warm just before each flow's first callable or keep workers alive, and prove it on 3 ios-e2e runs |
-| [e2e-user-switch-without-reinstall](ongoing/e2e-user-switch-without-reinstall.md) | medium | none | this cycle | verify the plan against develop, then land the parked switch-user commit 9ee6059b rebuilt on develop |
 
 ## Waiting on release 1.14.0
 
@@ -61,6 +60,7 @@ Read this top-down: **Actionable now** is what a batch can pick up today; the re
 | Plan | Pri | Landed | Advanced | Waiting on | Next |
 |---|---|---|---|---|---|
 | [non-prod-delivery-guard](ongoing/non-prod-delivery-guard.md) | high | beta | this cycle | first `Delivery withheld outside production` log line on dev and on beta (no probe write; decided by the leader 2026-11-27 pending Álvaro) | read Cloud Logging on villa-events and cultuvilla-beta for `Delivery withheld outside production`; one line from each env retires this plan |
+| [e2e-user-switch-without-reinstall](ongoing/e2e-user-switch-without-reinstall.md) | medium | dev | this cycle | ios-e2e flow 80 passing on its first attempt in 3 runs after #885, and android-e2e ×2 on develop; plus an investigation of the iOS sign-out SIGSEGV | #877 (the switch-user subflow, 25 flows off `clearState`) and #885 (sign-out waits for the tree to unmount before Firestore terminates) are on develop. Remaining: |
 | [org-member-delete-contract](ongoing/org-member-delete-contract.md) | medium | dev | this cycle \* | minSupported reaches 1.14.0, the first release carrying removeOrgMember via changeOrgMemberRole remove:true | tighten organizations/{id}/members delete to owner/app admin, Breaking-Client-Exempt once drained |
 | [organizer-org-membership-contract](ongoing/organizer-org-membership-contract.md) | medium | dev | this cycle \* | minSupported reaches 1.14.0, the first release with the member-only OrganizerPicker (#852) | rules: organizerOrgIds/contributorOrgIds new ids must be orgs the author is a member of |
 
