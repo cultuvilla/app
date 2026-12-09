@@ -10,7 +10,6 @@
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import jestPlugin from 'eslint-plugin-jest';
-import { readFileSync } from 'node:fs';
 import { BARE_FIREBASE_ERROR_CODE_COMPARE } from '../../packages/shared/eslint/bareFirebaseErrorCode.mjs';
 
 // Regexes, not gitignore globs: a bare `firebase` glob matches at any depth,
@@ -62,13 +61,6 @@ export const SERVICE_HAND_WRITTEN_FACTORY = {
     'A shared service is never mocked with a hand-written factory: it hides every export it does not list. Build the factory with fakeService (test/fakeModule.ts), or automock it with a bare jest.mock(path).',
 };
 
-// The test files that predate the rule, with how many such factories each
-// holds. A ratchet: packages/shared/test/eslint/appLintRules.test.ts holds every
-// count to the file and the total to a pinned ceiling, so a count only goes down.
-export const HAND_WRITTEN_FACTORY_RATCHET = JSON.parse(
-  readFileSync(new URL('./test/handWrittenServiceFactories.json', import.meta.url), 'utf8'),
-);
-
 export const TEST_FILES = ['**/__tests__/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'];
 
 const restrictImports = (...patterns) => ({
@@ -108,18 +100,6 @@ export default tseslint.config(
       'jest/expect-expect': ['error', { assertFunctionNames: ['expect', 'findBy*', 'findAllBy*'] }],
     },
   },
-  // Flat config replaces a rule's options wholesale, so the bare-compare ban is
-  // restated here, or these files would lose it too. Absent once the ratchet
-  // reaches zero: an empty `files` is a config error.
-  ...(Object.keys(HAND_WRITTEN_FACTORY_RATCHET).length > 0
-    ? [
-        {
-          // Expo Router paths hold `[param]`, which a glob reads as a class.
-          files: Object.keys(HAND_WRITTEN_FACTORY_RATCHET).map((file) => file.replace(/[[\]]/g, '\\$&')),
-          rules: { 'no-restricted-syntax': ['error', BARE_FIREBASE_ERROR_CODE_COMPARE] },
-        },
-      ]
-    : []),
   { files: SEAM_ALLOWLIST, rules: restrictImports(rawSdkPattern) },
   { files: RAW_SDK_EXEMPT, rules: restrictImports(seamPattern) },
   { files: BOUNDARY, rules: { '@typescript-eslint/no-restricted-imports': 'off' } },
