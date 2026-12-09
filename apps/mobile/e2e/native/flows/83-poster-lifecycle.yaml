@@ -87,11 +87,11 @@ env:
 - runFlow:
     file: ../subflows/add-organizer-org.yaml
     env:
-      ORG_ID: 'e2e-org-ayto'
+      ORG_ID: 'e2e-org-asociacion'
 - runFlow:
     file: ../subflows/scroll-to.yaml
     env:
-      TARGET: 'remove-org-e2e-org-ayto'
+      TARGET: 'remove-org-e2e-org-asociacion'
 - runFlow: ../subflows/close-keyboard.yaml
 - tapOn:
     id: 'poster-submit'
@@ -125,7 +125,7 @@ env:
           'startsAt': 'present',
           'endsAt': 'present',
           'contributorUserIds': ['e2e-user', 'e2e-admin'],
-          'contributorOrgIds': ['e2e-org-ayto']
+          'contributorOrgIds': ['e2e-org-asociacion']
         }
 
 # ── What the creator sees ──
@@ -142,7 +142,7 @@ env:
 - runFlow:
     file: ../subflows/see-text.yaml
     env:
-      TEXT: 'Ayuntamiento de Altozano'
+      TEXT: 'Asociación Cultural E2E'
 - runFlow:
     file: ../subflows/see-text.yaml
     env:
@@ -222,9 +222,9 @@ env:
 - runFlow:
     file: ../subflows/scroll-to.yaml
     env:
-      TARGET: 'remove-org-e2e-org-ayto'
+      TARGET: 'remove-org-e2e-org-asociacion'
 - tapOn:
-    id: 'remove-org-e2e-org-ayto'
+    id: 'remove-org-e2e-org-asociacion'
 - runFlow:
     file: ../subflows/scroll-to.yaml
     env:
