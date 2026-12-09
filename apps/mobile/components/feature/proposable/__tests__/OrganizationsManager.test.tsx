@@ -13,14 +13,26 @@ jest.mock('@cultuvilla/shared', () => ({
   ...jest.requireActual('@cultuvilla/shared'),
   observability: { trackEvent: jest.fn(), captureError: jest.fn() },
 }));
-jest.mock('@cultuvilla/shared/services/organizationService', () => ({
-  requestOrganization: jest.fn().mockResolvedValue('new-org'),
-  newOrganizationId: jest.fn(() => 'new-org'),
-  approveOrganization: jest.fn().mockResolvedValue(undefined),
-}));
-jest.mock('@cultuvilla/shared/services/imageService', () => ({
-  uploadOrganizationImage: jest.fn().mockResolvedValue('https://example.com/org.jpg'),
-}));
+jest.mock('@cultuvilla/shared/services/organizationService', () =>
+  jest
+    .requireActual<typeof import('../../../../test/fakeModule')>('../../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/organizationService')>(
+      '@cultuvilla/shared/services/organizationService',
+      () => ({
+        requestOrganization: async () => 'new-org',
+        newOrganizationId: () => 'new-org',
+        approveOrganization: async () => undefined,
+      }),
+    ),
+);
+jest.mock('@cultuvilla/shared/services/imageService', () =>
+  jest
+    .requireActual<typeof import('../../../../test/fakeModule')>('../../../../test/fakeModule')
+    .fakeService<typeof import('@cultuvilla/shared/services/imageService')>(
+      '@cultuvilla/shared/services/imageService',
+      () => ({ uploadOrganizationImage: async () => 'https://example.com/org.jpg' }),
+    ),
+);
 jest.mock('../../../../lib/images', () => ({ pickImageAsBlob: jest.fn() }));
 jest.mock('../../../../lib/i18n', () => ({ useT: () => ({ locale: 'es', t: (k: string) => k }) }));
 jest.mock('../../../../lib/auth/useEntityCapabilities', () => ({ useEntityCapabilities: jest.fn() }));

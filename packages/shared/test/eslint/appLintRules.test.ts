@@ -17,7 +17,6 @@ interface AppConfig {
   SEAM_ALLOWLIST?: string[];
   TEST_FILES?: string[];
   SERVICE_HAND_WRITTEN_FACTORY?: { selector: string; message: string };
-  HAND_WRITTEN_FACTORY_RATCHET?: Record<string, number>;
 }
 const mobile = mobileConfig as AppConfig;
 const studio = studioConfig as AppConfig;
@@ -61,12 +60,7 @@ describe('app lint gate: exemption lists', () => {
       'lib/observability/crashlytics.ts',
       'lib/observability/__tests__/crashlytics.native.test.ts',
     ]);
-    expect(mobile.SEAM_ALLOWLIST).toEqual([
-      'lib/auth/**',
-      'lib/useOwnerSummary.ts',
-      'lib/__tests__/useOwnerSummary.test.ts',
-      'components/feature/__tests__/LiveAvatar.test.tsx',
-    ]);
+    expect(mobile.SEAM_ALLOWLIST).toEqual(['lib/auth/**']);
   });
 
   it('studio exempts only its auth boundary', () => {
@@ -202,20 +196,15 @@ describe('app lint gate: mobile tests', () => {
 });
 
 // A hand-written jest.mock factory for a shared service hides every export it
-// does not list. New ones are built by fakeService (apps/mobile/test/fakeModule.ts);
-// the ones that predate the rule are a ratchet that only goes down.
+// does not list. Every one is built by fakeService (apps/mobile/test/fakeModule.ts).
 describe('app lint gate: hand-written service factories', () => {
   const TEST = 'components/__tests__/Probe.test.tsx';
   const SERVICE = '@cultuvilla/shared/services/organizationService';
   const BAN = 'no-restricted-syntax';
-  const ratchet = mobile.HAND_WRITTEN_FACTORY_RATCHET ?? {};
-
-  // Lower this with every file you convert; it may never go up.
-  const CEILING = 2;
 
   it.each([
-    ['an object factory', `jest.mock('${SERVICE}', () => ({ getOrganization: jest.fn() }));\n`],
-    ['a block factory', `jest.mock('${SERVICE}', () => { return { getOrganization: jest.fn() }; });\n`],
+    ['an object factory', `jest.mock('${SERVICE}', () => ({ probe: jest.fn() }));\n`],
+    ['a block factory', `jest.mock('${SERVICE}', () => { return { probe: jest.fn() }; });\n`],
     ['a doMock factory', `jest.doMock('${SERVICE}', () => ({}));\n`],
     ['a factory for the services barrel', "jest.mock('@cultuvilla/shared/services', () => ({}));\n"],
   ])('rejects %s', async (_label, code) => {
@@ -236,33 +225,4 @@ describe('app lint gate: hand-written service factories', () => {
   ])('accepts %s', async (_label, code) => {
     expect(await lint('mobile', TEST, code)).toEqual([]);
   });
-
-  it('keeps the bare error-code ban on the files the ratchet exempts', async () => {
-    // A bracketed Expo Router path while one is left, so the glob escaping is exercised too.
-    const file = Object.keys(ratchet).find((path) => path.includes('[')) ?? Object.keys(ratchet)[0];
-    if (!file) throw new Error('expected a file in the ratchet');
-    expect(await lint('mobile', file, `jest.mock('${SERVICE}', () => ({}));\n`)).toEqual([]);
-    expect(await lint('mobile', file, "declare const e: { code: string };\nif (e.code === 'permission-denied') {}\n")).toEqual([BAN]);
-  });
-
-  it('pins every exempt file to the factories it holds, and the total to the ceiling', async () => {
-    const cwd = workspaceDir.mobile;
-    const eslint = new ESLint({
-      cwd,
-      overrideConfigFile: resolve(cwd, 'eslint.config.mjs'),
-      overrideConfig: [{ files: ['**/*.{ts,tsx}'], rules: { [BAN]: ['error', mobile.SERVICE_HAND_WRITTEN_FACTORY] } }],
-    });
-    const results = await eslint.lintFiles(Object.keys(ratchet));
-    const actual = Object.fromEntries(
-      results.map((r) => [
-        r.filePath.slice(cwd.length + 1),
-        r.messages.filter((m) => m.message === mobile.SERVICE_HAND_WRITTEN_FACTORY?.message).length,
-      ]),
-    );
-    // A converted file drops out of apps/mobile/test/handWrittenServiceFactories.json;
-    // a lower count is written there, and CEILING above comes down with it.
-    expect(actual).toEqual(ratchet);
-    expect(Object.values(ratchet).every((count) => count > 0)).toBe(true);
-    expect(Object.values(ratchet).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(CEILING);
-  }, 120_000);
 });

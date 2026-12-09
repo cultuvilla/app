@@ -13,7 +13,7 @@
 // global cleanup tracking used by the rest of the codebase — `clearAll()` on
 // sign-out tears every entry down before auth flips closed.
 
-import * as listenerManager from '../../services/listenerManager';
+import * as listenerManager from './listenerManager';
 
 export type SubscriptionCallback<T> = (
   value: T | undefined,
@@ -34,7 +34,7 @@ type CacheEntry<T> = {
   closeTimer: ReturnType<typeof setTimeout> | null;
 };
 
-export const DEFAULT_CLOSE_DEBOUNCE_MS = 500;
+const DEFAULT_CLOSE_DEBOUNCE_MS = 500;
 
 const cache = new Map<string, CacheEntry<unknown>>();
 
