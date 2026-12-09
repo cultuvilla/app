@@ -8,8 +8,17 @@
  * Production cold starts take seconds, so warming hides nothing a user sees;
  * the flows still make every real call.
  *
- * The warm call is one the callable protocol rejects before any handler runs
- * (a body with no `data`), so it has no side effect whatever the callable does.
+ * Booting the worker is not enough. A warm call the callable protocol rejected
+ * (a body with no `data`) answered in ~0.1 s, and the worker it booted stayed
+ * up, yet that worker's first real call still paid for the request
+ * verification and the Admin SDK's first Firestore round trip: 18.3 s for
+ * sendAuthOtpCode ten minutes after its warm-up (ios-e2e 46299996779, flow 11).
+ * Over 12 runs a worker's first real call averaged 5.4 s and later ones 1.5 s.
+ * So the warm call is a valid request carrying WARM_UP_HEADER, which the
+ * callable seam answers, in the emulator only, with that verification and one
+ * read of an empty collection instead of the handler
+ * (functions/src/shared/define/emulatorWarmUp.ts): no handler runs, nothing
+ * is written.
  * Warming is best effort: a failure is announced and the run goes on, slower.
  */
 import { readFileSync } from 'node:fs';
@@ -17,6 +26,9 @@ import path from 'node:path';
 
 /** Every callable here is defined in the functions' default region. */
 export const WARM_REGION = 'us-central1';
+
+/** functions/src/shared/define/emulatorWarmUp.ts `WARM_UP_HEADER`. */
+export const WARM_UP_HEADER = 'x-cultuvilla-warm-up';
 
 /** `apps/mobile/e2e/native/callables.json`: flow file → callables it waits on. */
 export function readFlowCallables(suiteDir) {
@@ -58,8 +70,8 @@ export async function warmCallables({
       for (;;) {
         res = await fetchImpl(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: '{}',
+          headers: { 'Content-Type': 'application/json', [WARM_UP_HEADER]: '1' },
+          body: '{"data":null}',
           signal: AbortSignal.timeout(180_000),
         });
         // The emulator answers 404 until it has loaded the functions'
@@ -67,9 +79,10 @@ export async function warmCallables({
         if (res.status !== 404 || Date.now() - began >= loadBudgetMs) break;
         await new Promise((r) => setTimeout(r, retryDelayMs));
       }
-      // 400 is the callable protocol refusing the empty body: the worker answered.
-      if (res.status === 400) warmed.push(name);
-      else failed.push(`${name} (HTTP ${res.status})`);
+      // Anything but the seam's own answer means the handler path is still cold.
+      const body = res.status === 200 ? await res.json().catch(() => null) : null;
+      if (body?.result?.warmed === true) warmed.push(name);
+      else failed.push(`${name} (HTTP ${res.status}${res.status === 200 ? ', not a warm-up answer' : ''})`);
     } catch (error) {
       failed.push(`${name} (${error.message})`);
     }

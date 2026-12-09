@@ -7,6 +7,10 @@ import { pathToFileURL } from 'node:url';
 // callable a run's flows wait on, before the first flow: a cold worker queued
 // 53 s on a loaded macOS runner and outlasted flow 12's 60 s wait (ios-e2e
 // 44826311824), and again after each restore, which reloads the emulator.
+// A booted worker is not enough: its first real call still paid for request
+// verification and the first Firestore round trip (sendAuthOtpCode 18.3 s,
+// ios-e2e 46299996779), so the warm call goes through the callable seam's
+// emulator-only warm-up instead of being refused by the protocol.
 // These pin the warm step and the flow → callable map it reads.
 
 const repoRoot = resolve(__dirname, '../../../..');
@@ -19,11 +23,13 @@ interface WarmResult {
 }
 type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{
   status: number;
+  json?: () => Promise<unknown>;
 }>;
-const { WARM_REGION, callablesToWarm, readFlowCallables, warmCallables } = (await import(
+const { WARM_REGION, WARM_UP_HEADER, callablesToWarm, readFlowCallables, warmCallables } = (await import(
   pathToFileURL(resolve(repoRoot, 'scripts/lib/warm-callables.mjs')).href
 )) as {
   WARM_REGION: string;
+  WARM_UP_HEADER: string;
   callablesToWarm: (flows: string[], map: Record<string, string[]>) => string[];
   readFlowCallables: (dir: string) => Record<string, string[]>;
   warmCallables: (opts: {
@@ -39,6 +45,7 @@ const { WARM_REGION, callablesToWarm, readFlowCallables, warmCallables } = (awai
 };
 
 const silent = { log: () => {}, warn: () => {} };
+const warmAnswer = { status: 200, json: () => Promise.resolve({ result: { warmed: true } }) };
 
 function filesUnder(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true, recursive: true })
@@ -90,11 +97,11 @@ describe('callablesToWarm', () => {
 });
 
 describe('warmCallables', () => {
-  it('sends a body the callable protocol rejects before any handler runs', async () => {
-    const calls: { url: string; body: string; method: string; type: string }[] = [];
+  it("sends a valid request with the seam's warm-up header", async () => {
+    const calls: { url: string; body: string; method: string; headers: Record<string, string> }[] = [];
     const fetchImpl: FetchLike = (url, init) => {
-      calls.push({ url, body: init.body, method: init.method, type: init.headers['Content-Type'] });
-      return Promise.resolve({ status: 400 });
+      calls.push({ url, body: init.body, method: init.method, headers: init.headers });
+      return Promise.resolve(warmAnswer);
     };
     const result = await warmCallables({
       label: 't',
@@ -107,15 +114,42 @@ describe('warmCallables', () => {
     expect(calls).toEqual([
       {
         url: `http://127.0.0.1:5001/cultuvilla-test/${WARM_REGION}/sendGroupMessage`,
-        body: '{}',
+        body: '{"data":null}',
         method: 'POST',
-        type: 'application/json',
+        headers: { 'Content-Type': 'application/json', [WARM_UP_HEADER]: '1' },
       },
     ]);
-    // No `data` key: firebase-functions' isValidRequest refuses it, so the
-    // handler — and whatever it writes — never runs.
-    expect(JSON.parse(calls[0].body)).not.toHaveProperty('data');
     expect(result).toEqual({ warmed: ['sendGroupMessage'], failed: [] });
+  });
+
+  it('names the header the callable seam answers, and the seam answers it only in the emulator', () => {
+    const seam = read('functions/src/shared/define/emulatorWarmUp.ts');
+    expect(seam).toContain(`WARM_UP_HEADER = '${WARM_UP_HEADER}'`);
+    expect(seam).toMatch(/if \(!isFunctionsEmulator\(\)\) return false;/);
+    expect(read('functions/src/shared/define/defineCallable.ts')).toContain('isEmulatorWarmUp(request)');
+  });
+
+  // A 400 is the protocol refusing the request: the worker booted, but the
+  // handler path the flow will take is still cold, which is what failed flow 11.
+  it('counts only the seam\'s answer as warmed', async () => {
+    const answers: Record<string, Awaited<ReturnType<FetchLike>>> = {
+      refused: { status: 400 },
+      handled: { status: 200, json: () => Promise.resolve({ result: { ok: true } }) },
+      warm: warmAnswer,
+    };
+    const fetchImpl: FetchLike = (url) => Promise.resolve(answers[url.split('/').pop() ?? '']);
+    const result = await warmCallables({
+      label: 't',
+      names: ['refused', 'handled', 'warm'],
+      host: 'h:1',
+      project: 'p',
+      fetchImpl,
+      log: silent,
+    });
+    expect(result).toEqual({
+      warmed: ['warm'],
+      failed: ['refused (HTTP 400)', 'handled (HTTP 200, not a warm-up answer)'],
+    });
   });
 
   it('boots one worker at a time', async () => {
@@ -125,7 +159,7 @@ describe('warmCallables', () => {
       peak = Math.max(peak, ++inFlight);
       await new Promise((r) => setTimeout(r, 5));
       inFlight--;
-      return { status: 400 };
+      return warmAnswer;
     };
     await warmCallables({ label: 't', names: ['a', 'b', 'c'], host: 'h:1', project: 'p', fetchImpl, log: silent });
     expect(peak).toBe(1);
@@ -150,7 +184,7 @@ describe('warmCallables', () => {
   // functions, and answers 404 meanwhile.
   it('waits out the 404s of an emulator still loading its functions', async () => {
     let calls = 0;
-    const fetchImpl: FetchLike = () => Promise.resolve({ status: ++calls < 3 ? 404 : 400 });
+    const fetchImpl: FetchLike = () => Promise.resolve(++calls < 3 ? { status: 404 } : warmAnswer);
     const result = await warmCallables({
       label: 't',
       names: ['a'],
