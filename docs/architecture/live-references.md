@@ -55,19 +55,23 @@ A villager's name and photo are the textbook case: current, readable through
 Ported from ordago's avatar registry. Two pieces make the reference strategy as
 cheap and convenient as denormalization usually is:
 
-1. **Dedup by path.** [`useFirestoreDoc`](../../packages/shared/src/hooks/firestoreSubscription/useFirestoreDoc.ts)
-   is backed by a subscription cache keyed on the doc path. N components reading
-   the same doc share **one** `onSnapshot` listener — so ten avatars of the same
-   person cost one read, not ten.
+1. **Dedup by path.** [`firestoreSubscriptionCache`](../../packages/shared/src/services/firestoreSubscriptionCache.ts)
+   keys listeners on the doc path. N components reading the same doc share
+   **one** `onSnapshot` listener — so ten avatars of the same person cost one
+   read, not ten.
 2. **Live, not one-shot.** It's an `onSnapshot` subscription, not a `get`. Change
    the source (upload a new photo) and every reference updates instantly. There
    is no denormalized copy to go stale, and therefore no sync trigger to write.
 
-The resolution lives in one hook,
-[`useOwnerSummary`](../../apps/mobile/lib/useOwnerSummary.ts): given an `ownerId`
-+ `ownerType` (`user`/`person` → name + `photoURL`, `organization` → `name` +
-`imageURL`) it builds the typed doc ref, subscribes, and returns `{ name,
-imageUri }`. Two presentation components consume it:
+The resolution lives in one service,
+[`watchOwnerSummary`](../../packages/shared/src/services/ownerSummaryService.ts):
+given an `ownerType` + `ownerId` (`user` → `publicProfiles` name + linked
+persona photo, `person` → name + `photoURL`, `organization` → `name` +
+`images[0]`) it reads the typed doc through the cache and emits `{ name,
+imageUri }`. The app reads it with
+[`useOwnerSummary`](../../apps/mobile/lib/useOwnerSummary.ts), a `useWatch`
+over the service plus the deleted-user label. Two presentation components
+consume it:
 
 - [`LiveAvatar`](../../apps/mobile/components/feature/LiveAvatar.tsx) — image
   only; renders the dumb `Avatar` primitive with the resolved photo.
@@ -75,7 +79,7 @@ imageUri }`. Two presentation components consume it:
   avatar **+ live name**, for the admin/byline surfaces that used to print a raw
   uid (join-request and organizer-request submitters, news authors).
 
-The primitives stay presentation-only; all Firestore knowledge lives in the hook.
+The primitives stay presentation-only; all Firestore knowledge lives in the service.
 
 ## Why we don't port ordago's token-pinning
 

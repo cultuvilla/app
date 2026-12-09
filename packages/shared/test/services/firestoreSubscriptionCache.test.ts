@@ -6,7 +6,7 @@ import {
   _getCacheSize,
   _setCloseDebounceMs,
   _peekEntry,
-} from '../../src/hooks/firestoreSubscription/cache';
+} from '../../src/services/firestoreSubscriptionCache';
 
 describe('firestoreSubscription cache', () => {
   beforeEach(() => {

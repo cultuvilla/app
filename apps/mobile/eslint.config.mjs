@@ -42,14 +42,9 @@ export const RAW_SDK_EXEMPT = [
   'lib/observability/crashlytics.ts',
   'lib/observability/__tests__/crashlytics.native.test.ts',
 ];
-// Today's importers of seam internals. Moving useOwnerSummary behind a
-// service is a follow-up; a new entry here is a visible diff.
-export const SEAM_ALLOWLIST = [
-  'lib/auth/**',
-  'lib/useOwnerSummary.ts',
-  'lib/__tests__/useOwnerSummary.test.ts',
-  'components/feature/__tests__/LiveAvatar.test.tsx',
-];
+// The auth folder may reach seam internals; everything else goes through a
+// service. A new entry here is a visible diff.
+export const SEAM_ALLOWLIST = ['lib/auth/**'];
 
 // A hand-written factory for a shared service hides every export it does not
 // list, so a rename or a new export leaves it silently stale. A factory must be

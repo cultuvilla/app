@@ -108,8 +108,7 @@
     "@react-native-firebase/functions": "^26.4.0",
     "@react-native-firebase/storage": "^26.4.0",
     "firebase": "^11.0.0",
-    "firebase-admin": "^13.0.0",
-    "react": ">=18.0.0"
+    "firebase-admin": "^13.0.0"
   },
   "peerDependenciesMeta": {
     "@react-native-firebase/app": {
@@ -131,9 +130,6 @@
       "optional": true
     },
     "firebase-admin": {
-      "optional": true
-    },
-    "react": {
       "optional": true
     }
   },
