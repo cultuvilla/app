@@ -2,12 +2,14 @@
 
 **Priority:** medium — about half of iOS flow 13's 16 min is reinstall and settle cost, which keeps `FLOW_TIMEOUT_OVERRIDES_MS` alive and makes every multi-user flow slow on both platforms
 **Landed:** dev
-**Gate:** soak:ios-e2e flow 80 passing on its first attempt in 3 runs after #885, and android-e2e ×2 on develop; plus an investigation of the iOS sign-out SIGSEGV
-**Next:** #877 (the switch-user subflow, 25 flows off `clearState`) and #885 (sign-out waits for the tree to unmount before Firestore terminates) are on develop. Remaining:
-1. Read ios-e2e 48355769298 (3f054642, after #885) and android-e2e 48347075733: does flow 80 pass on its first attempt, and is there any `Dev-*.ips` in `maestro-artifacts-ios-shard-2`?
-2. iOS run 48284279273 (a3296f68, before #885) crashed in flow 80 during `subflows/switch-user.yaml`'s sign-out: EXC_BAD_ACCESS at 0x0 on the main thread, ExpoModulesJSI `destroy for JavaScriptPromise` ← swift_release ← `LottieLogger.__deallocating_deinit` ← `_dispatch_main_queue_drain`. It is not the Android "client has already been terminated" crash. The likely cause is a native promise released after the reload in `clearLocalCacheAndRestart` (`apps/mobile/lib/auth`) tore down the JS runtime; that is inferred, not proven. If it recurs, symbolize the `.ips` and fix it, or file a plan. Real users sign out through the same reload.
-3. Once 3 iOS and 3 Android runs are clean, with flows 80 and 81 under 15 min, remove their entries from `FLOW_TIMEOUT_OVERRIDES_MS` in `scripts/lib/maestro-suite.mjs`, keeping flow 13's (see `ideas/ios-cuota-live-screen-miss.md`), and update `packages/shared/test/ci/nativeE2eSelection.test.ts`.
-Evidence so far: ios 48193220058 clean (80 9m09s, 81 8m59s); ios 48284279273 green after a retry (80 crashed at 6m07s, then passed in 11m12s; 81 8m52s); android 48324482427 47/47 (80 11m47s, 81 9m33s).
+**Gate:** soak:ios-e2e on develop at or after 75374b07 (#887), 3 runs with no `Dev-*.ips` crash report in the switch-user flows and flow 80 passing on its first attempt, plus android-e2e ×2 on develop
+**Next:** Dispatch ios-e2e on develop (at or after 75374b07). Check every `maestro-artifacts-ios-shard-*` for `Dev-*.ips` and record the times of flows 80 and 81. Once 3 iOS and 3 Android runs are clean with 80 and 81 under 15 min, remove their entries from `FLOW_TIMEOUT_OVERRIDES_MS` in `scripts/lib/maestro-suite.mjs`, keeping flow 13's (see `ideas/ios-cuota-live-screen-miss.md`), and update `packages/shared/test/ci/nativeE2eSelection.test.ts`. A sign-out crash report means #887 missed a path: symbolize it before anything else.
+Done on develop:
+- #877: the switch-user subflow, which moved 25 flows off `clearState`.
+- #885: Android sign-out waits for the tree to unmount before Firestore terminates.
+- #887: the iOS sign-out SIGSEGV. expo-updates' `RelaunchProcedure` resolved `Updates.reloadAsync`'s promise and freed it after the JS runtime was gone (symbolized from ios-e2e 48284279273's own Dev binary). iOS now reloads through `reloadAppAsync`, so a pending OTA applies at the next cold start rather than at sign-out. Android is unchanged.
+- #887's own ios-e2e proof never got a macOS runner, so it landed on the proven cause plus jest tests. Store iOS 1.10.0–1.13.0 are exposed; the fix reaches them by OTA with the release that carries it.
+Evidence so far: ios 48193220058 clean (80 9m09s, 81 8m59s); ios 48284279273 green after a retry (the crash above); android 48324482427 47/47 (80 11m47s, 81 9m33s).
 
 **Goal:** Let a Maestro flow change the signed-in user without `clearState`'s uninstall/reinstall, so a login costs seconds instead of about a minute and the per-flow timeout overrides can go.
 
