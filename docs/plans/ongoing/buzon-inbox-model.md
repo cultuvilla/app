@@ -1,8 +1,8 @@
 # One definition of the Buzón's actionable queues
 
 **Priority:** medium — the Buzón gained three actionable queues in seven weeks (join requests, open reports, cosateca) and the bell's badge hook, whose comment says it mirrors the screen, was touched by none of them
-**Landed:** dev
-**Gate:** soak:the first release carrying #683 is live in prod
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** once prod serves #683, check an admin's Buzón and bell badge show the same requests as before, then retire
 
 **Goal:** Move "which request queues does this approver read, and how are they fetched" out of `apps/mobile/app/buzon/index.tsx` into one tested `inboxService` function that both the Buzón and the bell's badge call, so a new request type is added in one place and the badge can no longer drift from the screen without anyone noticing.

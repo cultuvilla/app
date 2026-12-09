@@ -1,6 +1,9 @@
 # Censo schema validation: one copy, on the server, built from the shared model
 
 **Priority:** medium — two validators for the same censo rule have already diverged, and every new field type or answer source has to be added in three places
+**Landed:** dev
+**Gate:** release:1.14.0
+**Next:** retire once a release carrying #833 (functions `updateCenso` validator) is live in prod
 
 **Goal:** Delete the client copy of the censo schema-transition validator that nothing calls, and have `updateCenso`'s validator take its vocabularies (field types, answer sources, predefined keys, the custom-key pattern) from `@cultuvilla/shared` models, so the next censo change is made once.
 

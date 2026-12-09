@@ -1,8 +1,8 @@
 # Group chat — a conversation under each aviso, and one for the whole group
 
 **Priority:** high
-**Landed:** dev
-**Gate:** soak:the next release Álvaro cuts carries it to prod (agents never propose a cut)
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** promote it with the next release (checked on an Android emulator against dev on 2026-11-01: both chats, badge, opt-in, report, block, delete from Denuncias)
 
 Decided 2026-11-01 (user): "each alert should have a chat where people can talk, and

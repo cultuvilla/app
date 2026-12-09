@@ -1,9 +1,9 @@
 # Replace mobile hex literals that copy a design token with the token
 
 **Priority:** low — cleanup: 81 literals copy a token's value, and nothing stops the next one
-**Landed:** dev
-**Gate:** soak:the first release carrying #725 is live in prod
-**Next:** byte-identical refactor guarded by noTokenHexLiterals.test.ts; retire once a release carrying #725 is live in prod
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
+**Next:** retire once a release carrying #725 is live on both stores
 
 **Goal:** Every quoted hex in `apps/mobile/app` and `apps/mobile/components` whose value
 equals a colour token reads that token instead, and a jest scan fails on a new one, so a

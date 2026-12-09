@@ -1,10 +1,9 @@
 # One public-read predicate for the Admin-SDK readers
 
 **Priority:** medium — privacy is re-decided by hand in ten places that bypass firestore.rules; they agree today only because the rules forbid the shapes where they differ, and one copy (the sitemap's status gate) is already wrong
-
 **Landed:** dev
-**Gate:** none
-**Next:** switch the sitemap event gate to the shared predicate's completed-event rule (Álvaro said go 2026-11-28)
+**Gate:** release:1.14.0
+**Next:** after the release deploys to prod, fetch https://cultuvilla.es/sitemap.xml and confirm it lists an event completed within the last 120 days and no private-event titles, then retire (#799, #809)
 
 **Goal:** give the server's anonymous readers (read site, sitemap, village broadcasts, Wrapped) one pure, raw-data answer to "may an anonymous visitor see this doc?" in `packages/shared/src/policy/`, checked against the `events` read rule in the emulator, so the next reader cannot forget or misspell it.
 

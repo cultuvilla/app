@@ -2,7 +2,7 @@
 
 **Priority:** medium
 **Landed:** dev
-**Gate:** soak:minSupported reaches the release carrying removeOrgMember via changeOrgMemberRole remove:true
+**Gate:** soak:minSupported reaches 1.14.0, the first release carrying removeOrgMember via changeOrgMemberRole remove:true
 **Next:** tighten organizations/{id}/members delete to owner/app admin, Breaking-Client-Exempt once drained
 
 **Goal:** removing someone else from a group goes only through the audited `changeOrgMemberRole` callable, so the rule stops letting an admin delete another integrante's member doc directly.

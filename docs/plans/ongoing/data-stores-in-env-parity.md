@@ -2,8 +2,8 @@
 
 **Priority:** low
 **Landed:** dev
-**Gate:** none
-**Next:** grant roles/bigquery.metadataViewer to gha-deployer in dev, beta and prod (Álvaro said go 2026-11-28), record it in infra/env-parity.json, and add BigQuery datasets to the dataStores check
+**Gate:** release:1.14.0
+**Next:** once the release reaches beta and main, confirm the nightly env-parity run is green in all three envs (beta and main fail until then: their baseline lacks the BigQuery grant), then retire
 
 **Pre-approved** under AGENTS.md § Approval — second Órdago harvest run, 2026-11-27 (`_workspace/docs/plans/ideas/harvest-across-repos.md`); Álvaro asked to keep porting in parallel. Verify the gap against the code before building.
 

@@ -1,8 +1,8 @@
 # iOS: a JS reload with a fetch in flight crashes the app
 
 **Priority:** high — a native crash (SIGSEGV) instead of a restart, reachable on every iOS sign-out and on the first signed-in launch after a reinstall
-**Landed:** dev
-**Gate:** soak:a store version carrying #719 is live on prod for 14 days
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** Álvaro checks Crashlytics (console only) for iOS crashes in `destroy for JavaScriptPromise` / `RuntimeScheduler::scheduleTask`; none → retire, distilling the cause and the quiesce-before-reload fix into docs/decisions/
 
 **Goal:** `clearLocalCacheAndRestart()` restarts the JS runtime without ever crashing, whatever requests are in flight.

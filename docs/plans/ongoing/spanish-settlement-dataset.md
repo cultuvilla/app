@@ -2,7 +2,7 @@
 
 **Priority:** medium
 **Landed:** prod
-**Gate:** soak:the next release Álvaro cuts carries #693, #697, #700, #701, #703 and #704 (live on dev) to prod
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** once on prod, witness docs/qa/pending/{village-seat-row,osm-attribution,barrio-kind-picker}.md on a device, then retire the plan
 
 > Decided 2026-08-24; D8 decided 2026-10-17. Stages 1–4 shipped 2026-08 (on prod)

@@ -1,8 +1,8 @@
 # Comisión de festejos group type
 
 **Priority:** medium
-**Landed:** dev
-**Gate:** soak:both steps are on develop, so the next release is breaking and the user runs it (Play managed publishing, `pnpm release:publish`)
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** after that release is live in prod, retire this plan
 
 Decided 2026-11-01 (user): add a `comisión` organization type, labelled

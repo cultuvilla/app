@@ -1,9 +1,9 @@
 # Sign-in account loss — release the fix and audit prod
 
 **Priority:** high — live-user data integrity: prod can still delete a signed-in user's Auth account
-**Landed:** dev
-**Gate:** release:1.11.0
-**Next:** 1.11.0 (with `f43f7d8a`) is on beta since 2026-10-23 but not on prod (prod serves 1.10.0); once it is live on prod, re-run the audit below on prod and beta, record it, and retire
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
+**Next:** once 1.13.0 is live on both stores, re-run the audit below on prod and beta, record it, and retire
 
 ## Goal
 

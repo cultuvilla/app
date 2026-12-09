@@ -2,7 +2,7 @@
 
 **Priority:** high — the main reason the app feels slow
 **Landed:** prod
-**Gate:** soak:the next release Álvaro cuts carries layer 3 (village sync, #692 + #698, live on dev) to prod
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** once layer 3 is on prod, witness docs/qa/pending/pueblos-sin-conexion.md on a device, then retire the plan (bundle/delta optimisation stays a later idea, not this plan)
 
 ## Goal

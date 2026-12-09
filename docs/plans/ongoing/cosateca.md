@@ -1,8 +1,8 @@
 # Cosateca — what a group's people lend, offer and give to each other
 
 **Priority:** high
-**Landed:** none
-**Gate:** soak:the next release Álvaro cuts carries it to prod (agents never propose a cut)
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** promote with the next release (all four phases are on develop)
 
 Decided 2026-11-10 (user): build the cosateca as a group tool, taking the agent's picks

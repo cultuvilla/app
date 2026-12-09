@@ -1,8 +1,8 @@
 # Programa de fiestas — one link for the fiestas, before and after
 
 **Priority:** medium — the fiestas are the season Cultuvilla is built around, and today they have a poster and a summary but no programme
-**Landed:** dev
-**Gate:** soak:the first release carrying #732 is live in prod
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** QA pass on docs/qa/pending/programa-de-fiestas.md, then retire into docs/decisions/ and pick the follow-ups (push, Wrapped reminder from edition dates, event-detail label)
 
 Decided 2026-11-21 (user): yes — editions plus a tagged-event programme at the existing fiestas URL, push left for later (the recommended answer).

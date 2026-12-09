@@ -1,7 +1,9 @@
 # One accent-and-case fold for every in-app search
 
 **Priority:** low — eight private copies of the same fold, and the three searches without one miss accented Spanish names
-**Gate:** decision:Should Explora's search, the filter sheets' search and the @-mention suggestions ignore accents, as every other search box in the app (and the studio's @-mentions) already does?
+**Landed:** dev
+**Gate:** release:1.14.0
+**Next:** retire once a release carrying #841 is live on both stores (QA ledger: docs/qa/pending/search-ignores-accents.md)
 
 **Goal:** One `foldForSearch` in `@cultuvilla/shared/utils`, used by every in-memory search and match in the app and the studio, so typing «alcala» finds «Alcalá» everywhere instead of in some boxes only.
 

@@ -1,8 +1,8 @@
 # How someone becomes an integrante
 
 **Priority:** medium
-**Landed:** dev
-**Gate:** soak:the first release carrying this is live in prod
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** check on prod that `org-join-by-approval` ran and that a group's switch works, then retire this plan
 
 Decided 2026-11-01 (user): every group starts out requiring an admin's acceptance, its

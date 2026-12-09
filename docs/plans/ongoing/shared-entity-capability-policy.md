@@ -1,8 +1,8 @@
 # One content policy, checked against the rules emulator
 
 **Priority:** medium — client/server permission drift has been fixed four times since August, and the last two were found only by E2E flows
-**Landed:** dev
-**Gate:** soak:the first release carrying #694 is live in prod
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** once prod serves #694, check a hidden vocabulary term shows no delete button to its author, then retire
 
 **Goal:** put the "who may edit or delete this doc" answer in one pure function in `packages/shared`, and test it against `firestore.rules` in the emulator, so a button the server will refuse (or a missing button the server would allow) fails a test instead of reaching a user.

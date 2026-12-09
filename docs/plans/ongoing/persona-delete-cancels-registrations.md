@@ -1,10 +1,9 @@
 # Deleting a persona cancels its upcoming registrations
 
 **Priority:** medium
-
-**Landed:** none
-**Gate:** none
-**Next:** make persona deletion cancel each upcoming registration through the normal cancel path (seats and waitlists move), with tests
+**Landed:** dev
+**Gate:** release:1.14.0
+**Next:** once that release's backend is live in prod, run `pnpm audit:refs --env=prod`, repair the 5 leftover registrations on deleted personas with the prod-data-repair skill (Álvaro's go for that run), and retire
 
 Decided 2026-11-28 (Álvaro, `go` to all picks): deleting a persona cancels its upcoming registrations the normal way, no warning step.
 

@@ -1,7 +1,9 @@
 # Empty the mobile seam allowlist: owner summaries and the error bridge behind services
 
 **Priority:** medium — the last two app files that reach Firebase without a service; one of them is the only client callable call that skips `getCallable`, which the gateway contract step depends on
-**Gate:** blocked:PR #816 (open; edits `apps/mobile/lib/__tests__/useOwnerSummary.test.ts`, its `handWrittenServiceFactories.json` entry and `appLintRules.test.ts`, all of which this plan changes)
+**Landed:** dev
+**Gate:** none
+**Next:** verify the plan against develop, then build the useOwnerSummary half (errorBridge shipped in #835)
 
 **Goal:** Move `useOwnerSummary`'s document reads and `errorBridge`'s two callables into `packages/shared` services, so `SEAM_ALLOWLIST` shrinks to `lib/auth/**`, every client callable goes through `getCallable`, and the shared package loses its React hooks.
 

@@ -1,6 +1,9 @@
 # Explora's date filter keeps events already under way, on the Madrid day
 
 **Priority:** medium — a live wrong result on the app's first tab: «Hoy» hides a fiesta that is running today, and the filter's day follows the phone's clock against the app's own Madrid-day rule
+**Landed:** dev
+**Gate:** release:1.14.0
+**Next:** retire once a release carrying #836 is live on both stores (QA ledger: docs/qa/pending/explora-date-filter-ongoing.md)
 
 **Goal:** Move Explora's event and news filtering out of `app/(tabs)/index.tsx` into the tested `lib/feed/feedFilters.ts`, and make the date presets select every event whose days overlap the window, counted in Europe/Madrid days, so the filter never hides an event the unfiltered feed lists as still running.
 

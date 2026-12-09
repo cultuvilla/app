@@ -1,8 +1,8 @@
 # Auth session state as a pure reducer
 
 **Priority:** medium — two fixes in one day (2026-10-10) on the profile-load state that decides whether `abandonSignUp` deletes an account
-**Landed:** dev
-**Gate:** soak:the first release carrying #690 is live in prod
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** once a release carrying #690 is live in prod, confirm sign-in, sign-out and an abandoned sign-up behave (no stray account deletes in logs), then retire this plan
 
 **Goal:** Move `AuthProvider`'s user/profile session state (five `useState` flags, the stale-read guard and the "disposable sign-up" rule) into a pure, directly tested reducer, so the state that gates a destructive account delete changes in one place, atomically, and is tested without mounting the provider.

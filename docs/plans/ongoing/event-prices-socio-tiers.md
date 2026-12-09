@@ -1,6 +1,9 @@
 # Event prices, socio and non-socio
 
 **Priority:** medium — closes the "event income" gap left by group-toolkit Phase 5
+**Landed:** dev
+**Gate:** release:1.14.0
+**Next:** retire once a release carrying #851 and #857 is live in prod and on both stores (QA ledger: docs/qa/pending/event-prices.md); not built and not in this plan's scope any more: the payment method next to `paidAt`, and raffle income — file either as a new idea if wanted
 
 > Idea from a session on 2026-10-31. Source: how La Anduela runs its two big meals.
 

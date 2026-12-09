@@ -1,8 +1,8 @@
 # Group notices: stop re-writing a read receipt the rules refuse
 
 **Priority:** medium — a client loop of denied writes (about 1 every 1.3 s while the screen is open) costs battery and writes and floods the error counts; users see nothing
-**Landed:** dev
-**Gate:** soak:a store version carrying #718 is live on prod; then prod client errors show no permission-denied writes on `organizations/*/messages/*/reads/*`
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** once that version is live, query prod Error Reporting / Cloud Logging (read-only) for denied read-receipt writes; none → retire the plan
 
 **Goal:** Mark each aviso read at most once per user, so an existing receipt is never written again.

@@ -1,6 +1,9 @@
 # One layout for the transactional emails
 
 **Priority:** low — five hand-copied email shells (in four files) with the same palette; each new email copies ~60 lines of table HTML
+**Landed:** dev
+**Gate:** release:1.14.0
+**Next:** retire once a release carrying #837 is live in prod
 
 **Goal:** Give the five transactional email HTML renderers one shared shell (page, card, header bar, button, footer), one palette and one `escapeHtml`, so a new email writes only its content and a brand change is one edit.
 

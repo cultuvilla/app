@@ -1,8 +1,8 @@
 # One Madrid-day cutoff for the feed and the completion sweep
 
 **Priority:** low — one small live defect (the feed's "from today" cutoff follows the phone's clock, not Madrid's) and an hourly job whose reads grow with every event ever published
-**Landed:** dev
-**Gate:** soak:the first release carrying #726 is live in prod
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** in prod Cloud Logging, check `completeExpiredEvents` logs `Completed expired events` hourly with no warn lines and past-day published events move to `completed`, then retire
 
 **Goal:** Put "the start of today in Europe/Madrid" in `EventDataModel` next to `madridDayKey`, and use it in the two places that cut events off by day: the home feed's `endBoundary >= today` query, and `completeExpiredEvents`, which then queries only the events whose day is over instead of reading every published event each hour.

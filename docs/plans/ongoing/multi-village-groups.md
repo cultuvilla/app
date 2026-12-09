@@ -1,9 +1,9 @@
 # Groups present in several pueblos
 
 **Priority:** medium
-**Landed:** none
-**Gate:** soak:the first release carrying this is live in prod
-**Next:** once merged, witness docs/qa/pending/multi-village-groups.md on dev; after the release, check on prod that `org-municipality-ids` ran and every approved group still shows in its own pueblo, then retire this plan
+**Landed:** dev
+**Gate:** release:1.14.0
+**Next:** after the release, check on prod that `org-municipality-ids` ran and every approved group still shows in its own pueblo, then retire (QA ledger: docs/qa/pending/multi-village-groups.md)
 
 Decided 2026-11-28 (Álvaro): a group is one group (one junta, one cuota, one Charla)
 that may be listed in other pueblos — not local branches under a parent group — with

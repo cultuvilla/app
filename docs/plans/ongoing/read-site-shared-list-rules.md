@@ -1,8 +1,8 @@
 # The read site reuses the app's event order and count copy
 
 **Priority:** medium — one live defect (today's events listed as past on the web) and a plural fix being done twice (PR #679) while «1 integrantes» is still live
-**Landed:** dev
-**Gate:** soak:the first release carrying #691 is live in prod
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** once prod serves #691, check a village page lists today's events as upcoming and a one-member group says «1 integrante», then retire (villageHomeWatchers' LISTED_STATUSES copy is folded in by the offline-first follow-up)
 
 **Goal:** make the read site take its event order and its count/label copy from `packages/shared` and `@cultuvilla/i18n`, so a rule fixed for the app is fixed on the web too.

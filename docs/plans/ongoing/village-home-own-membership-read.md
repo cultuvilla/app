@@ -1,7 +1,6 @@
 # The village home reads the viewer's own member doc, not the whole roster
 
 **Priority:** medium — the hottest screen reads every member doc of the village on each focus, for every viewer, guests included, to learn one bit
-
 **Landed:** dev
 **Gate:** release:1.14.0
 **Next:** once 1.14.0 is live, confirm a member with a stale roster doc in their village still sees the member home, then retire

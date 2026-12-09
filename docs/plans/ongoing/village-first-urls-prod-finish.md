@@ -1,8 +1,8 @@
 # Village-first URLs — finish the prod rollout
 
 **Priority:** medium
-**Landed:** dev
-**Gate:** soak:the next release Álvaro cuts (carrying #689) is live in prod
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** after that prod deploy, Álvaro curls `https://cultuvilla.es/.well-known/apple-app-site-association?cb=$RANDOM`, opens a `/<pueblo>/evento/…` link on an iPhone (Apple's CDN may take a day), and sets the privacy-policy URL `https://cultuvilla.es/legal/privacidad` in App Store Connect (every app-info localization) and the Play console (App content)
 
 **Goal:** a shared village-first link opens the iOS app on prod, and both store

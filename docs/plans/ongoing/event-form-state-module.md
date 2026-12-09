@@ -1,8 +1,8 @@
 # Event form state as one pure, tested module
 
 **Priority:** medium — the event form is the hottest screen in the app (churn 21, 5 fix commits), and a new event field has to be added in four hand-synced places inside it
-**Landed:** dev
-**Gate:** soak:the first release carrying #685 is live in prod
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** once a release carrying #685 is live in prod, smoke-test create/edit/copy of an event and retire this plan
 
 **Goal:** Move the event form's draft (its fields, prefill from an existing event, derived rules and the create/update payloads) out of `apps/mobile/app/crear/evento.tsx` into one pure module with direct jest tests. A new field then lands in one place, and a bug in how the payload is derived fails a plain unit test instead of a 22-mock screen render.

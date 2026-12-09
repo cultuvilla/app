@@ -1,6 +1,9 @@
 # A walk-in seat is never notified as a user
 
 **Priority:** high — five event paths in three handlers throw on any event that holds a walk-in, so an organizer cannot remove one, and a cancelled or edited event tells nobody
+**Landed:** dev
+**Gate:** release:1.14.0
+**Next:** retire once a release carrying #839 has its backend live in prod (QA ledger: docs/qa/pending/walk-in-seat-no-account.md)
 
 **Goal:** every server path that tells "the person on this seat" something skips a seat that has no account (`userId: ''`), through one helper, so a walk-in no longer makes the callable or trigger around it throw.
 

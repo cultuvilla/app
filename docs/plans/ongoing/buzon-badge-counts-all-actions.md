@@ -1,8 +1,8 @@
 # The bell badge counts every request you can act on
 
 **Priority:** medium — admins don't see pending join requests or open reports on the bell, only on the Buzón itself
-**Landed:** dev
-**Gate:** soak:the next release Álvaro cuts carries #699 to prod
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
 **Next:** witness docs/qa/pending/buzon-badge-all-actions.md on a device once on prod, then retire the plan (watch* follow-up for read cost is in #699's body)
 
 Decided 2026-11-20 (user): approve — the badge should count join requests and open reports too, not only Embajador and new-group requests.

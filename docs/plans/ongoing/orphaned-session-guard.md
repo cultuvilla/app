@@ -1,10 +1,9 @@
 # Sign out a device whose account was deleted or disabled elsewhere
 
 **Priority:** medium
-
-**Landed:** none
-**Gate:** none
-**Next:** detect a deleted or disabled account on launch and sign the device out with a short notice; draft the copy and send it to the leader for Álvaro before landing
+**Landed:** dev
+**Gate:** release:1.14.0
+**Next:** retire once a release carrying #820 is live on both stores (QA ledger: docs/qa/pending/orphaned-session-guard.md)
 
 Decided 2026-11-28 (Álvaro, `go` to all picks): sign out automatically, with a short notice whose wording Álvaro approves before it ships.
 

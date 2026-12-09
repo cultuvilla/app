@@ -2,7 +2,7 @@
 
 **Priority:** medium
 **Landed:** dev
-**Gate:** soak:minSupported reaches the release with the member-only OrganizerPicker
+**Gate:** soak:minSupported reaches 1.14.0, the first release with the member-only OrganizerPicker (#852)
 **Next:** rules: organizerOrgIds/contributorOrgIds new ids must be orgs the author is a member of
 
 **Goal:** an event, news post, festival poster or place can credit only groups its author is an integrante of, enforced by the rules and not only by the picker.

@@ -1,7 +1,6 @@
 # Burn down the hand-written service mocks in apps/mobile
 
 **Priority:** medium — 341 hand-written `jest.mock('@cultuvilla/shared/services/…', () => ({…}))` factories drift from the real service exports; a renamed export keeps passing in the mock and fails on device
-
 **Landed:** none
 **Gate:** none
 **Next:** four parallel slices (components/feature A–L, components/feature M–Z, app/**, lib/** + the rest) each move their files to `fakeModule`/`fakeService` and lower `apps/mobile/test/handWrittenServiceFactories.json`

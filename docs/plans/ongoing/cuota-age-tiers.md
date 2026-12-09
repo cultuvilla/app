@@ -1,6 +1,9 @@
 # Cuota tiers by age
 
 **Priority:** medium — cheapest of the La Anduela synergies
+**Landed:** dev
+**Gate:** release:1.14.0
+**Next:** retire once a release carrying #849 is live in prod and on both stores (QA ledger: docs/qa/pending/cuota-age-tiers.md)
 
 > Idea from a session on 2026-10-31.
 

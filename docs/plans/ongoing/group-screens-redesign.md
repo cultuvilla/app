@@ -1,9 +1,9 @@
 # Group screens redesign — what each group button opens
 
 **Priority:** high
-**Landed:** dev
-**Gate:** release:1.12.0
-**Next:** once 1.12.0 is live on both stores, check the group screens in prod and retire this plan.
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
+**Next:** once 1.13.0 is live on both stores and prod's held backend is published, check the group screens in prod and retire
 
 Decided 2026-11-12 (Álvaro), from the design review artifact
 (https://claude.ai/artifact/2ttqkgDM9ejuzq3qNFFkU7, mockups of every option).

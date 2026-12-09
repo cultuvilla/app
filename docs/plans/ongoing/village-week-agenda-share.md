@@ -1,7 +1,9 @@
 # Share the pueblo's week in one WhatsApp message
 
 **Priority:** medium — WhatsApp is where the pueblo already is, and today the app shares only one event at a time
-**Gate:** decision:Add a "Compartir la semana" action on the village home that sends the next seven days' public events as one WhatsApp-ready message, available to every member?
+**Landed:** dev
+**Gate:** release:1.14.0
+**Next:** retire once a release carrying #847 is live on both stores (QA ledger: docs/qa/pending/village-week-agenda-share.md)
 
 **Goal:** one tap on the village home sends the coming week's public events as one message, each line linking to its read-site page (built with `getEventLink` and `getVillageViewLink` in `deepLinkService.ts`, which sit on `entityPath` / `villagePath` in `packages/shared/src/utils/urls.ts`, never by hand). Posting the weekly agenda in the pueblo's WhatsApp group becomes a ten-second habit instead of five separate shares, and every line is a way into the app.
 

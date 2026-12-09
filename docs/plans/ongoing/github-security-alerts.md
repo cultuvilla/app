@@ -1,10 +1,9 @@
 # GitHub security alerts and leftover access cleanup
 
 **Priority:** medium
-
-**Landed:** none
+**Landed:** dev
 **Gate:** none
-**Next:** triage Dependabot alerts runtime-first, critical first, landing each update on a green full gate; fold in Dependabot PRs #774 and #762
+**Next:** land the green Dependabot PRs, fix or replace #860 and #862, handle the major-upgrade groups #812 left, dismiss fflate (inflateSync only), then count top-level organizationJoinRequests per env read-only
 
 Decided 2026-11-28 (Álvaro, `go` to all picks): go on alert triage; close the public Firebase Android key alerts without restricting the key.
 

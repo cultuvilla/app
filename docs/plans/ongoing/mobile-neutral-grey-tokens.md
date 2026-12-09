@@ -1,9 +1,9 @@
 # Neutral grey tokens for the app's hand-written greys
 
 **Priority:** low — 99 hex literals in `apps/mobile` match no design token, so a brand or dark-mode change cannot reach them
-**Landed:** none
-**Gate:** soak:the first release carrying #729 is live in prod
-**Next:** confirm Deploy dev of e0878359 went green (then Landed: dev); the QA pass witnesses docs/qa/pending/neutral-grey-tokens.md; retire once a release carrying #729 is live in prod
+**Landed:** beta
+**Gate:** blocked:1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish`
+**Next:** retire once a release carrying #729 is live on both stores
 
 Decided 2026-11-20 (user): approve — add neutral/grey tokens and move the remaining hand-written greys onto them, accepting slight visual changes.
 

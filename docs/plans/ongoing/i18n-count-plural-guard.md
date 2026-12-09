@@ -1,7 +1,6 @@
 # One catalog test that catches «1 personas» before QA does
 
 **Priority:** high — the same defect has been fixed three times in three days (2ac91cfd, e9e7f697, b353cf3a), key by key, after the fact (the first after a QA pass), and one catalog straggler plus a handful of server-side strings still read «1 …» in the plural
-
 **Landed:** dev
 **Gate:** release:1.14.0
 **Next:** once 1.14.0 is live, confirm on prod that the fixed strings (Ver todas, member and resident counts, Wrapped, emails) read in the singular for 1, then retire
