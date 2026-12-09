@@ -491,7 +491,6 @@
   "signup-info": "unit-tested: app/crear/__tests__/evento.test.tsx",
   "signup-question-type-*": "unit-tested: components/feature/signup/__tests__/SignupQuestionsEditor.test.tsx",
   "socio-baja-*": "unit-tested: components/feature/groups/__tests__/SociosRoster.test.tsx",
-  "socio-consent-card": "unit-tested: components/feature/groups/__tests__/SocioConsentCard.test.tsx",
   "socio-consent-email": "unit-tested: components/feature/groups/__tests__/SocioConsentCard.test.tsx",
   "socio-consent-phone": "unit-tested: components/feature/groups/__tests__/SocioConsentCard.test.tsx",
   "socio-consent-save": "unit-tested: components/feature/groups/__tests__/SocioConsentCard.test.tsx",
