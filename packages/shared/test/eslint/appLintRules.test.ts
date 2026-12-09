@@ -208,8 +208,8 @@ describe('app lint gate: hand-written service factories', () => {
   const BAN = 'no-restricted-syntax';
 
   it.each([
-    ['an object factory', `jest.mock('${SERVICE}', () => ({ getOrganization: jest.fn() }));\n`],
-    ['a block factory', `jest.mock('${SERVICE}', () => { return { getOrganization: jest.fn() }; });\n`],
+    ['an object factory', `jest.mock('${SERVICE}', () => ({ probe: jest.fn() }));\n`],
+    ['a block factory', `jest.mock('${SERVICE}', () => { return { probe: jest.fn() }; });\n`],
     ['a doMock factory', `jest.doMock('${SERVICE}', () => ({}));\n`],
     ['a factory for the services barrel', "jest.mock('@cultuvilla/shared/services', () => ({}));\n"],
   ])('rejects %s', async (_label, code) => {
