@@ -1,4 +1,5 @@
-import { DevSettings } from 'react-native';
+import { DevSettings, Platform } from 'react-native';
+import { reloadAppAsync } from 'expo';
 import * as Updates from 'expo-updates';
 import { observability } from '@cultuvilla/shared';
 import { clearIndexedDbPersistence, terminate } from '@cultuvilla/shared/firebase/sdk/firestore';
@@ -12,6 +13,7 @@ jest.mock('@cultuvilla/shared/firebase/sdk/firestore', () => ({
   clearIndexedDbPersistence: jest.fn(async () => undefined),
 }));
 jest.mock('expo-updates', () => ({ reloadAsync: jest.fn(async () => undefined) }));
+jest.mock('expo', () => ({ reloadAppAsync: jest.fn(async () => undefined) }));
 jest.mock('../../intro/introSkip', () => ({
   skipIntroOnNextLaunch: jest.fn(async () => void mockOrder.push('skip-intro')),
 }));
@@ -30,6 +32,7 @@ beforeEach(() => {
   (terminate as jest.Mock).mockImplementation(async () => void order.push('terminate'));
   (clearIndexedDbPersistence as jest.Mock).mockImplementation(async () => void order.push('clear'));
   (Updates.reloadAsync as jest.Mock).mockImplementation(async () => void order.push('reload'));
+  (reloadAppAsync as jest.Mock).mockImplementation(async () => void order.push('reload'));
   jest.spyOn(DevSettings, 'reload').mockImplementation(() => void order.push('reload'));
 });
 
@@ -53,29 +56,59 @@ describe('clearLocalCacheAndRestart', () => {
     expect(DevSettings.reload).toHaveBeenCalled();
   });
 
-  it('restarts through expo-updates in a release build', async () => {
-    const g = globalThis as { __DEV__?: boolean };
-    const dev = g.__DEV__;
-    g.__DEV__ = false;
-    try {
+  function inRelease(os: 'ios' | 'android', run: () => Promise<void>) {
+    return async () => {
+      const g = globalThis as { __DEV__?: boolean };
+      const dev = g.__DEV__;
+      g.__DEV__ = false;
+      const replaced = jest.replaceProperty(Platform, 'OS', os);
+      try {
+        await run();
+      } finally {
+        replaced.restore();
+        g.__DEV__ = dev;
+      }
+    };
+  }
+
+  // expo-updates on iOS holds its reload promise past the reload, and freeing it
+  // after the runtime is gone segfaults (ios-e2e 48284279273).
+  it(
+    'restarts an iOS release build through reloadAppAsync, never expo-updates',
+    inRelease('ios', async () => {
+      await clearLocalCacheAndRestart();
+      expect(order).toEqual(['terminate', 'clear', 'skip-intro', 'quiesce', 'reload']);
+      expect(reloadAppAsync).toHaveBeenCalledWith('sign-out');
+      expect(Updates.reloadAsync).not.toHaveBeenCalled();
+      expect(DevSettings.reload).not.toHaveBeenCalled();
+    }),
+  );
+
+  it(
+    'restarts an Android release build through expo-updates',
+    inRelease('android', async () => {
       await clearLocalCacheAndRestart();
       expect(Updates.reloadAsync).toHaveBeenCalled();
+      expect(reloadAppAsync).not.toHaveBeenCalled();
       expect(DevSettings.reload).not.toHaveBeenCalled();
-    } finally {
-      g.__DEV__ = dev;
-    }
-  });
+    }),
+  );
 
-  it('lets requests through again when the reload fails', async () => {
-    const g = globalThis as { __DEV__?: boolean };
-    const dev = g.__DEV__;
-    g.__DEV__ = false;
-    (Updates.reloadAsync as jest.Mock).mockRejectedValueOnce(new Error('no reload'));
-    try {
+  it(
+    'lets requests through again when the iOS reload fails',
+    inRelease('ios', async () => {
+      (reloadAppAsync as jest.Mock).mockRejectedValueOnce(new Error('no reload'));
       await expect(clearLocalCacheAndRestart()).rejects.toThrow('no reload');
       expect(resumeFetches).toHaveBeenCalled();
-    } finally {
-      g.__DEV__ = dev;
-    }
-  });
+    }),
+  );
+
+  it(
+    'lets requests through again when the Android reload fails',
+    inRelease('android', async () => {
+      (Updates.reloadAsync as jest.Mock).mockRejectedValueOnce(new Error('no reload'));
+      await expect(clearLocalCacheAndRestart()).rejects.toThrow('no reload');
+      expect(resumeFetches).toHaveBeenCalled();
+    }),
+  );
 });

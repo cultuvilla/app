@@ -1,4 +1,5 @@
-import { DevSettings } from 'react-native';
+import { DevSettings, Platform } from 'react-native';
+import { reloadAppAsync } from 'expo';
 import * as Updates from 'expo-updates';
 import { getDb } from '@cultuvilla/shared/firebase';
 import { observability } from '@cultuvilla/shared';
@@ -35,6 +36,15 @@ function within(work: Promise<void>, ms: number): Promise<void> {
  *
  * Open requests are aborted and settled before the reload: on iOS one still in
  * flight when the runtime goes away crashes the app (see `inflightFetches`).
+ *
+ * iOS restarts with expo's `reloadAppAsync`, not `Updates.reloadAsync`. On iOS
+ * expo-updates (56.0.25–.28) resolves its own promise only after it has
+ * triggered the reload, and the block holding that promise is released on the
+ * main queue after the runtime is gone: destroying the promise's JS object
+ * then segfaults (ios-e2e 48284279273, `RelaunchProcedure` → `JavaScriptPromise`
+ * destroy). `reloadAppAsync` returns before it dispatches the reload, so its
+ * promise is settled and freed while the runtime still lives. It reloads the
+ * running bundle; a downloaded update still applies on the next cold start.
  */
 export async function clearLocalCacheAndRestart(): Promise<void> {
   try {
@@ -56,6 +66,10 @@ export async function clearLocalCacheAndRestart(): Promise<void> {
   try {
     if (__DEV__) {
       DevSettings.reload();
+      return;
+    }
+    if (Platform.OS === 'ios') {
+      await reloadAppAsync('sign-out');
       return;
     }
     await Updates.reloadAsync();
