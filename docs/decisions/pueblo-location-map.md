@@ -1,5 +1,8 @@
 # Pueblo location map: a server-proxied static image, not an interactive map SDK
 
+**Summary:** A pueblo's location shows as a server-proxied Static Maps image; the Google key never reaches a client, and coordinates are organizer-entered, not backfilled.
+**Binds:** `functions/src/maps/**`, `packages/shared/src/services/mapsService.ts`
+
 ## Context
 
 A village ("pueblo") stores its location as `coordinates: LatLng | null` on the

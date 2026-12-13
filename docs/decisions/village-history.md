@@ -1,5 +1,8 @@
 # Village history timeline
 
+**Summary:** History dates are integer year/month/day (BC allowed), never Timestamps; members publish instantly, admins edit or hide, images only in the gallery.
+**Binds:** packages/shared/src/models/history/**, packages/shared/src/utils/historyDates.ts, apps/mobile/app/[pueblo]/historia.tsx
+
 **Status:** shipped (2026-09). Code: `packages/shared/src/models/history/`,
 `historyService`, `apps/mobile/app/village/[villageId]/history*`.
 

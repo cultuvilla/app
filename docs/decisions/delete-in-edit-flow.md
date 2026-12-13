@@ -1,5 +1,8 @@
 # Delete lives in the edit screen, never the detail header
 
+**Summary:** An entity's delete action is a confirmed trash icon in its edit-screen header, gated by the content policy; never in the detail header.
+**Binds:** `apps/mobile/components/feature/DeleteHeaderButton.tsx`
+
 Every entity's removal affordance is a `trash` icon in its **edit-screen**
 `ScreenHeader` `rightSlot`, gated to who can manage it, behind a confirm dialog —
 never in the entity **detail** header.

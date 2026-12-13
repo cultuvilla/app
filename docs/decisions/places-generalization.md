@@ -1,5 +1,8 @@
 # One `places` subcollection discriminated by `kind`
 
+**Summary:** Notable sites are one places subcollection discriminated by kind; a new place type extends the enum, and burialPlace points at a cemetery place.
+**Binds:** `packages/shared/src/models/municipality/MunicipalityDataModel.ts`, `packages/shared/src/firebase/converters/placeConverter.*.ts`
+
 ## Context
 
 A cemetery was a municipality subcollection (`/municipalities/{id}/cemeteries/{id}`)

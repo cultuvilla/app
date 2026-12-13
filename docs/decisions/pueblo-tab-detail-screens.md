@@ -1,5 +1,8 @@
 # Every pueblo-tab scroll opens a read-only detail screen
 
+**Summary:** Tapping any pueblo-tab card opens a public read-only detail screen for every viewer; management stays behind the section headers' manage/add actions.
+**Binds:** apps/mobile/app/[pueblo]/barrio/[barrio].tsx, apps/mobile/app/[pueblo]/lugar/[lugar].tsx, packages/shared/src/services/personService.ts
+
 ## Context
 
 The village ("pueblo") tab renders horizontal scrolls of events, barrios,

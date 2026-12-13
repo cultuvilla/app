@@ -1,5 +1,8 @@
 # Deep link service: HTTPS Universal/App Links over a per-env host
 
+**Summary:** Shares are HTTPS Universal/App Links on a per-env host with per-env AASA/assetlinks and no interstitial; shared code alone builds the URLs.
+**Binds:** `packages/shared/src/services/deepLinkService.ts`, `packages/shared/src/utils/urls.ts`, `web/well-known/**`
+
 > **URL shape superseded** by [spanish-village-urls](spanish-village-urls.md): paths are
 > now Spanish and village-first, built by `packages/shared/src/utils/urls.ts`, and the
 > apps claim the whole host. The transport decisions below (HTTPS links, per-env

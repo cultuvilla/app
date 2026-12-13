@@ -1,5 +1,8 @@
 # Print-forever QR + `/descarga` smart landing
 
+**Summary:** The printed QR encodes only https://cultuvilla.es/descarga, which is never a Universal/App Link; store URLs come only from APP_STORES.
+**Binds:** scripts/generate-qr.mjs, packages/shared/src/config/appStores.ts, apps/mobile/app/descarga.tsx, functions/src/web/routes.ts
+
 ## Context
 
 Wanted a QR code that can be printed once and never reprinted, surviving the

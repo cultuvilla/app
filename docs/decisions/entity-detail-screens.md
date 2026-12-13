@@ -1,5 +1,8 @@
 # "Entity" as a formal concept + shared detail scaffold
 
+**Summary:** Every entity detail screen consumes EntityDetailScaffold and the entity registry; never hand-roll a header/hero layout or branch UI on entity type.
+**Binds:** `apps/mobile/components/feature/EntityDetailScaffold.tsx`, `apps/mobile/lib/entities/registry.ts`
+
 ## Context
 
 Six village-scoped domain objects (event, festival-poster, place, barrio,

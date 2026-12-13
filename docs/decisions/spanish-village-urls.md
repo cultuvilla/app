@@ -1,5 +1,8 @@
 # Spanish, village-first URLs
 
+**Summary:** Every path is Spanish and village-first (cultuvilla.es/<pueblo>/…), built only by shared utils/urls.ts; a municipality slug never moves.
+**Binds:** packages/shared/src/utils/urls.ts, functions/src/web/routes.ts, packages/shared/test/ci/villageUrls.test.ts, firebase.json
+
 ## Context
 
 Share links were `cultuvilla.es/village/aB3xK9…`, `/event/Zx8k…`, `/o/…`: English

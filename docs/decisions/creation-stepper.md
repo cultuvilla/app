@@ -1,5 +1,8 @@
 # Shared multi-step Stepper for field-heavy creation flows
 
+**Summary:** Field-heavy creation flows use the shared Stepper (one step at a time, an invalid step disables Next); PersonForm is the only person form.
+**Binds:** `apps/mobile/components/feature/Stepper.tsx`, `apps/mobile/components/feature/StepIndicator.tsx`, `apps/mobile/components/feature/PersonForm.tsx`
+
 ## Context
 
 The creation screens (profile, persona a tu cargo, event) were long single-page

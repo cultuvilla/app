@@ -1,5 +1,8 @@
 # Firestore typed converters: Zod schema as the single source of truth
 
+**Summary:** Each model's Zod schema is the source of truth; all Firestore access goes through strict converters and ref factories, never raw collection() calls.
+**Binds:** `packages/shared/src/firebase/converters/**`, `packages/shared/src/firebase/refs/**`
+
 ## Context
 
 Every service hand-rolled a `map<X>Doc` function (~17 services, ~500 lines of

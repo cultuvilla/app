@@ -1,5 +1,8 @@
 # Comment reply threading
 
+**Summary:** Replies are comments with parentCommentId in the same comments/ collection, one level deep by rule; each comment delete decrements commentCount unconditionally.
+**Binds:** `functions/src/interaction/syncEntityInteractionCounts.ts`, `firestore.rules`
+
 ## Context
 
 Comments were flat (`docs/decisions/entity-comments.md`): one top-level

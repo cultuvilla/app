@@ -1,5 +1,7 @@
 # No retroactive sign-up emails
 
+**Summary:** The sign-up confirmation email goes only to sign-ups made after it shipped; nobody registered earlier is mailed after the fact.
+
 The registration email ("Inscripción confirmada") goes only to people who sign
 up after it shipped (PR #217). Nobody who signed up earlier is mailed after the
 fact.

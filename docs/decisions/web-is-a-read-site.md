@@ -1,5 +1,8 @@
 # The app is the product — the web is a separate read site
 
+**Summary:** The app is the product, built for iOS and Android only; the web is a server-rendered read site with no Firebase client SDK and no sign-up.
+**Binds:** functions/src/web/**, apps/studio/**
+
 Supersedes the September 2026 record *web-parity-not-a-build-rule*, which kept
 the Expo web export as a full copy of the app and forbade taking any working
 flow away from it. Its history is in git; what survives of it is folded in

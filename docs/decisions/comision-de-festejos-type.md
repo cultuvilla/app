@@ -1,5 +1,8 @@
 # The comisión de festejos group type
 
+**Summary:** The comisión de festejos is its own self-service group type, unlimited per village with peña tools; an unknown group type reads as otros.
+**Binds:** `packages/shared/src/models/organization/OrganizationDataModel.ts`
+
 The group that runs a pueblo's fiestas is its own organization type: `comisión`,
 labelled "Comisión de festejos". Decided 2026-11-01 (user).
 

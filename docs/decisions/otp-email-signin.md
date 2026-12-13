@@ -1,5 +1,8 @@
 # Email sign-in by 6-digit code
 
+**Summary:** Email sign-in is a 6-digit code (hashed, 10 min, 5 attempts, one generic error); every deploy first checks the project can sign custom tokens.
+**Binds:** `functions/src/auth/sendAuthOtpCode.ts`, `functions/src/auth/verifyAuthOtpCode.ts`, `functions/src/auth/rateLimit.ts`, `scripts/check-custom-token-signing.mjs`
+
 ## Context
 
 Email sign-in used a Firebase magic link: the app emailed a link, the user tapped it

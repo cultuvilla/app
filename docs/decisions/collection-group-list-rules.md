@@ -1,5 +1,8 @@
 # Collection-group list reads: `registrations` stays `userId`-scoped; `members` is open to any authenticated user
 
+**Summary:** Per-user collection-group lists are owner-scoped by default (registrations); members is open to any signed-in user, so member docs hold only public data.
+**Binds:** `firestore.rules`
+
 ## Context
 
 On mobile cold-start, two boot-time reads threw `permission-denied` and rendered

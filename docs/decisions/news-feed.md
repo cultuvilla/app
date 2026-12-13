@@ -1,5 +1,8 @@
 # News feed: top-level collections, optimistic visibility, denormalized counters
 
+**Summary:** News lives in top-level municipalityId-scoped collections with trigger-kept counters; privileged cross-user news writes go through callables.
+**Binds:** `functions/src/news/**`, `packages/shared/src/services/newsService.ts`, `packages/shared/src/models/news/**`
+
 > **Partly superseded.** The original trusted-author `pending → approved` queue
 > below was replaced by the optimistic content model: news posts are created
 > `active`, author deletion is a hard delete, and reported comments remain the

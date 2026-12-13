@@ -1,5 +1,7 @@
 # Entity reactions removed; invisible read count added
 
+**Summary:** Entity reactions are gone; an invisible function-owned readCount is incremented only by the recordEntityView callable, never by clients.
+**Binds:** `functions/src/interaction/recordEntityView.ts`, `firestore.rules`
 **Status:** Shipped (branch `feat/remove-reactions-read-count`).
 
 ## Context

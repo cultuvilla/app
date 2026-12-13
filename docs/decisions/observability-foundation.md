@@ -1,5 +1,8 @@
 # Observability foundation
 
+**Summary:** Screens call one platform-free observability port; hashing and PII scrubbing happen only at the chokepoint, analytics is consent-gated, no Sentry.
+**Binds:** `packages/shared/src/services/observability/**`, `apps/mobile/lib/observability/**`, `functions/src/shared/observability.ts`, `functions/src/observability/**`, `apps/mobile/firebase.json`
+
 ## Context
 
 The app had no client-side observability — no crash/error reporting, no product

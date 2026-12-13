@@ -1,5 +1,8 @@
 # Dev / beta / prod environments
 
+**Summary:** Three isolated Firebase projects (dev, beta, prod) deploy from develop, beta and main, keyless via WIF; never a bare firebase deploy.
+**Binds:** `.firebaserc`, `packages/shared/src/config/environments.ts`, `.github/workflows/deploy-*.yml`
+
 ## Context
 
 Cultuvilla needed long-lived, isolated environments so local development and PR

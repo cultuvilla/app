@@ -1,5 +1,8 @@
 # Per-village barrio & the member-vs-resident split
 
+**Summary:** Member and resident are separate: residence barrio lives only on persons.municipalityLinks, always built by buildResidenceLinks; no member.barrioId.
+**Binds:** `functions/src/village/residenceProjection.ts`, `functions/src/village/syncMemberBarrioToResidence.ts`, `packages/shared/src/services/personService.ts`
+
 A user can belong to multiple villages and set a distinct barrio in each. The
 non-obvious part is *where* barrio lives and why membership and residence are two
 different things — neither is inferable from reading a single service.

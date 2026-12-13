@@ -1,5 +1,8 @@
 # Unified inbox (Buzón) — one surface, two data sources
 
+**Summary:** One Buzón screen merges live actionable requests and the notification log at read time; storage stays separate and approvers get no request notification.
+**Binds:** packages/shared/src/services/inboxService.ts, functions/src/organizations/notificationTriggers.ts, apps/mobile/lib/hooks/useUnreadInboxCount.ts, apps/mobile/app/buzon/index.tsx
+
 ## Context
 
 Solicitudes (the requests screen) and notifications were two adjacent

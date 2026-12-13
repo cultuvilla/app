@@ -1,5 +1,8 @@
 # The Android beta is its own Play app
 
+**Summary:** The Android beta is its own Play app (com.cultuvilla.app.beta on cultuvilla-beta, internal track); beta merges never push the prod package to Play.
+**Binds:** `apps/mobile/app.config.ts`, `apps/mobile/eas.json`, `apps/mobile/google-services/beta/**`, `.github/workflows/beta-build-and-submit.yml`
+
 **Decided 2026-09-28**, the day the Play listing went public. Supersedes
 *store-tracks-share-prod* (2026-08-24), which shipped the prod package to every
 Play track so the closed test counted toward Play's 12-testers-×-14-days rule.

@@ -1,5 +1,8 @@
 # The Firestore emulator runs with production's gRPC keepalive policy in ios-e2e
 
+**Summary:** The ios-e2e lane runs the Firestore emulator with production's gRPC keepalive policy and a patched cancelled-listen path, and fails if either stops holding.
+**Binds:** `scripts/emulator-keepalive/**`, `scripts/lib/emulator-keepalive.mjs`, `scripts/check-emulator-keepalive.mjs`, `.github/workflows/ios-e2e.yml`
+
 In `ios-e2e`, the Firestore emulator's gRPC server accepts the Firestore SDKs'
 30-second keepalive pings, as production does. The stock emulator does not, so
 the lane changes that one setting and fails whenever the change stops holding.

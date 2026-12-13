@@ -1,5 +1,8 @@
 # Persons as a top-level canonical registry
 
+**Summary:** People live in one top-level persons registry, account or not; every registration carries a personId, never a nullable fallback.
+**Binds:** `packages/shared/src/models/person/PersonDataModel.ts`, `packages/shared/src/services/personService.ts`
+
 ## Context
 
 The original model stored proxy profiles as `users/{userId}/personas` — nested,

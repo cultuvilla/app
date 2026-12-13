@@ -1,5 +1,8 @@
 # Environment parity: dev and beta are configured like prod
 
+**Summary:** Dev and beta match prod's declared config in infra/env-parity.json except reasoned exceptions; every deploy checks its own env's config and artifacts.
+**Binds:** `infra/env-parity.json`, `scripts/check-env-parity.mjs`, `.github/workflows/env-parity.yml`, `scripts/check-index-drift.mjs`, `scripts/setup-budget-alerts.mjs`
+
 ## Context
 
 Dev and beta exist to prove that prod will work. On 2026-10-07 a `storage.rules`

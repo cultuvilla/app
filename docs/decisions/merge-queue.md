@@ -1,5 +1,8 @@
 # develop merges through a GitHub merge queue
 
+**Summary:** develop merges only through a GitHub merge queue that runs full CI on the stacked result; pr:land enqueues instead of rebasing.
+**Binds:** `.github/rulesets/develop.json`, `.github/workflows/ci.yml`, `packages/shared/test/ci/mergeQueue.test.ts`, `scripts/pr-land.js`
+
 `develop` requires a merge queue. `pr:land` hands each green PR to it, and the
 queue runs the full CI gate on that PR stacked on the latest `develop` (and on
 every PR queued ahead of it), then merges only a green result. No PR branch is

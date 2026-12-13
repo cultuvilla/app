@@ -1,5 +1,8 @@
 # News `@`-mention editor: styled overlay over a transparent input, not a chip/rich-text editor
 
+**Summary:** The mention editor is a styled overlay over a transparent TextInput: same font weight as the field, and programmatic caret moves call onSelectionChange.
+**Binds:** `apps/mobile/components/feature/MentionTextInput.tsx`, `apps/mobile/components/feature/BlockEditor.tsx`, `apps/mobile/lib/newsMentions.ts`
+
 ## Context
 
 The news composer edits prose in a plain multiline React Native `TextInput`, with

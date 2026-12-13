@@ -1,5 +1,8 @@
 # Hand-rolled calendar date picker + time picker (no native/library dependency)
 
+**Summary:** Date and time entry uses the hand-rolled CalendarDatePicker and ClockTimePicker; no native or library picker dependency.
+**Binds:** `apps/mobile/components/primitives/CalendarDatePicker.tsx`, `apps/mobile/components/primitives/ClockTimePicker.tsx`, `apps/mobile/lib/date/clockGrid.ts`
+
 ## Context
 
 The app had two divergent date inputs and relied on

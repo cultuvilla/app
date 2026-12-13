@@ -1,5 +1,8 @@
 # News rich content — block editor, not contenteditable
 
+**Summary:** A news body is an ordered list of text/image blocks with a separate coverImage; legacy body stays a read-time fallback, mentions snapshot their label.
+**Binds:** `packages/shared/src/models/news/**`, `apps/mobile/components/feature/BlockEditor.tsx`, `apps/mobile/components/feature/RichText.tsx`
+
 ## Context
 
 News started as flat `title` + `body: string` + a flat `images[]`. The product

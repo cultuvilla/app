@@ -1,5 +1,8 @@
 # Auth flow & persona-first onboarding
 
+**Summary:** Auth is passwordless (email or Google, never a password); onboarding creates the persona before the account, and onboarded means users.personId is set.
+**Binds:** `apps/mobile/app/(auth)/**`, `apps/mobile/app/(onboarding)/**`
+
 ## Context
 
 The account model splits cleanly into `users/{uid}` (account metadata) and

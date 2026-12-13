@@ -1,5 +1,8 @@
 # Village fiestas Wrapped
 
+**Summary:** A village's fiestas Wrapped is server-rendered story images, one doc per village and year from admin-picked dates; drafts auto-publish unless thin.
+**Binds:** functions/src/wrapped/**, apps/mobile/components/feature/wrapped/**, apps/mobile/app/[pueblo]/fiestas/[year].tsx
+
 A village's post-fiestas summary: seven 1080×1920 story cards rendered on the
 server, published by its admins, and read and shared by everyone as a story at
 `/<pueblo>/fiestas/<año>`. The code is the source of truth for what exists; this

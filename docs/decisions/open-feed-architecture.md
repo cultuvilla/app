@@ -1,5 +1,8 @@
 # Open feed architecture — events and organizations are top-level
 
+**Summary:** Events and organizations are top-level docs carrying municipalityId, with trigger-denormalized village display fields; activeMunicipalityId is a UI hint only.
+**Binds:** `functions/src/village/syncVillageDenormalization.ts`, `firestore.indexes.json`
+
 ## Context
 
 The original design (`cultuvilla-design`) treated each village as a tenant and

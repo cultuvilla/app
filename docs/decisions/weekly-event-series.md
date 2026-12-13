@@ -1,5 +1,8 @@
 # Weekly recurring events are one event per occurrence, tied by a `series` block
 
+**Summary:** Recurring events are one events/ doc per occurrence tied by an immutable series block, capped and written in one batch; yearly events are single editions.
+**Binds:** packages/shared/src/models/event/EventSeriesModel.ts, packages/shared/src/services/eventService.ts, firestore.rules
+
 ## Context
 
 Organizers run things that happen every week — yoga on Tuesdays and

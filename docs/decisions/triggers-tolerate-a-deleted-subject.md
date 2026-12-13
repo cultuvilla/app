@@ -1,5 +1,8 @@
 # A trigger tolerates its subject being deleted
 
+**Summary:** A trigger's update to a doc that may be deleted goes through updateIfStillExists or a read-first transaction; isNotFound is the only NOT_FOUND check.
+**Binds:** functions/src/shared/notFound.ts, functions/src/__tests__/helpers/triggersTolerateDeletedSubject.test.ts
+
 A Firestore trigger or scheduled sweep runs after the read or write that
 started it, and the document it then updates can be deleted in between: an
 account deletion removes the person, the push-queue entries and the socio

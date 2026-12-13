@@ -1,5 +1,8 @@
 # Self-service membership: decoupled belong / start / organize
 
+**Summary:** Belonging, starting and organizing a village are independent: self-join and activation need no approval; only the organizer grant is superadmin-approved.
+**Binds:** firestore.rules, functions/src/village/startVillage.ts, functions/src/village/updateVillageInfo.ts, functions/src/village/respondToOrganizerRequest.ts
+
 Organizing a village no longer *activates* it — activation, membership, and admin
 are three independent acts (see the Decision). This supersedes the earlier model
 in which an organizer request both created the community and appointed its admin.

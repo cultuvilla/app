@@ -1,5 +1,8 @@
 # Embajador: the public title of a pueblo
 
+**Summary:** The pueblo's organizerId holder is its public, gendered Embajador/a de Cultuvilla; other admins are the Equipo, and no role identifier is renamed.
+**Binds:** `packages/shared/src/models/municipality/villageTitle.ts`, `functions/src/village/transferVillageAmbassador.ts`, `functions/src/web/data.ts`
+
 The person who looks after a pueblo in the app is its **Embajador** (or
 **Embajadora**) **de Cultuvilla**. It is a public title with one holder per
 pueblo, and a team with the same permissions stands behind them. This is a

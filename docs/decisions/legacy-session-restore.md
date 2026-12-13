@@ -1,5 +1,8 @@
 # Restoring pre-native sessions
 
+**Summary:** A pre-native AsyncStorage session is restored once by trading its refresh token via restoreLegacySession; accounts signed in since are refused.
+**Binds:** `apps/mobile/lib/auth/legacySession.ts`, `functions/src/auth/restoreLegacySession.ts`
+
 Decided 2026-11-01 (user).
 
 **Why.** Up to v1.5 the JS SDK kept the session in AsyncStorage. From the native

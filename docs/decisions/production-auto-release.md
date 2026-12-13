@@ -1,5 +1,8 @@
 # Production releases itself on the beta → main merge
 
+**Summary:** Merging beta → main releases production by itself (OTA, Play, App Store) once the prod backend is green; the merge itself auto-runs only if the user enables it.
+**Binds:** `.github/workflows/production-release.yml`, `.github/workflows/promote-to-main.yml`, `scripts/production-release-plan.mjs`, `scripts/auto-promote-main.mjs`, `apps/mobile/fingerprint.config.js`
+
 **Decided 2026-10-06 (user)**, to iterate faster. Supersedes the rule that
 production — store binaries and the `production` OTA channel — moved only by an
 explicit dispatch after the merge.

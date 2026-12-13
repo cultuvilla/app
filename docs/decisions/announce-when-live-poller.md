@@ -1,5 +1,8 @@
 # Announce a release only once the stores serve it; hold a breaking backend until then
 
+**Summary:** Only the announce poller moves config/appVersion latest and minSupported, once the stores serve the build; a breaking prod release holds its backend until then.
+**Binds:** `.github/workflows/announce-when-live.yml`, `scripts/lib/announce*.mjs`, `scripts/lib/play.mjs`, `scripts/release-announce.mjs`
+
 **Decided 2026-10-06 (user)**, as items 3 and 4 of the release-workflow work.
 Ported from ordago-apps (`announce-when-live-poller`, `release-step-holds`,
 `defer-functions-deploy-to-announce`) and adapted: here nothing waits for a

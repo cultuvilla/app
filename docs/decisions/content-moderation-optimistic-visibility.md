@@ -1,5 +1,8 @@
 # Optimistic content + soft-hide moderation
 
+**Summary:** News, posters, barrios and places are created visible; removal is an audited, reversible soft-hide via setContentVisibility, filtered out in services.
+**Binds:** `functions/src/moderation/setContentVisibility.ts`, `packages/shared/src/services/moderationService.ts`
+
 User-generated *content* is created visible and moderated a posteriori, instead of
 sitting in a `pending → approved` queue. Removal is a reversible **soft-hide**,
 surfaced to users as "Eliminar". Occupations lost their proposal queue in the same

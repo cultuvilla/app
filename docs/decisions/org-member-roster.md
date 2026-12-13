@@ -1,5 +1,7 @@
 # Organization member roster: display gate, not a rules boundary
 
+**Summary:** membersPublic only hides the roster UI; it is not enforced in firestore.rules, because member identities are public elsewhere anyway.
+
 ## Context
 
 Organizations track members at `organizations/{orgId}/members/{uid}` (only

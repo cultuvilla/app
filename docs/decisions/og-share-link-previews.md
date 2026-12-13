@@ -1,5 +1,8 @@
 # Open Graph previews via a Hosting-edge Cloud Function
 
+**Summary:** Share previews are best-effort raw reads, one canonical URL per doc, private content withheld; the ogRenderer function itself is superseded by the read site.
+**Binds:** `functions/src/web/**`
+
 > **Superseded 2026-10-02 by [web-is-a-read-site.md](web-is-a-read-site.md).**
 > The read site (`readSite`, `functions/src/web/`) renders every public page
 > with its own OG tags and JSON-LD, so there is no SPA shell to inject into and

@@ -1,5 +1,7 @@
 # The hard update wall replaces the app tree, it is not laid over it
 
+**Summary:** When the version gate blocks, AppVersionGate renders only the blocker instead of the app tree; nothing navigable mounts outside the gate.
+**Binds:** `apps/mobile/app/_layout.tsx`, `apps/mobile/components/AppVersionGate.tsx`, `apps/mobile/app/__tests__/appTreeIsGated.test.ts`
 **Date:** 2026-11-27
 **Category:** decision
 

@@ -1,5 +1,8 @@
 # A group can require its socios' contact data
 
+**Summary:** A group may require its socios' phone/email, taken from the account and copied to socioPrivate; each group is the data controller of its socios' data.
+**Binds:** functions/src/organizations/syncOrgSocioRoster.ts, apps/mobile/components/feature/groups/GroupContactGate.tsx, firestore.rules
+
 Decided 2026-11-01 (user).
 
 A group's admin may require the phone, the email or both (`socioPhoneRequired`,

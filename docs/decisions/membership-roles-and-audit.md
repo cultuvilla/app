@@ -1,5 +1,8 @@
 # Membership roles & audit trail
 
+**Summary:** Member role is function-owned: changed only by audited callables that write membershipEvents in the same transaction; founder pointers grant no authority.
+**Binds:** `functions/src/village/changeVillageMemberRole.ts`, `firestore.rules`
+
 Villages and organizations are one abstraction — a *membership group* (members
 carrying a `role`, one founder, a request→approval lifecycle). Role transitions
 are server-side and audited; the founder pointer is attribution, never authority.

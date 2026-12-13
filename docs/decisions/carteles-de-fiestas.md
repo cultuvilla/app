@@ -1,5 +1,8 @@
 # Carteles de fiestas — festival-poster archive
 
+**Summary:** Festival posters are a top-level municipalityId-scoped collection, approved by rules alone, with up to 5 images in an ordered array on the doc.
+**Binds:** `packages/shared/src/models/festivalPoster/**`, `packages/shared/src/services/festivalPosterService.ts`, `firestore.indexes.json`
+
 ## Context
 
 Villages wanted a year-by-year visual archive of their fiesta posters (carteles) on the village screen. A cartel is the poster artwork plus light metadata; the **year** is the primary label. Shipped in PR #69.

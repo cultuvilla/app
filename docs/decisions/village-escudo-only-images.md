@@ -1,5 +1,8 @@
 # Villages carry only an escudo (coverImages removed)
 
+**Summary:** A village's only image is its escudo (admin upload over Wikidata); never add a per-village gallery, and use the escudo for any village-image fallback.
+**Binds:** functions/src/village/syncVillageDenormalization.ts
+
 ## Context
 
 Villages used to carry a free-form `community.coverImages` gallery (admin-uploaded, Pinterest-style) shown inside a village info modal, plus a Wikidata/admin escudo. The gallery had no clear purpose, was admin-only, and was woven through OG share previews, the event-card cover denorm, the organizer-request/start/update write paths, several forms, and seed scripts. The info modal also duplicated an "Editar" entry point.

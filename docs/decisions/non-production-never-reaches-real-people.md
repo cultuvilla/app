@@ -1,5 +1,8 @@
 # Non-production never reaches real people
 
+**Summary:** Outside production, mail and push go only to people with an account in that project's Auth; deliveryAudience decides, fail-closed.
+**Binds:** `functions/src/shared/deliveryAudience.ts`, `functions/src/shared/email.ts`, `functions/src/push/deliverPush.ts`
+
 Outside production, mail and push reach only people with an account in that
 project's own Auth. Production is unchanged: it reaches anyone.
 

@@ -1,5 +1,8 @@
 # External links in article bodies are `{offset,length,url}` spans, parallel to mentions
 
+**Summary:** External links in news bodies are stored as {offset,length,url} spans beside mentions, only for custom text; every opened URL passes isSafeHttpUrl.
+**Binds:** `apps/mobile/lib/linkText.ts`, `apps/mobile/components/feature/RichText.tsx`, `apps/mobile/components/feature/LinkUrlSheet.tsx`, `packages/shared/src/models/news/newsDocument.ts`
+
 An external web link in a news body is stored the same way an `@`-mention is — an
 `{ offset, length }` span over a text block's plain-text `text` — but carries a
 `url` instead of an entity id and opens with `Linking.openURL` instead of

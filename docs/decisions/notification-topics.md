@@ -1,5 +1,8 @@
 # Notification topics: one switch per kind of notification
 
+**Summary:** Push is muted per notification topic (plain strings, derived from type), stored in its own notificationSettings doc; the coarse category stays for the OS only.
+**Binds:** `packages/shared/src/models/notification/NotificationTopic.ts`, `packages/shared/src/models/notification/NotificationSettingsDataModel.ts`
+
 Decided 2026-11-12 (Álvaro: "make it the best option long term"). Shipped with
 the per-topic settings screen (Ajustes → Notificaciones).
 

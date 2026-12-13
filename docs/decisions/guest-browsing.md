@@ -1,5 +1,8 @@
 # Guest browsing — read the app without an account, gate on intent
 
+**Summary:** Reading the app needs no account; auth gates actions via requireAuth with deferred-intent resume, never whole screens.
+**Binds:** `apps/mobile/lib/auth/pendingIntent.ts`, `firestore.rules`
+
 ## Context
 
 The app forced sign-in at the root: an unauthenticated visitor saw nothing. Wrong

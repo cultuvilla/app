@@ -1,5 +1,8 @@
 # E2E testing substrate (web Playwright + native Maestro)
 
+**Summary:** E2E flows drive the UI by testID and assert on Firestore emulator state; the fixture-login bypass is gated by USE_FIREBASE_EMULATOR and a grep gate.
+**Binds:** `apps/mobile/e2e/native/**`, `scripts/check-no-test-login-leak.mjs`, `scripts/seed/e2e.mjs`, `scripts/run-android-e2e.mjs`, `apps/mobile/app.config.ts`
+
 > **2026-10-02:** the web half is gone. The Expo web build was retired when the
 > web became a server-rendered read site
 > ([web-is-a-read-site.md](web-is-a-read-site.md)), and its Playwright suite

@@ -1,5 +1,8 @@
 # Breaking changes for installed clients, and the hard wall
 
+**Summary:** Breaking means an installed older client malfunctions; default to expand-migrate-contract, and only a Breaking-Client: trailer raises minSupported.
+**Binds:** `scripts/check-callable-removal.mjs`, `scripts/check-schema-change.mjs`, `scripts/lib/breaking-rollup.mjs`, `.github/workflows/set-app-version.yml`
+
 Both store apps are published, and installed binaries lag: iOS and Android users
 update on their own schedule, weeks behind a promotion. Meanwhile the backend
 (functions, rules) deploys on every merge to `develop`, `beta` and `main`. That

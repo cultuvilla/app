@@ -1,5 +1,8 @@
 # Organizer / villager shared UI — role changes behaviour, not the screen
 
+**Summary:** Organizers use the shared village screens: role changes a screen's behaviour, never which screen; private fields go in a separately gated child doc.
+**Binds:** `apps/mobile/lib/auth/useEntityCapabilities.ts`, `firestore.rules`
+
 > **Partly superseded.** The "propose-pending" pattern (#1) and the in-collection
 > `pending | approved | rejected` proposal state below now apply **only to
 > organizations**. Places, barrios and festival posters moved to the optimistic

@@ -1,5 +1,8 @@
 # Generic entity comments (and the retired news-only backend)
 
+**Summary:** Comments for every entity kind live in one top-level comments collection keyed by entityKind/entityId; never add per-entity comment collections.
+**Binds:** `packages/shared/src/services/commentsService.ts`, `apps/mobile/components/feature/EntityComments.tsx`, `firestore.rules`
+
 ## Context
 
 A complete comments + reactions + reports backend existed for `news` only

@@ -1,5 +1,8 @@
 # Village join/organizer requests go through Cloud Function callables, deduplicated by uid
 
+**Summary:** Organizer requests are written only by Cloud Function callables, deduplicated in a transaction; rules deny every client write to organizerRequests.
+**Binds:** functions/src/village/requestOrganizeVillage.ts, functions/src/village/respondToOrganizerRequest.ts, packages/shared/src/services/organizerRequestService.ts, firestore.rules
+
 > **Superseded in part by [self-service-membership](self-service-membership.md):**
 > the *join* flow described here (`joinRequests`, `requestJoinVillage`,
 > `respondToJoinRequest`, and their screens) is **retired** — joining a village is

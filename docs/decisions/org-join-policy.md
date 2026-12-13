@@ -1,5 +1,8 @@
 # How someone becomes an integrante of a group
 
+**Summary:** Each group admin picks joinPolicy: approval (default; join requests resolved by respondToOrgJoinRequest) or open; an ayuntamiento never opens.
+**Binds:** `functions/src/organizations/respondToOrgJoinRequest.ts`, `functions/src/organizations/onOrgJoinRequestCreated.ts`, `packages/shared/src/services/orgJoinRequestService.ts`, `firestore.rules`
+
 An **integrante** is a member of a group. Each group's admin picks how someone becomes
 one: by asking, which is where every group starts, or on the spot.
 

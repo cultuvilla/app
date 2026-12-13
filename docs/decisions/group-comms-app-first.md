@@ -1,5 +1,7 @@
 # Groups talk in the app; email and WhatsApp are bridges into it
 
+**Summary:** Groups communicate in the app; WhatsApp only via wa.me links and no email sent as the group's address. No Meta API or Gmail sending.
+
 Decided 2026-11-01 by Álvaro, while building Phase 4 of
 [group-toolkit](../plans/ongoing/group-toolkit.md).
 

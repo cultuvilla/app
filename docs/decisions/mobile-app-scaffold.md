@@ -1,5 +1,8 @@
 # Mobile app is a peer to web over the shared layer, not a port
 
+**Summary:** The mobile app is an Expo Router app over @cultuvilla/shared and the shared i18n catalog; no mobile-only business logic or bespoke Firebase init.
+**Binds:** `apps/mobile/lib/firebaseInit.ts`, `apps/mobile/metro.config.js`
+
 ## Context
 
 Cultuvilla needed a native iOS + Android app. Rather than fork the web code or

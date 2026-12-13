@@ -1,5 +1,8 @@
 # Village censo — per-village profile that gates registration
 
+**Summary:** Each village defines its censo; members fill it lazily, required fields gate event registration server-side, and answers live in censoAnswers.
+**Binds:** packages/shared/src/models/municipality/profileFieldRegistry.ts, packages/shared/src/models/municipality/CensoTypes.ts, packages/shared/src/services/censoFieldResolver.ts, functions/src/census/updateCenso.ts, functions/src/village/purgeMemberCensoAnswers.ts
+
 ## Context
 
 Each village (pueblo) needs a profile form ("censo") defined by its coordinador,

@@ -1,5 +1,8 @@
 # Event group sign-ups — an unclaimed seat is a real registration
 
+**Summary:** A group sign-up books every seat up front; an unclaimed seat is a real confirmed registration, claimed by reassignment; only cancelRegistration deletes.
+**Binds:** `functions/src/events/registerToEvent.ts`, `functions/src/events/cancelRegistration.ts`, `functions/src/events/claimEventSeat.ts`, `functions/src/helpers/registerToEventValidation.ts`
+
 ## Context
 
 An organizer can declare that an event is signed up for in *parejas*, *tríos* or

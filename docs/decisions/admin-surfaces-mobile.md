@@ -1,5 +1,8 @@
 # Two admin tiers on mobile, separated by entry point and defended by route guards
 
+**Summary:** App-admin and village-admin screens stay in separate route trees, each gated at render time and again by a route-layout guard.
+**Binds:** `apps/mobile/app/admin/**`
+
 ## Context
 
 Cultuvilla has two distinct admin tiers but the mobile app (now the primary UI)

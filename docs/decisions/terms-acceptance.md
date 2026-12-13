@@ -1,5 +1,8 @@
 # Terms & Privacy acceptance at onboarding
 
+**Summary:** Terms acceptance is stamped at onboarding as termsAcceptedAt + termsVersion from CURRENT_TERMS_VERSION; docs/legal/*.md is the source text.
+**Binds:** packages/shared/src/models/user/UserDataModel.ts, packages/shared/src/legal/**, docs/legal/**, apps/mobile/app/(onboarding)/completar-perfil.tsx
+
 ## Context
 
 The app collects personal data (persona profiles, account email/phone, event

@@ -1,5 +1,8 @@
 # Villagers ("Personas") get their own screen, out of the edit-village stepper
 
+**Summary:** The village roster is its own members-only screen showing the full table to every member; only promote/demote is admin-gated.
+**Binds:** apps/mobile/app/[pueblo]/miembros.tsx, apps/mobile/components/feature/MembersList.tsx
+
 ## Context
 
 The villager roster used to live only inside the admin-only edit-village stepper,

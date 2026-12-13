@@ -1,5 +1,8 @@
 # E2E — one deep flow per feature, and a coverage ratchet
 
+**Summary:** Each feature gets one deep Maestro flow; every testID is touched by a flow or listed with a reason in uncovered.json, which may only shrink.
+**Binds:** `apps/mobile/e2e/native/uncovered.json`, `packages/shared/test/ci/e2eCoverage.test.ts`, `scripts/lib/e2e-coverage.mjs`
+
 **Decided:** 2026-10-08 (user); shipped across Stages 0–6, closed 2026-10-14.
 Builds on [e2e-testing-substrate.md](e2e-testing-substrate.md) (seeded fixtures,
 Firestore assertions, Maestro on real builds).

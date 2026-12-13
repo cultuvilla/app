@@ -1,5 +1,8 @@
 # Event sign-up fields — per-attendee answers in the organizer-only private doc
 
+**Summary:** Custom sign-up answers are per-attendee, stored in the Admin-SDK-only registrationPrivate doc and validated by SignupFieldModel on client and server.
+**Binds:** `packages/shared/src/models/event/SignupFieldModel.ts`, `functions/src/events/registerToEvent.ts`, `firestore.rules`
+
 ## Context
 
 An event's sign-up form used to be fixed. The one creator-controllable knob was

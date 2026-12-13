@@ -1,5 +1,8 @@
 # Coverage is reported on the patch, never as an absolute total
 
+**Summary:** CI reports coverage on the patch only, as a report-only PR comment beside ci.yml; never a threshold on total coverage, never a coverage SaaS.
+**Binds:** `.github/workflows/coverage.yml`, `scripts/merge-coverage.mjs`, `scripts/truncate-pr-comment.mjs`
+
 **Decided 2026-11-27 (Álvaro)**, ported from Órdago, where the same pipeline has run since 2026-09.
 
 ## Context

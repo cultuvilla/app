@@ -1,5 +1,8 @@
 # Account lifecycle: change email + delete account
 
+**Summary:** Account deletion anonymizes: personal data is hard-deleted, community content is reattributed to DELETED_USER_UID, and a sole admin anywhere cannot delete.
+**Binds:** `functions/src/account/**`, `packages/shared/src/models/user/deletedUser.ts`, `apps/mobile/app/ajustes/eliminar-cuenta.tsx`, `apps/mobile/app/ajustes/cambiar-email.tsx`
+
 Cultuvilla auth is **passwordless** (Google OAuth + email magic-link only), so
 neither "forgot password" recovery nor a password-based delete confirmation is
 available — the two account-lifecycle actions had to be designed around that.

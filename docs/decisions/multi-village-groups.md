@@ -1,5 +1,8 @@
 # A group in several pueblos
 
+**Summary:** A group has one home pueblo (municipalityId) plus a function-owned municipalityIds list; other pueblos list it only after their Equipo accepts.
+**Binds:** `functions/src/organizations/respondToOrgPresenceRequest.ts`, `functions/src/organizations/removeOrgPresence.ts`, `firestore.rules`
+
 A peña, asociación or "otros" group may be listed in pueblos besides its own: a
 comarca association, a band or a sports club with members across several villages
 is still **one group** — one junta, one cuota, one Charla.

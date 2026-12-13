@@ -1,5 +1,8 @@
 # The business record lives in its own private repo
 
+**Summary:** Business facts live in the private cultuvilla/business repo; this public repo holds only the product, plus the admin-gated getBusinessSnapshot callable.
+**Binds:** `functions/src/business/getBusinessSnapshot.ts`, `scripts/setup-ci-deploy-wif.sh`
+
 **Decided 2026-09-29**, when the `cultuvilla` GitHub org was created. This repo
 moved from `alvaro-francisco-gil/cultuvilla` to `cultuvilla/app`; the business
 side moved out, history included, to the private `cultuvilla/business`.

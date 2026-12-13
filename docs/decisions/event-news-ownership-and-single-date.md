@@ -1,5 +1,8 @@
 # Event/news ownership is a flat list of named users (control) + display-only orgs; events have one date
 
+**Summary:** Event/news control is createdBy or organizerUserIds (plus admins); organizerOrgIds are display-only, and ongoing is derived via isStartDayOver.
+**Binds:** `firestore.rules`, `packages/shared/test/e2e/contentPolicyParity.test.ts`, `functions/src/events/eventCompletion.ts`
+
 ## Context
 
 Events and news were single-owner: `createdBy` plus a nullable
