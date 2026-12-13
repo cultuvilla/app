@@ -11,7 +11,7 @@
 
 As of `8d7a317b` (origin/develop, 2026-11-28).
 
-AGENTS.md § i18n: "User-facing strings go through `useT()`; hardcoded Spanish is allowed only in dev-only admin surfaces". *Things to flag in PRs* repeats it, and *Be proactive* asks for a check instead of a written rule. Today the only catalog guards are `packages/i18n/test/{keyParity,usedKeys}.test.ts` (keys exist and are non-empty) and `apps/mobile/lib/__tests__/catalogCopy.test.ts` (count agreement for named keys). None looks at the call sites.
+[docs/conventions.md](../../conventions.md) § i18n: "User-facing strings go through `useT()`; hardcoded Spanish is allowed only in dev-only admin surfaces". *Things to flag in PRs* repeats it, and *Be proactive* asks for a check instead of a written rule. Today the only catalog guards are `packages/i18n/test/{keyParity,usedKeys}.test.ts` (keys exist and are non-empty) and `apps/mobile/lib/__tests__/catalogCopy.test.ts` (count agreement for named keys). None looks at the call sites.
 
 A grep plus a TypeScript-AST pass (the scan below, prototyped) over non-test `.tsx`/`.ts` under `apps/mobile/{app,components,lib}` finds these strays, most in shared primitives, so they repeat on every screen that uses them:
 - `components/primitives/PasswordInput.tsx` — `accessibilityLabel={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}`

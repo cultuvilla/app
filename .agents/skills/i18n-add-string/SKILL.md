@@ -17,7 +17,7 @@ A key added to the catalog is immediately available to both.
 - Adding a new label, button text, error message, placeholder, or notification copy that an end user sees in the app or on the read site.
 - Replacing an English or hardcoded-Spanish string left in source code with the catalog version.
 
-**Carve-out:** hardcoded Spanish is allowed only in dev-only admin surfaces where i18n is not a current priority (AGENTS.md *i18n*). If in doubt: "would a non-admin user see this?" — yes → catalog.
+**Carve-out:** hardcoded Spanish is allowed only in dev-only admin surfaces where i18n is not a current priority ([docs/conventions.md](../../../docs/conventions.md) *i18n*). If in doubt: "would a non-admin user see this?" — yes → catalog.
 
 ## Procedure
 

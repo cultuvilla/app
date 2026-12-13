@@ -67,7 +67,7 @@ Nothing a user sees changes: the same fields, steps, validation messages, payloa
 **Alternatives considered:**
 - **A, minimal interface:** keep the 47 `useState`s and extract only the builders and derivations, as functions taking a dozen arguments. It loses because the two ~28–35-setter prefill effects, the largest duplicate, would stay in the screen, and every builder signature would restate the field list a fifth time.
 - **C, ports and adapters around the submit:** a `submitEventDraft(deps)` with the event, image and task services injected, making the retry logic unit-testable. It loses for now: nothing crosses a runtime boundary that the screen tests don't already cover through the service mocks, and those tests already prove the retry (`does not create a second event when the cover upload fails`). It is a reasonable follow-up if the submit grows.
-- **A form library (`react-hook-form` + zod):** out of scope. AGENTS.md *Forms* keeps that an open call.
+- **A form library (`react-hook-form` + zod):** out of scope. [docs/conventions.md](../../conventions.md) *Forms* keeps that an open call.
 
 **Testing strategy:**
 - Add `apps/mobile/lib/events/__tests__/eventDraft.test.ts` (jest, no mocks). It covers:
@@ -108,7 +108,7 @@ No stored shape, payload, copy or flow changes. No hard-stop path is touched.
 
 ## Out of scope
 
-- Adopting `react-hook-form`, zod-driven form validation or any form library (an open call in AGENTS.md *Forms*).
+- Adopting `react-hook-form`, zod-driven form validation or any form library (an open call in [docs/conventions.md](../../conventions.md) *Forms*).
 - `crear/noticia.tsx` and the entity `editar` screens: each has one prefill and one payload, so there is nothing comparable to consolidate.
 - Splitting the stepper's JSX into per-step components. That is a separate, cosmetic cut that this plan makes easier but does not need.
 - Moving the submit orchestration (series, cover upload, retry refs, group tasks) behind injected ports (alternative C).

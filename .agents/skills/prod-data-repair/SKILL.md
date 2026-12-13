@@ -60,7 +60,7 @@ is a repair you will repeat. File it as a `fix-bug`.
 | The repair | Vehicle |
 |---|---|
 | Recomputes a function-owned count or a projection | The read model's **backfill of record** (docs/architecture/denormalized-read-models.md) — `backfill-org-member-count`, `backfill-barrio-resident-count`, `backfill-place-burial-count`, `village-people-count`, `backfill-municipality-people`, `backfill-entity-comment-counts` |
-| Could recur, or must reach beta/prod without local credentials | A **registered backfill** (AGENTS.md *Backfills*), `kind: 'cleanup'`, `phase: 'none'`, `autoApply: []` — it then runs through Actions → *Run Backfill*, dry run first, and records its marker |
+| Could recur, or must reach beta/prod without local credentials | A **registered backfill** ([docs/data-migrations.md](../../../docs/data-migrations.md) *Backfills*), `kind: 'cleanup'`, `phase: 'none'`, `autoApply: []` — it then runs through Actions → *Run Backfill*, dry run first, and records its marker |
 | One-off on a handful of documents | A **reviewed one-off** `scripts/repair-<slug>.mjs` that defaults to a dry run and writes only with `--apply`; reviewed in its PR before any apply; deleted once spent (*Delete > deprecate*) |
 
 Whatever the vehicle, **write through the logic the app uses**, not around it.
@@ -70,7 +70,7 @@ callables, not by a trigger. Removing a membership owes the `membershipEvents`
 log a `removed` entry, in the same transaction (see `deleteAccount`'s
 `removeMemberships`). Patching a projection's **source** fires the deployed
 trigger, which rewrites the projection with a full `set()` — backfill the source
-first, then the projection (AGENTS.md *Backfill the source before the projection*).
+first, then the projection ([docs/data-migrations.md](../../../docs/data-migrations.md) *Backfill the source before the projection*).
 
 ## 3. Snapshot
 

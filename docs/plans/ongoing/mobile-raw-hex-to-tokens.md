@@ -52,7 +52,7 @@ pattern exists: `apps/mobile/__tests__/pressCatcherAccessibility.test.ts` walks 
 `components/` `.tsx` and asserts a source invariant.
 
 No plan or decision covers it. `docs/decisions/date-time-pickers.md` says "Design tokens only" and
-`creation-stepper.md` says "never raw colors" for their own components, and `AGENTS.md` § Enhance names "the same …
+`creation-stepper.md` says "never raw colors" for their own components, and [docs/agent-operations.md](../../agent-operations.md) § Enhance names "the same …
 hex colour in two places" as a conventions finding.
 
 ## Design
@@ -146,7 +146,7 @@ As of 2026-11-20:
 
 Pre-approved — "consolidating duplicates into one source of truth — where the copies disagree,
 only if the surviving behaviour is the documented or tested one". Here the copies agree to the
-byte. The new tokens carry the values already shipped. `AGENTS.md` § Enhance pre-approves this
+byte. The new tokens carry the values already shipped. [docs/agent-operations.md](../../agent-operations.md) § Enhance pre-approves this
 lens "only when nothing a user sees changes", which holds by construction. The ratchet test
 falls under "test and CI health". No hard-stop path is touched.
 
@@ -159,6 +159,6 @@ two of these files for other reasons. Rebase over them if they are still open wh
   black backdrops and shadows, and the `RegisterFab` status colours. Giving them tokens such as
   a neutral `border.input` or `fg.chevron` changes colours on screen and needs a design yes. It
   would be a separate idea.
-- Raw Tailwind palette *classes* (`bg-white`, `text-gray-500`). `AGENTS.md` § Styling keeps
+- Raw Tailwind palette *classes* (`bg-white`, `text-gray-500`). [docs/conventions.md](../../conventions.md) § Styling keeps
   that migration opportunistic.
 - Dark mode itself, `apps/studio`, and `functions/src/web`.

@@ -217,7 +217,7 @@ than a global switch.
 ### Everything added to a village notifies it
 
 One type, `village_entity_published`, carrying `entityKind` — not six
-near-identical types. The set is the entity family from AGENTS.md: **event,
+near-identical types. The set is the entity family from [docs/conventions.md](../../conventions.md) *Entities*: **event,
 news, place, barrio, organization, festivalPoster, historyEntry**.
 
 The subtlety is that "added to the village" is a different moment per kind:

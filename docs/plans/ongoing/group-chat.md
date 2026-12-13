@@ -41,7 +41,7 @@ user, Asociación La Anduela (~200 socios), wants the group to talk where it is 
   `groups` category ("Mis grupos" Android channel) and per-group mute in
   `users/{uid}/groupPrefs/{orgId}`.
 - Live reads: `watch*` service functions + `useWatch`, painted from Firestore's
-  persistent cache (AGENTS.md *State and data fetching*) — a chat is exactly that shape.
+  persistent cache ([docs/conventions.md](../../conventions.md) *State and data fetching*) — a chat is exactly that shape.
 
 ## Decisions
 

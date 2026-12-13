@@ -120,7 +120,7 @@ runbook's "Heavy release steps on powerserver" has the details.
 An entry marked `data: mirror:<village>` needs real shapes and counts: with the
 emulators up, `FIRESTORE_EMULATOR_HOST=127.0.0.1:<firestore port> pnpm
 mirror:village --municipality=<village>` copies it in (read-only on the source;
-AGENTS.md § Mirroring). Fixture logins still work; the mirrored village's real
+[docs/local-dev.md](../../../docs/local-dev.md) § Mirroring). Fixture logins still work; the mirrored village's real
 users cannot be signed into.
 
 ### 2. The device and the build
@@ -218,7 +218,7 @@ the pending entries. Write a one-off set of entries first, then run Part B on
 them, then consume them as usual — there is no permanent checklist to rot.
 
 1. Inventory from the code, not memory: the routes under `apps/mobile/app/**`,
-   the entity family (AGENTS.md § Entities), the solicitudes and the Buzón,
+   the entity family ([docs/conventions.md](../../../docs/conventions.md) § Entities), the solicitudes and the Buzón,
    groups (avisos, charla, cuota, tareas, cosateca, actas), profile, personas,
    settings, the version gate.
 2. One entry per feature with `source: full-pass-<date>`, steps chosen for what a

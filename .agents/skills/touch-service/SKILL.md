@@ -5,7 +5,7 @@ description: Procedure for adding, changing, or removing exports in `packages/sh
 
 # Touch a service
 
-The service layer is the single owner of Firestore access in client code. Treat it as the data contract for the rest of the app. See [AGENTS.md §1 Service-layer ownership](../../../AGENTS.md) for the rule.
+The service layer is the single owner of Firestore access in client code. Treat it as the data contract for the rest of the app. See [§1 Service-layer ownership](../../../docs/architecture/invariants.md#1-service-layer-ownership) for the rule.
 
 ## Pre-change
 
@@ -73,7 +73,7 @@ Never write `Purpose / What it does / Used in / Returns` ceremony — it goes st
 - Renaming exports without grepping every caller — TypeScript catches some, dynamic Firestore key usage hides the rest.
 - Reaching into Firestore from a page/component/hook to "skip the service" — AGENTS.md violation; the lint rule will flag it.
 - Smuggling business logic into `utils/` to avoid touching a service. Utils are pure helpers.
-- Adding retrocompat shims when changing data shape. Call out the migration in the PR (see AGENTS.md "No retrocompat shims unless asked").
+- Adding retrocompat shims when changing data shape. Call out the migration in the PR (see [docs/data-migrations.md](../../../docs/data-migrations.md) "No retrocompat shims unless asked").
 
 ## When this skill applies
 

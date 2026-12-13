@@ -7,7 +7,7 @@ description: Procedure for cutting a new beta/production release of the Cultuvil
 
 The version is set when develop is cut for beta (beta = release candidate) and rides unchanged into `main`. `pnpm release:cut` ([scripts/release-cut.mjs](../../../scripts/release-cut.mjs)) does the whole cut; this skill is the judgement around it.
 
-Read the **"Versioning & releases"** section of `AGENTS.md` first; it is the source of truth for the policy.
+Read [docs/store/versioning-and-releases.md](../../../docs/store/versioning-and-releases.md) (formerly AGENTS.md's **"Versioning & releases"** section) first; it is the source of truth for the policy.
 
 ## The flow
 
@@ -92,7 +92,7 @@ Before the release PR merges into beta, run `release-qa` Part B on the entries t
 
 ## 5. Data migrations
 
-A `**Migration:**` note names a backfill (AGENTS.md → _Backfills_). Registered `autoApply` backfills run inside the deploy before its conformance and backfill gates, so most need nothing. For each item on the checklist, check `pnpm backfills:list`: one **not** on `autoApply` must be run via **Actions → Run Backfill** (`ref: beta`, then `ref: main`) before that promotion's deploy, or its gate blocks. Note whether each is **crash-inducing** (a strict-converter / required-field change) or correctness-only.
+A `**Migration:**` note names a backfill ([docs/data-migrations.md](../../../docs/data-migrations.md) → _Backfills_). Registered `autoApply` backfills run inside the deploy before its conformance and backfill gates, so most need nothing. For each item on the checklist, check `pnpm backfills:list`: one **not** on `autoApply` must be run via **Actions → Run Backfill** (`ref: beta`, then `ref: main`) before that promotion's deploy, or its gate blocks. Note whether each is **crash-inducing** (a strict-converter / required-field change) or correctness-only.
 
 ## 6. After the merges
 

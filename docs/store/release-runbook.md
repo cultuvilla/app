@@ -2,7 +2,7 @@
 
 How Cultuvilla reaches both stores, and the external (console-side) facts that
 the code cannot show. Both listings are public: iOS since 2026-09-04, Play since
-2026-09-28. The release *flow* itself is in AGENTS.md (*Versioning & releases*)
+2026-09-28. The release *flow* itself is in [versioning-and-releases.md](versioning-and-releases.md)
 and [production-auto-release.md](../decisions/production-auto-release.md).
 
 **This doc describes state that lives outside the repo, and that state drifts

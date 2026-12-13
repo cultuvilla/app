@@ -28,7 +28,7 @@ is already walled.
 - `web/well-known/prod/apple-app-site-association`: set `paths` to `["NOT /entrar", "NOT /entrar/*", "*"]`.
 - `packages/shared/test/ci/storeRelease.test.ts`: update the pinned prod path list.
 - `apps/mobile/__tests__/appConfig.test.ts`: include `prod` again.
-- `docs/decisions/spanish-village-urls.md` and AGENTS.md (*Deep links*): delete the "prod's AASA deliberately lags" exception.
+- `docs/decisions/spanish-village-urls.md` and [docs/store/versioning-and-releases.md](../../store/versioning-and-releases.md) (*Deep links*): delete the "prod's AASA deliberately lags" exception.
 
 ## Tasks
 

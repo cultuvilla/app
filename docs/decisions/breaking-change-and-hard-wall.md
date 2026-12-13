@@ -166,4 +166,4 @@ the stored value. **Actions → Set App Version** (`set-app-version.yml`) stays
 for a wall the trailers did not declare. A prod run there is the user's
 decision for that specific run.
 
-See *Versioning & releases* in `AGENTS.md` for `latest` and the announce poller.
+See [versioning-and-releases.md](../store/versioning-and-releases.md) for `latest` and the announce poller.
