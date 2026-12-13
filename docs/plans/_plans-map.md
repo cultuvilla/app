@@ -110,6 +110,7 @@ Sweeps walked past, newest first:
 
 | Commit | Date | Plan files | Subject |
 |---|---|---|---|
+| `964e35f9` | 2026-12-13 | 7 | docs(agents): slim AGENTS.md to a core plus on-demand docs |
 | `a8036fea` | 2026-12-09 | 55 | docs(plans): true up plan blocks after the 2026-11-28 batch and the held 1.13.0 release |
 | `53ded3ae` | 2026-11-30 | 13 | docs(plans): record what this batch landed on dev, and the two contract steps it left |
 | `16576e94` | 2026-11-30 | 5 | docs(plans): rewrite five ideas against today's code and decisions |
