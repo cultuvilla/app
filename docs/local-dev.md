@@ -2,7 +2,7 @@
 
 Seed data, mirroring a village, previewing a Wrapped, the mobile app, and what an agent may run locally.
 
-Moved out of the root [AGENTS.md](../AGENTS.md) on 2026-12-13, unchanged; it is read on demand, from the map there. A section named in italics (*Approval*, *Backfills*, *Versioning & releases*, …) is in AGENTS.md or in one of the files its map lists.
+Moved out of the root [AGENTS.md](../AGENTS.md) on 2026-12-13; it is read on demand, from the map there. A section named in italics (*Approval*, *Backfills*, *Versioning & releases*, …) is in AGENTS.md or in one of the files its map lists.
 
 ## Shared machine, hooks
 
@@ -109,17 +109,15 @@ pnpm app:test                                  # jest suite for apps/mobile
 pnpm app:typecheck                             # tsc --noEmit for apps/mobile
 ```
 
-**Key conventions**
+**Key conventions** (primitives and i18n: [conventions.md](conventions.md) *Styling* and *i18n*)
 
-- **Primitives**: `Screen`, `HStack`, `VStack`, `Text`, `Pressable`, `Button`, `Card`, `Input`, and more live under `apps/mobile/components/primitives/`. Compose them rather than dropping to raw `<View>` + NativeWind where a primitive fits.
 - **Image uploads**: use `pickImageAsBlob` (returns a `Blob`) and pass it to `imageService`. Never import from `firebase/storage` directly in mobile screens — route through the service.
-- **i18n**: add new strings to `packages/i18n/messages/es.json` (nested JSON), consumed via the thin `useT()` adapter in `apps/mobile/lib/i18n.tsx`. Dotted-path lookup works (the adapter walks the object on `.` splits).
 - **EAS Build profiles**: `development` / `preview-dev` / `beta` / `production` (defined in `apps/mobile/eas.json`) map to the `villa-events` / `cultuvilla-beta` / `cultuvilla-prod` Firebase environments via `APP_ENV`. Keep them in sync when Firebase config changes. `production` reads its Firebase values from the **EAS `production` environment** (`eas env:list --environment production`), not from `.env` or GitHub — `app.config.ts` is evaluated on the EAS build server.
 - **EAS Submit profiles**: `internal` / `closed` / `production` map to the Play tracks `internal` / `alpha` / `production` of **Cultuvilla** (`com.cultuvilla.app`, Firebase `cultuvilla-prod`), used by `mobile-release` and — `production` only — by `production-release` on a version-bumping merge to `main`. `beta` maps to the **internal** track of **Cultuvilla Beta** (`com.cultuvilla.app.beta`, Firebase `cultuvilla-beta`), used by `beta-build-and-submit` on every merge to `beta`. Nothing else reaches a store: `.dev` stays sideload-only, because a new store identity needs its own FCM config, Android OAuth client and App Links host. `cultuvilla-beta` is both the backend staging env (promotion deploys + the conformance/backfill gates) and the beta app's backend. Read [docs/decisions/beta-is-its-own-play-app.md](../docs/decisions/beta-is-its-own-play-app.md); locked by [packages/shared/test/ci/storeRelease.test.ts](../packages/shared/test/ci/storeRelease.test.ts).
-- **App Check**: the `initMobileAppCheck` seam is wired in the app bootstrap but is a no-op. Do not remove it — it will be activated when the product opts in. Leave it untouched unless explicitly asked.
+- **App Check**: `initMobileAppCheck` ([apps/mobile/lib/appCheck.ts](../apps/mobile/lib/appCheck.ts)) activates App Check at boot — debug provider on dev, Play Integrity / App Attest elsewhere, off under the emulators — and never blocks boot. Enforcement is a console switch and is **off**; the console steps and the rollout are [app-check-rollout.md](plans/ongoing/app-check-rollout.md). Do not remove the seam or turn on enforcement unless explicitly asked.
 - **Native rebuilds**: after installing a package that ships an Expo config plugin, or after changing the `plugins` array in `apps/mobile/app.config.ts`, run a clean prebuild. See the `expo-native-rebuild` skill.
 
-## Never start long-lived dev servers
+## What you may run locally, and the long-lived servers you may not
 
 You (Claude) **may** run the emulator-backed test suites yourself — they boot
 *ephemeral* Firebase emulators via `scripts/run-tests-with-emulators.mjs` and tear

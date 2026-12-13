@@ -2,7 +2,7 @@
 
 The full text of the six invariants, the request types and membership roles. Read it before touching services, collections, memberships or the web.
 
-Moved out of the root [AGENTS.md](../../AGENTS.md) on 2026-12-13, unchanged; it is read on demand, from the map there. A section named in italics (*Approval*, *Backfills*, *Versioning & releases*, …) is in AGENTS.md or in one of the files its map lists.
+Moved out of the root [AGENTS.md](../../AGENTS.md) on 2026-12-13; it is read on demand, from the map there. A section named in italics (*Approval*, *Backfills*, *Versioning & releases*, …) is in AGENTS.md or in one of the files its map lists.
 
 ## The business seam
 

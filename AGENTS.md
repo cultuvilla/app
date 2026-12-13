@@ -84,11 +84,11 @@ In a worktree, run **`source scripts/agent-env.sh`** once before any emulator te
 Full loop and branch model: [docs/development-workflow.md](docs/development-workflow.md).
 
 - **Branches:** `develop` → `beta` → `main` (dev `villa-events`, beta `cultuvilla-beta`, prod `cultuvilla-prod`); a merge auto-deploys its env. Daily work targets `develop`; `beta` and `main` advance only by promotion PRs.
-- **Classify the mode from the diff — never ask.** **Direct**: the diff touches *only* `docs/**`, `*.md`, `CHANGELOG.md`, `.agents/**`, `.claude/**` — commit and push straight to `develop`, no PR. **Autonomous** (everything else): a worktree under `.claude/worktrees/<short-name>/` from the latest `develop`; never edit the base checkout.
-- **When Álvaro is watching Metro, work live on `develop`** in the main checkout (decided 2026-11-01). Parallel and unattended workers stay in worktrees. The main/VSCode checkout always stays on `develop`.
+- **Classify the mode from the diff — never ask.** **Direct**: the diff touches *only* `docs/**`, `*.md`, `CHANGELOG.md`, `.agents/**`, `.claude/**` — commit and push straight to `develop`, no PR. **Visual**: *only* app UI — `apps/mobile/app/**`, `apps/mobile/components/**`, the theme, the message catalog and their tests (exact paths in the workflow doc) — push straight to `develop` at any size once `pnpm app:lint`, `app:typecheck` and `app:test` pass on the committed state. **Autonomous** (everything else): a worktree under `.claude/worktrees/<short-name>/` from the latest `develop`; never edit the base checkout. Never Direct or Visual for functions, rules, callables or converters.
+- **Exception — Álvaro is watching Metro: work live on `develop`** in the main checkout (decided 2026-11-01), the one exception to "never edit the base checkout". Direct and Visual diffs push straight; anything else moves to a branch and lands through `pnpm pr:land`. Parallel and unattended workers stay in worktrees. The main/VSCode checkout always stays on `develop`.
 - Add tests whenever possible. A user-visible change carries a `docs/qa/pending/<slug>.md` entry (`release-qa` skill) and a `changelog.d/<topic>.md` fragment, never `## [Unreleased]`.
-- **Verify by mode:** in a worktree, targeted checks and the PR's CI; direct-to-`develop`, `pnpm check` locally first.
-- **Land with `pnpm pr:land`** (exit `0` merged · `10` CI red · `20` changes requested · `30` hand to a human · `40` preflight failed). The merge queue tests the merge: rebase only on a real conflict. Merge commits, never squash or rebase.
+- **Verify by mode:** in a worktree, targeted checks and the PR's CI; direct-to-`develop`, `pnpm check` locally first (Visual: its own gates).
+- **Land with `pnpm pr:land`** (exit `0` merged · `10` CI red · `20` changes requested (reviews on) · `30` hand to a human · `40` preflight failed). The merge queue tests the merge: rebase only on a real conflict. Merge commits, never squash or rebase.
 - A console change (API, IAM, bucket setting) is made in every env and recorded in [infra/env-parity.json](infra/env-parity.json) in the same PR.
 - **If you broke a rule in this file deliberately**, update this file in the same PR.
 
@@ -174,7 +174,7 @@ Three rules settle the edges. **A yes written into a plan counts** ("Decided 202
 
 Full contract and reasons: [docs/agent-operations.md](docs/agent-operations.md).
 
-- **Reviews are paused (2026-10-21, user)**: `pr:land` merges on CI green alone. Don't add the `ai-review` label by hand. **"No CI ran" is never "CI passed".**
+- **Reviews are paused (2026-10-21, user)**: `pr:land` opens the PR without a label and merges on CI green alone. Don't add the `ai-review` label by hand. **"No CI ran" is never "CI passed".**
 - **Hard stops — `pr:land` exits `30` and hands the PR to the user:** a `Breaking-Client:` trailer, and any PR targeting `beta`/`main`. An agent merges a promotion only while running a release the user asked for in that session; a `Breaking-Client:` release still needs the user to name it. The `hardStop` path list in `.agents/land.config.json` is empty since 2026-10-05.
 - **CI's `breaking-changes` job** catches a removed callable and a changed stored schema. What it cannot see (a tightened callable input or response, a rule tightened against old binaries, an enum widened under an old converter) is still breaking: declare it with `Breaking-Client:` or go expand → migrate → contract.
 - **Production writes and deploys** (`--env=prod`, `pnpm deploy:*:prod`, *Run Backfill* / *Set App Version* against prod) need the user's go in the current session; a blanket authorization for a task covers every prod run that task needs, and nothing beyond it.
@@ -229,7 +229,7 @@ Change it there, never here: the next sync overwrites a local edit.
 | write UI, i18n, a Cloud Function, a Storage trigger or a log line | [docs/conventions.md](docs/conventions.md) [*Conventions*: *Entities*, *Styling*, *i18n*, *Cloud Functions logging*, …] |
 | change stored data's shape or write a backfill | [docs/data-migrations.md](docs/data-migrations.md) [*No retrocompat shims*, *Backfills*] |
 | touch versions, releases, OTA, store builds, deep links or `config/appVersion` | [docs/store/versioning-and-releases.md](docs/store/versioning-and-releases.md) [*Versioning & releases*] |
-| seed dev, mirror a village, preview a Wrapped, run the app, Metro or emulators | [docs/local-dev.md](docs/local-dev.md) [*Dev seed data*, *Mirroring*, *Mobile app*, *Never start long-lived dev servers*] |
+| seed dev, mirror a village, preview a Wrapped, run the app, Metro or emulators | [docs/local-dev.md](docs/local-dev.md) [*Dev seed data*, *Mirroring*, *Mobile app*, *Never start long-lived dev servers* (now *What you may run locally*)] |
 | make a code change or review a PR | [docs/development-workflow.md](docs/development-workflow.md) [*Things to flag in PRs*] |
 | land a PR, run workers, or run `enhance-repo` | [docs/agent-operations.md](docs/agent-operations.md) [*Parallel batches*, *Enhance*] |
 | work in `apps/studio/`, write tests, or touch environments or store consoles | [apps/studio/AGENTS.md](apps/studio/AGENTS.md), [docs/testing.md](docs/testing.md), [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md), [docs/store/release-runbook.md](docs/store/release-runbook.md) |

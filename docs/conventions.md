@@ -2,11 +2,11 @@
 
 Forms, entities, data fetching, styling, i18n, Cloud Functions, naming, commits and comments.
 
-Moved out of the root [AGENTS.md](../AGENTS.md) on 2026-12-13, unchanged; it is read on demand, from the map there. A section named in italics (*Approval*, *Backfills*, *Versioning & releases*, …) is in AGENTS.md or in one of the files its map lists.
+Moved out of the root [AGENTS.md](../AGENTS.md) on 2026-12-13; it is read on demand, from the map there. A section named in italics (*Approval*, *Backfills*, *Versioning & releases*, …) is in AGENTS.md or in one of the files its map lists.
 
 ## Forms
 
-Currently controlled inputs with `useState`. No form library yet. New forms should match the existing style until/unless we adopt `react-hook-form + zod` (see CHANGELOG — this is on the table).
+Currently controlled inputs with `useState`. No form library yet. New forms should match the existing style until/unless we adopt `react-hook-form + zod` — still an open call.
 
 ## Entities
 
@@ -43,8 +43,8 @@ classes; migration is opportunistic, not mandatory.
 
 When a screen needs a raw numeric value (computed style, RN inline style),
 import directly from the design-system: `spacing[4]`, `iconSizes.md`,
-`elevation.sm.rn`. See [packages/shared/src/design-system/README.md]
-(packages/shared/src/design-system/README.md) for the full token vocabulary.
+`elevation.sm.rn`. See [packages/shared/src/design-system/README.md](../packages/shared/src/design-system/README.md)
+for the full token vocabulary.
 
 **Primitives** live under
 [apps/mobile/components/primitives/](../apps/mobile/components/primitives/) —
@@ -62,7 +62,9 @@ Messages live in [@cultuvilla/i18n](../packages/i18n/) and are consumed by the
 mobile app via the thin `useT()` adapter in
 [apps/mobile/lib/i18n.tsx](../apps/mobile/lib/i18n.tsx). User-facing strings go
 through `useT()`; hardcoded Spanish is allowed only in dev-only admin
-surfaces where i18n is not a current priority.
+surfaces where i18n is not a current priority. New strings go in
+`packages/i18n/messages/es.json` (nested JSON); dotted-path lookup works (the
+adapter walks the object on `.` splits). Procedure: the `i18n-add-string` skill.
 
 Locale formatting (`formatDate`, `formatPrice`, `formatRelativeTime`)
 lives in `@cultuvilla/shared/utils/format.ts`, preset to `es-ES`. Never
@@ -167,7 +169,7 @@ chore(scope): ...
 ci(scope): ...
 ```
 
-Header ≤ 100 chars. Direct-to-`develop` is fine for small self-contained changes; `beta` and `main` advance only via promotion PRs (see the branch model under Development workflow).
+Header ≤ 100 chars. Which changes may go straight to `develop` is decided by the work modes (Direct, Visual) in [development-workflow.md](development-workflow.md); `beta` and `main` advance only via promotion PRs.
 
 ## Delete > deprecate
 

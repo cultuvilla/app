@@ -2,7 +2,7 @@
 
 Changing the shape of stored data: no shims, backfilling dev, and the backfill registry and gates.
 
-Moved out of the root [AGENTS.md](../AGENTS.md) on 2026-12-13, unchanged; it is read on demand, from the map there. A section named in italics (*Approval*, *Backfills*, *Versioning & releases*, …) is in AGENTS.md or in one of the files its map lists.
+Moved out of the root [AGENTS.md](../AGENTS.md) on 2026-12-13; it is read on demand, from the map there. A section named in italics (*Approval*, *Backfills*, *Versioning & releases*, …) is in AGENTS.md or in one of the files its map lists.
 
 ## No retrocompat shims unless asked
 
