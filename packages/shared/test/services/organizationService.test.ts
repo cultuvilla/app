@@ -20,6 +20,7 @@ vi.mock('firebase/functions', () => ({ httpsCallable: vi.fn() }));
 
 import { doc, query, where, orderBy, getDocs, setDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
+import { hasAyuntamiento } from '../../src/models/organization/OrganizationDataModel';
 import {
   approveOrganization,
   getMyOrganizations,
@@ -92,5 +93,32 @@ describe('requestOrganization membersPublic', () => {
       expect.anything(),
       expect.objectContaining({ membersPublic: false }),
     );
+  });
+});
+
+describe('requestOrganization for an ayuntamiento', () => {
+  it('goes through the callable with everything the form collected', async () => {
+    vi.clearAllMocks();
+    const call = vi.fn().mockResolvedValue({ data: { ok: true, orgId: 'o1' } });
+    vi.mocked(httpsCallable).mockReturnValue(fakeCallable(call));
+    const id = await requestOrganization({
+      id: 'o1', name: 'Ayto', type: 'ayuntamiento', municipalityId: 'm1', requestedBy: 'u1',
+      images: ['https://example.com/1.jpg'], membersPublic: false,
+    });
+    expect(id).toBe('o1');
+    expect(call).toHaveBeenCalledWith({
+      orgId: 'o1', name: 'Ayto', description: null, municipalityId: 'm1',
+      images: ['https://example.com/1.jpg'], membersPublic: false,
+    });
+    expect(setDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe('hasAyuntamiento', () => {
+  const org = (type: 'ayuntamiento' | 'peña', status: 'pending' | 'approved' | 'rejected', municipalityId = 'm1') => ({ type, status, municipalityId });
+  it('counts an approved or a waiting one, not a rejected one, another type or another pueblo', () => {
+    expect(hasAyuntamiento([org('ayuntamiento', 'approved')], 'm1')).toBe(true);
+    expect(hasAyuntamiento([org('ayuntamiento', 'pending')], 'm1')).toBe(true);
+    expect(hasAyuntamiento([org('ayuntamiento', 'rejected'), org('peña', 'approved'), org('ayuntamiento', 'approved', 'm2')], 'm1')).toBe(false);
   });
 });

@@ -2,7 +2,7 @@ import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { Alert, ScrollView } from 'react-native';
 import { OrganizationsManager } from '../OrganizationsManager';
 import {
-  requestOrganization, approveOrganization,
+  requestOrganization, approveOrganization, watchOrganizationsByMunicipality,
 } from '@cultuvilla/shared/services/organizationService';
 import { uploadOrganizationImage } from '@cultuvilla/shared/services/imageService';
 import { pickImageAsBlob } from '../../../../lib/images';
@@ -22,6 +22,7 @@ jest.mock('@cultuvilla/shared/services/organizationService', () =>
         requestOrganization: async () => 'new-org',
         newOrganizationId: () => 'new-org',
         approveOrganization: async () => undefined,
+        watchOrganizationsByMunicipality: () => () => undefined,
       }),
     ),
 );
@@ -97,6 +98,56 @@ describe('<OrganizationsManager>', () => {
     const scrolls = UNSAFE_getAllByType(ScrollView);
     expect(scrolls.some((s) => s.props.keyboardShouldPersistTaps === 'handled')).toBe(true);
     expect(getByTestId('org-submit')).toBeTruthy();
+  });
+});
+
+describe('<OrganizationsManager> ayuntamiento', () => {
+  type Orgs = Parameters<Parameters<typeof watchOrganizationsByMunicipality>[2]>[0];
+  const villageHas = (orgs: { type: string; status: string; municipalityId: string }[]) =>
+    (watchOrganizationsByMunicipality as jest.Mock).mockImplementation(
+      (_id: string, _status: undefined, next: (o: Orgs) => void) => {
+        next(orgs as Orgs);
+        return () => undefined;
+      },
+    );
+
+  it('is offered, and sent as a request, while the pueblo has none', async () => {
+    villageHas([{ type: 'peña', status: 'approved', municipalityId: 'm1' }]);
+    const { findByTestId, getByTestId } = render(<OrganizationsManager villageId="m1" />);
+    fireEvent.press(await findByTestId('org-type-ayuntamiento'));
+    fireEvent.changeText(getByTestId('org-name-input'), 'Ayuntamiento de Villarriba');
+    fireEvent.press(getByTestId('org-submit'));
+    await waitFor(() =>
+      expect(requestOrganization).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'new-org', type: 'ayuntamiento', municipalityId: 'm1' }),
+      ),
+    );
+  });
+
+  it.each(['pending', 'approved'])('is not offered when the pueblo has one %s', async (status) => {
+    villageHas([{ type: 'ayuntamiento', status, municipalityId: 'm1' }]);
+    const { queryByTestId, findByTestId } = render(<OrganizationsManager villageId="m1" />);
+    await findByTestId('org-type-peña');
+    expect(queryByTestId('org-type-ayuntamiento')).toBeNull();
+  });
+
+  it('is not offered before the groups have loaded', () => {
+    (watchOrganizationsByMunicipality as jest.Mock).mockImplementation(() => () => undefined);
+    const { queryByTestId } = render(<OrganizationsManager villageId="m1" />);
+    expect(queryByTestId('org-type-ayuntamiento')).toBeNull();
+  });
+
+  it('waits for approval even when an organizer sends it', async () => {
+    mockCaps.mockReturnValue({ canManage: true, canApprove: true, uid: 'boss', loading: false });
+    villageHas([]);
+    const onCreated = jest.fn();
+    const { findByTestId, getByTestId, getByText } = render(<OrganizationsManager villageId="m1" onCreated={onCreated} />);
+    fireEvent.press(await findByTestId('org-type-ayuntamiento'));
+    getByText('organization.submitRequest');
+    fireEvent.changeText(getByTestId('org-name-input'), 'Ayuntamiento');
+    fireEvent.press(getByTestId('org-submit'));
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(approveOrganization).not.toHaveBeenCalled();
   });
 });
 

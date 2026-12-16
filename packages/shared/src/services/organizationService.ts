@@ -156,12 +156,23 @@ export async function requestOrganization(
   // requestAyuntamiento callable. peña / asociación are unlimited, written directly.
   if (input.type === 'ayuntamiento') {
     const fn = getCallable<
-      { name: string; description: string | null; municipalityId: string },
+      {
+        orgId?: string;
+        name: string;
+        description: string | null;
+        images: string[];
+        membersPublic: boolean;
+        municipalityId: string;
+      },
       { ok: true; orgId: string }
     >('requestAyuntamiento');
     const res = await fn({
+      // The id its images were already uploaded under.
+      ...(input.id ? { orgId: input.id } : {}),
       name: input.name,
       description: input.description ?? null,
+      images: input.images ?? [],
+      membersPublic: input.membersPublic ?? true,
       municipalityId: input.municipalityId,
     });
     return res.data.orgId;

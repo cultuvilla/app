@@ -18,7 +18,8 @@ function proposableTypeFromQuery(value: string | undefined): OrganizationType | 
 }
 
 // Agrupaciones create surface: any member proposes a peña/comisión/asociación/otros;
-// organizers create (auto-approved). After submit we return to the pueblo tab.
+// organizers create (auto-approved). The form adds the ayuntamiento while the
+// pueblo has none. After submit we return to the pueblo tab.
 function VillageOrganizations() {
   const { municipalityId: villageId, slug: villageSlug } = useVillageRoute();
   const { type } = useLocalSearchParams<{ type?: string }>();
