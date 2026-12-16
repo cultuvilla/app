@@ -11,9 +11,10 @@ export const OrganizationTypeSchema = z.enum(['ayuntamiento', 'peña', 'asociaci
 export type OrganizationType = z.infer<typeof OrganizationTypeSchema>;
 
 /**
- * Organization types a client may propose, in display order. `ayuntamiento`
- * is a singleton created via the requestAyuntamiento callable (handled
- * elsewhere), so it is excluded from the inline propose form.
+ * Organization types a client may propose without limit, in display order.
+ * `ayuntamiento` is not one: a pueblo has a single one, created through the
+ * requestAyuntamiento callable. The propose form adds it while the pueblo has
+ * none (`hasAyuntamiento`), and no existing group can be turned into one.
  */
 export const PROPOSABLE_ORGANIZATION_TYPES: readonly OrganizationType[] = [
   'peña',
@@ -21,6 +22,20 @@ export const PROPOSABLE_ORGANIZATION_TYPES: readonly OrganizationType[] = [
   'asociación',
   'otros',
 ] as const;
+
+/**
+ * Whether the pueblo's one ayuntamiento is taken, by an approved one or by a
+ * request still waiting; a rejected request frees the place. The same rule the
+ * requestAyuntamiento callable enforces in its transaction.
+ */
+export function hasAyuntamiento(
+  orgs: readonly Pick<OrganizationData, 'type' | 'status' | 'municipalityId'>[],
+  municipalityId: string,
+): boolean {
+  return orgs.some(
+    (o) => o.type === 'ayuntamiento' && o.municipalityId === municipalityId && o.status !== 'rejected',
+  );
+}
 
 /**
  * The kinds of group that may be present in pueblos other than their own. An

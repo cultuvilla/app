@@ -1,26 +1,31 @@
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import {
-  requestOrganization, newOrganizationId, approveOrganization,
+  requestOrganization, newOrganizationId, approveOrganization, watchOrganizationsByMunicipality,
 } from '@cultuvilla/shared/services/organizationService';
 import { uploadOrganizationImage } from '@cultuvilla/shared/services/imageService';
 import {
   PROPOSABLE_ORGANIZATION_TYPES,
+  hasAyuntamiento,
+  type OrganizationData,
   type OrganizationType,
 } from '@cultuvilla/shared/models/organization/OrganizationDataModel';
 import { VStack, FieldLabel } from '../../primitives';
 import { Toggle } from '../../primitives/Toggle';
 import { pickImageAsBlob } from '../../../lib/images';
 import { useT } from '../../../lib/i18n';
+import { useWatch } from '../../../lib/hooks/useWatch';
 import { useEntityCapabilities } from '../../../lib/auth/useEntityCapabilities';
 import { ProposableForm } from './ProposableForm';
-import { observability, OBSERVABILITY_EVENTS } from '@cultuvilla/shared';
+import { classifyCallableError, observability, OBSERVABILITY_EVENTS } from '@cultuvilla/shared';
 import { useCallableErrorHandler } from '../../../lib/callableError';
 
 /**
  * "Añadir agrupación" form. A villager proposes a peña/asociación/otros
  * (pending); an organizer proposes-then-auto-approves. Calls `onCreated` after
- * submit. Editing/deleting an org lives on the org's own edit screen, not here.
+ * submit. The ayuntamiento is offered only while the pueblo has none, and its
+ * request always waits for approval, whoever sends it. Editing/deleting an org
+ * lives on the org's own edit screen, not here.
  */
 export function OrganizationsManager({
   villageId,
@@ -46,6 +51,21 @@ export function OrganizationsManager({
   const [addingImage, setAddingImage] = useState(false);
   const [membersPublic, setMembersPublic] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  // Until the pueblo's groups are in (or if they fail to load), it isn't offered.
+  const orgs = useWatch<(OrganizationData & { id: string })[]>(
+    'proposeOrganization:watchOrganizations',
+    villageId,
+    (next, error) => watchOrganizationsByMunicipality(villageId, undefined, next, error),
+  );
+  const canRequestAyuntamiento = !!orgs.data && !hasAyuntamiento(orgs.data, villageId);
+  const types: readonly OrganizationType[] = canRequestAyuntamiento
+    ? [...PROPOSABLE_ORGANIZATION_TYPES, 'ayuntamiento']
+    : PROPOSABLE_ORGANIZATION_TYPES;
+  // Someone else asked for the ayuntamiento while this form had it chosen: ask
+  // for another type rather than quietly creating a different kind of group.
+  const typeOffered = types.includes(type);
+  const approvesOnSubmit = canManage && type !== 'ayuntamiento';
 
   async function addImage() {
     const picked = await pickImageAsBlob();
@@ -83,7 +103,7 @@ export function OrganizationsManager({
       });
       // Organizer commit: the create path is always pending; auto-approve so the
       // round-trip is invisible (single rules surface + full audit trail).
-      if (canManage) await approveOrganization(orgId);
+      if (approvesOnSubmit) await approveOrganization(orgId);
       succeeded = true;
       observability.trackEvent(OBSERVABILITY_EVENTS.ORG_CREATE_SUCCESS, { municipalityId: villageId });
       setName('');
@@ -94,7 +114,11 @@ export function OrganizationsManager({
       onCreated?.();
     } catch (e) {
       if (!succeeded) observability.trackEvent(OBSERVABILITY_EVENTS.ORG_CREATE_ERROR, { municipalityId: villageId });
-      throw e;
+      const taken = type === 'ayuntamiento' && classifyCallableError(e).matchedCode.endsWith('already-exists');
+      showCallableError(e, {
+        operation: 'org:create',
+        ...(taken ? { detail: t('organization.ayuntamientoTaken') } : {}),
+      });
     } finally {
       setSaving(false);
     }
@@ -126,7 +150,7 @@ export function OrganizationsManager({
         onChangeDescription={setDescription}
         descriptionLabel={t('organization.description')}
         typeLabel={t('organization.type')}
-        typeOptions={PROPOSABLE_ORGANIZATION_TYPES.map((ty) => ({ value: ty, label: typeLabel(ty) }))}
+        typeOptions={types.map((ty) => ({ value: ty, label: typeLabel(ty) }))}
         typeValue={type}
         onChangeType={(v) => setType(v as OrganizationType)}
         footer={
@@ -144,11 +168,11 @@ export function OrganizationsManager({
             />
           </VStack>
         }
-        submitLabel={canManage ? t('village.admin.organizations.add') : t('organization.submitRequest')}
+        submitLabel={approvesOnSubmit ? t('village.admin.organizations.add') : t('organization.submitRequest')}
         submitTestID="org-submit"
         onSubmit={submit}
         saving={saving}
-        disabled={!name.trim()}
+        disabled={!name.trim() || !typeOffered}
       />
     </ScrollView>
   );

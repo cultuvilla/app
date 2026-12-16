@@ -146,4 +146,39 @@ describe('requestAyuntamiento (callable)', () => {
     });
     expect(res.ok).toBe(true);
   });
+
+  it('keeps the id, images and privacy the app sent', async () => {
+    await seedMember(USER_ID);
+    const orgId = 'AbCdEfGhIjKlMnOpQrSt';
+    const images = ['https://example.com/1.jpg'];
+    const res = await callRequest({
+      uid: USER_ID,
+      data: { orgId, name: 'Ayto', municipalityId: MUNICIPALITY_ID, images, membersPublic: false },
+    });
+    expect(res.orgId).toBe(orgId);
+    const snap = await admin.firestore().doc(`organizations/${orgId}`).get();
+    expect(snap.data()).toMatchObject({ type: 'ayuntamiento', status: 'pending', images, membersPublic: false });
+  });
+
+  it('never overwrites an existing group through a chosen id', async () => {
+    await seedMember(USER_ID);
+    const ref = admin.firestore().doc('organizations/AbCdEfGhIjKlMnOpQrSt');
+    await ref.set({ name: 'Peña ajena', type: 'peña', status: 'approved', municipalityId: 'other' });
+    await expect(
+      callRequest({ uid: USER_ID, data: { orgId: ref.id, name: 'Ayto', municipalityId: MUNICIPALITY_ID } }),
+    ).rejects.toThrow();
+    expect((await ref.get()).data()?.name).toBe('Peña ajena');
+  });
+
+  it.each([
+    ['an id with a path', { orgId: 'a/b/c' }],
+    ['too many images', { images: ['1', '2', '3', '4', '5', '6'] }],
+    ['images that are not strings', { images: [1] }],
+    ['a non-boolean membersPublic', { membersPublic: 'no' }],
+  ])('rejects %s', async (_label, extra) => {
+    await seedMember(USER_ID);
+    await expect(
+      callRequest({ uid: USER_ID, data: { name: 'Ayto', municipalityId: MUNICIPALITY_ID, ...extra } }),
+    ).rejects.toThrow(/no válid/i);
+  });
 });

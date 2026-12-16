@@ -191,7 +191,9 @@ Ver [docs/decisions/persons-registry.md](decisions/persons-registry.md).
 - **Cardinalidad:** **un `ayuntamiento` por pueblo; `peña` / `asociación`
   ilimitadas.** El límite de ayuntamiento lo aplica el callable
   `requestAyuntamiento` — una transacción rechaza un segundo *pendiente o
-  aprobado* (una solicitud previa *rechazada* libera el hueco). `peña` /
+  aprobado* (una solicitud previa *rechazada* libera el hueco). El formulario
+  de añadir grupo lo ofrece solo mientras el pueblo no tiene ninguno, y su
+  solicitud siempre espera aprobación, la envíe quien la envíe. `peña` /
   `asociación` se siguen creando desde el cliente.
 - **Membresía de organización:** cada organización tiene sus propios
   **administradores** que invitan/aprueban miembros. **Los miembros de la
