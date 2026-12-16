@@ -3,7 +3,7 @@
 **Priority:** high — it blocks every iOS release, and Jaime's Apple membership expires around 2026-12-26
 **Landed:** dev
 **Gate:** blocked:Apple Developer Support — the transfer (reference 29229847) can be neither accepted nor rejected
-**Next:** Jaime goes through § Checks on Jaime's account and confirms each one; anything he fixes, Álvaro presses Approve again. If it is still stuck, Jaime renews before 2026-12-26. Apple has yet to answer the 2026-12-11 reply on case 103024001253. The request expires on 2027-01-13; after that Jaime can start a new transfer. Once the app is on `8HWS4483VD`: § On the day, then build 36 and re-run *Production release* 45145495667
+**Next:** Jaime's Paid Apps Agreement is unsigned (§ Checks on Jaime's account): decide whether he signs it, then Álvaro presses Approve again. If it is still stuck, Jaime renews by 2026-12-26. Apple has yet to answer the 2026-12-11 reply on case 103024001253. The request expires on 2027-01-13; after that Jaime can start a new transfer. Once the app is on `8HWS4483VD`: § On the day, then build 36 and re-run *Production release* 45145495667
 
 Decided 2026-10-03 (Álvaro, with Jaime's agreement): Cultuvilla's iOS app leaves
 Jaime's Individual team for Álvaro's, in the same window as Órdago's, and later
@@ -63,22 +63,26 @@ moves into the secret; the AASA lists both teams.
   `com.cultuvilla.app.dev` / `com.cultuvilla.app.beta` on Álvaro's team — they do
   not move with the app.
 
-## Checks on Jaime's account (asked 2026-12-16)
+## Checks on Jaime's account (asked and answered 2026-12-16)
 
-Apple's 2026-12-09 reply listed what a transfer needs. These can only be seen from
-team `78RB67NT38`, and nobody has confirmed them since the transfer got stuck:
+Apple's 2026-12-09 reply listed what a transfer needs. Jaime checked team `78RB67NT38`:
 
-- [ ] **Agreements.** No agreement waiting to be accepted, in both places: App Store
-      Connect → Business, and the top of <https://developer.apple.com/account> (the
-      Program License Agreement shows there). The likeliest cause on this list.
-- [ ] **Xcode Cloud.** Cultuvilla → Xcode Cloud → Settings: no data. If there is any, delete it.
-- [ ] **Nothing in progress.** No Cultuvilla version or build in review or processing,
-      and no pre-order. Note the status the app shows.
-- [ ] **In-app purchases.** None on Cultuvilla.
-- [ ] **Cancel once more**, in a private window, after the checks above. Note the exact
-      time and message: Apple can look it up in its logs.
-- [ ] **Membership.** The exact expiry date, and renewed before it if the transfer is
-      still stuck: if it lapses, the app leaves the App Store and he cannot transfer it again.
+- [ ] **Agreements.** Program License Agreement accepted 2026-11-01; Free Apps Agreement
+      active until 2026-12-26. **The Paid Apps Agreement is "New", never signed**, and signing
+      it first asks for a legal entity update. Apple's
+      [criteria](https://developer.apple.com/help/app-store-connect/transfer-an-app/app-transfer-criteria/)
+      want the latest paid and free agreements accepted by both parties, and neither account
+      in a pending or changing state. The only check that is not clean. Against it: Órdago's
+      transfer went through on 2026-11-16, probably with it unsigned too.
+- [x] **Xcode Cloud.** Never activated on the team.
+- [x] **Nothing in progress.** 1.10.0 *Ready for Distribution*; no review, processing or
+      pre-order. Builds 34 and 35 show *Failed* (the ITMS-90748 rejections).
+- [x] **In-app purchases.** None, and no subscriptions.
+- [x] **Cancel once more.** Failed at 2026-12-16 18:55:37 UTC: "Something went wrong. Please
+      try again later".
+- [ ] **Membership.** Renewal date 2026-12-27, automatic renewal off. Renew by 2026-12-26 if the
+      transfer is still stuck: if it lapses, the app leaves the App Store and he cannot
+      transfer it again.
 
 ### What is known about the fault
 
