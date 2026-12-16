@@ -1,9 +1,9 @@
 # Apple team transfer — move the iOS app from Jaime's team to Álvaro's
 
-**Priority:** high — Jaime's Apple membership renews on 2026-11-29 and the app must be out before it
+**Priority:** high — it blocks every iOS release, and Jaime's Apple membership expires around 2026-12-26
 **Landed:** dev
 **Gate:** blocked:Apple Developer Support — the transfer (reference 29229847) can be neither accepted nor rejected
-**Next:** #663's push code is live in prod: `onNotificationCreated` + `flushPushQueue` deployed from `main` (3d9e36c6) on 2026-11-23, bound to `APNS_AUTH_KEY` v3. Apple refused builds 34 and 35 of 1.13.0 with ITMS-90748 (*App is Pending Transfer*) and Jaime could not cancel the transfer, so decided 2026-11-23 (Álvaro): accept first, then ship 1.13.0 from the new team. Next: Jaime checks nothing is in review or processing, Álvaro accepts, then § On the day, then build 36 from `8HWS4483VD` and re-run *Production release* 45145495667. 2026-11-24: Álvaro's Approve fails with ITC.ATB.Agmnt.unableProcessRequest (as on 11-18) and Reject fails too, and Jaime could not cancel; asked Apple Developer Support to complete or cancel it (case 103024001253, opened 2026-11-25 from Álvaro's account, Distribution → App Transfer). Accepting the Paid Apps Agreement (2026-11-25) did not unblock Approve. Jaime opened case 103024574699 for the same transfer; his membership expires 2026-11-28, and if it lapses with Cultuvilla still on his team the app leaves the App Store, so he renews rather than lets it lapse. Follow-up sent on 103024001253 on 2026-11-27 (phone support was unavailable). 2026-11-27, with Álvaro's Paid Apps agreement, tax forms and bank account all Active: Approve still fails, and Reject's `POST …/rejectAppTransfer/cab44358-6684-47f4-ba4a-80ecb3816590` returns HTTP 500, so the fault is on Apple's side
+**Next:** Jaime goes through § Checks on Jaime's account and confirms each one; anything he fixes, Álvaro presses Approve again. If it is still stuck, Jaime renews before 2026-12-26. Apple has yet to answer the 2026-12-11 reply on case 103024001253. The request expires on 2027-01-13; after that Jaime can start a new transfer. Once the app is on `8HWS4483VD`: § On the day, then build 36 and re-run *Production release* 45145495667
 
 Decided 2026-10-03 (Álvaro, with Jaime's agreement): Cultuvilla's iOS app leaves
 Jaime's Individual team for Álvaro's, in the same window as Órdago's, and later
@@ -63,7 +63,37 @@ moves into the secret; the AASA lists both teams.
   `com.cultuvilla.app.dev` / `com.cultuvilla.app.beta` on Álvaro's team — they do
   not move with the app.
 
-## Where it stands (2026-11-15)
+## Checks on Jaime's account (asked 2026-12-16)
+
+Apple's 2026-12-09 reply listed what a transfer needs. These can only be seen from
+team `78RB67NT38`, and nobody has confirmed them since the transfer got stuck:
+
+- [ ] **Agreements.** No agreement waiting to be accepted, in both places: App Store
+      Connect → Business, and the top of <https://developer.apple.com/account> (the
+      Program License Agreement shows there). The likeliest cause on this list.
+- [ ] **Xcode Cloud.** Cultuvilla → Xcode Cloud → Settings: no data. If there is any, delete it.
+- [ ] **Nothing in progress.** No Cultuvilla version or build in review or processing,
+      and no pre-order. Note the status the app shows.
+- [ ] **In-app purchases.** None on Cultuvilla.
+- [ ] **Cancel once more**, in a private window, after the checks above. Note the exact
+      time and message: Apple can look it up in its logs.
+- [ ] **Membership.** The exact expiry date, and renewed before it if the transfer is
+      still stuck: if it lapses, the app leaves the App Store and he cannot transfer it again.
+
+### What is known about the fault
+
+- Approve fails with `ITC.ATB.Agmnt.unableProcessRequest` since 2026-11-18. Reject's
+  `POST …/rejectAppTransfer/cab44358-6684-47f4-ba4a-80ecb3816590` returns HTTP 500, and
+  Jaime's cancel returned a server error 7 times.
+- Álvaro's side was checked on 2026-11-27: Paid Apps agreement, tax forms and bank
+  account all Active. Órdago's transfer, same sender, went through on 2026-11-16.
+- Apple refuses new builds meanwhile (ITMS-90748, *App is Pending Transfer*): 34 and 35
+  of 1.13.0. The push code the transfer needs is live in prod since 2026-11-23.
+- Support: cases 103024001253 (Álvaro) and 103024574699 (Jaime). Apple sent a generic
+  list of requirements on 2026-12-09; Álvaro asked for an escalation on 2026-12-11. By
+  phone (900 150 503, twice on 2026-12-16) general support said it cannot fix this.
+
+## Where it stood on 2026-11-15
 
 **Jaime already pressed Transfer for Cultuvilla on 2026-11-14** (Apple's request
 mail reached Álvaro at 18:34 UTC; Órdago's at 17:29). Álvaro has until
