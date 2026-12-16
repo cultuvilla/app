@@ -1,4 +1,4 @@
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 import { Alert, ScrollView } from 'react-native';
 import { OrganizationsManager } from '../OrganizationsManager';
 import {
@@ -148,6 +148,44 @@ describe('<OrganizationsManager> ayuntamiento', () => {
     fireEvent.press(getByTestId('org-submit'));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(approveOrganization).not.toHaveBeenCalled();
+  });
+
+  it('says the pueblo already has one when the server refuses it, and stays on the form', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    villageHas([]);
+    (requestOrganization as jest.Mock).mockRejectedValueOnce(
+      Object.assign(new Error('Ya existe un ayuntamiento'), { code: 'functions/already-exists' }),
+    );
+    const onCreated = jest.fn();
+    const { findByTestId, getByTestId } = render(<OrganizationsManager villageId="m1" onCreated={onCreated} />);
+    fireEvent.press(await findByTestId('org-type-ayuntamiento'));
+    fireEvent.changeText(getByTestId('org-name-input'), 'Ayuntamiento');
+    fireEvent.press(getByTestId('org-submit'));
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(expect.any(String), 'organization.ayuntamientoTaken', expect.any(Array), expect.anything()),
+    );
+    expect(onCreated).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
+  it('asks for another type when someone else requests it first', async () => {
+    let emit: (o: Orgs) => void = () => undefined;
+    (watchOrganizationsByMunicipality as jest.Mock).mockImplementation(
+      (_id: string, _status: undefined, next: (o: Orgs) => void) => {
+        emit = next;
+        next([]);
+        return () => undefined;
+      },
+    );
+    const { findByTestId, getByTestId } = render(<OrganizationsManager villageId="m1" />);
+    fireEvent.press(await findByTestId('org-type-ayuntamiento'));
+    fireEvent.changeText(getByTestId('org-name-input'), 'Ayuntamiento');
+    act(() => emit([{ type: 'ayuntamiento', status: 'pending', municipalityId: 'm1' }] as Orgs));
+    fireEvent.press(getByTestId('org-submit'));
+    expect(requestOrganization).not.toHaveBeenCalled();
+    fireEvent.press(getByTestId('org-type-otros'));
+    fireEvent.press(getByTestId('org-submit'));
+    await waitFor(() => expect(requestOrganization).toHaveBeenCalledWith(expect.objectContaining({ type: 'otros' })));
   });
 });
 

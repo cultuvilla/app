@@ -7,7 +7,7 @@ source: "feat/propose-ayuntamiento"
 ---
 # «Añadir grupo» ofrece Ayuntamiento mientras el pueblo no tenga uno
 
-**Preparación:** Un pueblo sembrado sin ayuntamiento. `e2e-user`, integrante del pueblo, y `e2e-admin`, del Equipo.
+**Preparación:** Altozano, el pueblo sembrado de e2e, que ya trae un ayuntamiento: borra antes `organizations/e2e-org-ayto` en el emulador. `e2e-user`, integrante del pueblo, y `e2e-admin`, del Equipo.
 
 **Pasos:**
 1. Con `e2e-user`, Crear → Agrupación → elige el tipo «Ayuntamiento», pon nombre y una foto, y pulsa «Enviar solicitud».

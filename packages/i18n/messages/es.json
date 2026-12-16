@@ -1224,6 +1224,7 @@
     "addImage": "Añadir imagen",
     "removeImage": "Quitar imagen",
     "ayuntamiento": "Ayuntamiento",
+    "ayuntamientoTaken": "Este pueblo ya tiene ayuntamiento, o una solicitud pendiente. Elige otro tipo de grupo.",
     "peña": "Peña",
     "asociación": "Asociación",
     "otros": "Otros",

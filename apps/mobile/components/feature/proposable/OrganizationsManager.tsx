@@ -17,14 +17,15 @@ import { useT } from '../../../lib/i18n';
 import { useWatch } from '../../../lib/hooks/useWatch';
 import { useEntityCapabilities } from '../../../lib/auth/useEntityCapabilities';
 import { ProposableForm } from './ProposableForm';
-import { observability, OBSERVABILITY_EVENTS } from '@cultuvilla/shared';
+import { classifyCallableError, observability, OBSERVABILITY_EVENTS } from '@cultuvilla/shared';
 import { useCallableErrorHandler } from '../../../lib/callableError';
 
 /**
  * "Añadir agrupación" form. A villager proposes a peña/asociación/otros
  * (pending); an organizer proposes-then-auto-approves. Calls `onCreated` after
  * submit. The ayuntamiento is offered only while the pueblo has none, and its
- * request always waits for approval, whoever sends it. Editing/deleting an org lives on the org's own edit screen, not here.
+ * request always waits for approval, whoever sends it. Editing/deleting an org
+ * lives on the org's own edit screen, not here.
  */
 export function OrganizationsManager({
   villageId,
@@ -61,6 +62,9 @@ export function OrganizationsManager({
   const types: readonly OrganizationType[] = canRequestAyuntamiento
     ? [...PROPOSABLE_ORGANIZATION_TYPES, 'ayuntamiento']
     : PROPOSABLE_ORGANIZATION_TYPES;
+  // Someone else asked for the ayuntamiento while this form had it chosen: ask
+  // for another type rather than quietly creating a different kind of group.
+  const typeOffered = types.includes(type);
   const approvesOnSubmit = canManage && type !== 'ayuntamiento';
 
   async function addImage() {
@@ -110,7 +114,11 @@ export function OrganizationsManager({
       onCreated?.();
     } catch (e) {
       if (!succeeded) observability.trackEvent(OBSERVABILITY_EVENTS.ORG_CREATE_ERROR, { municipalityId: villageId });
-      throw e;
+      const taken = type === 'ayuntamiento' && classifyCallableError(e).matchedCode.endsWith('already-exists');
+      showCallableError(e, {
+        operation: 'org:create',
+        ...(taken ? { detail: t('organization.ayuntamientoTaken') } : {}),
+      });
     } finally {
       setSaving(false);
     }
@@ -164,7 +172,7 @@ export function OrganizationsManager({
         submitTestID="org-submit"
         onSubmit={submit}
         saving={saving}
-        disabled={!name.trim()}
+        disabled={!name.trim() || !typeOffered}
       />
     </ScrollView>
   );
