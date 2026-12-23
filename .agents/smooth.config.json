@@ -14,13 +14,13 @@
   "flows": {
     "tabs": {
       "what": "Abrir la app, bajar por Explora y pasar por Mi pueblo y Perfil",
-      "data": "Los datos sembrados de los tests: un pueblo y unos pocos eventos. Es poco: sirve para el arranque y el cambio de pestaña, no para listas largas",
+      "data": "scripts/seed/smooth.mjs: un pueblo con 60 actividades y 30 noticias, cada una con su foto de 1600 px. Explora pide 50 de una vez",
       "code": ["apps/mobile/app/(tabs)"],
       "as": { "EMAIL": "e2e-user@cultuvilla.test" },
       "open": [{ "waitFor": "filter-search" }],
       "steps": [
         { "name": "launch", "do": { "launch": true }, "seconds": 8 },
-        { "name": "feed-scroll", "do": { "scroll": 3 }, "seconds": 2 },
+        { "name": "feed-scroll", "do": { "scroll": 8 }, "seconds": 2 },
         { "name": "to-village", "do": { "link": "cultuvilla://mi-pueblo" }, "seconds": 4 },
         { "name": "village-scroll", "do": { "scroll": 3 }, "seconds": 2 },
         { "name": "to-profile", "do": { "link": "cultuvilla://perfil" }, "seconds": 4 }
