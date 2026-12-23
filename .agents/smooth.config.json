@@ -1,0 +1,30 @@
+{
+  "_doc": "What `pnpm smooth:measure` plays. Format: .agents/_shared/README.md, «Smoothness passes».",
+  "package": "com.cultuvilla.app.dev",
+  "commands": {
+    "device": "bash scripts/smooth-device.sh",
+    "build": "pnpm app:android:e2e-apk",
+    "measure": "pnpm smooth:run"
+  },
+  "pages": "docs/ops/smoothness",
+  "login": {
+    "flow": "apps/mobile/e2e/native/subflows/login.yaml",
+    "env": { "PASSWORD": "e2e-cultuvilla-pw" }
+  },
+  "flows": {
+    "tabs": {
+      "what": "Abrir la app, bajar por Explora y pasar por Mi pueblo y Perfil",
+      "data": "Los datos sembrados de los tests: un pueblo y unos pocos eventos. Es poco: sirve para el arranque y el cambio de pestaña, no para listas largas",
+      "code": ["apps/mobile/app/(tabs)"],
+      "as": { "EMAIL": "e2e-user@cultuvilla.test" },
+      "open": [{ "waitFor": "filter-search" }],
+      "steps": [
+        { "name": "launch", "do": { "launch": true }, "seconds": 8 },
+        { "name": "feed-scroll", "do": { "scroll": 3 }, "seconds": 2 },
+        { "name": "to-village", "do": { "link": "cultuvilla://mi-pueblo" }, "seconds": 4 },
+        { "name": "village-scroll", "do": { "scroll": 3 }, "seconds": 2 },
+        { "name": "to-profile", "do": { "link": "cultuvilla://perfil" }, "seconds": 4 }
+      ]
+    }
+  }
+}
