@@ -23,5 +23,5 @@ frame. What grew is memory, about 260 MB more by the end.
 
 ## What to fix first
 
-The memory the photos take, before anything else: a phone with little of it closes
-the app sooner. The cards show a 1600 px photo in a much smaller box.
+The memory, before anything else: a phone with little of it closes
+the app sooner. Not looked into: how much of it are photos off the screen.
