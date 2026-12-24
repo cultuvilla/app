@@ -78,7 +78,7 @@
     "test:e2e:ios": "node scripts/run-tests-with-emulators.mjs --label seed pnpm seed:e2e --label ios node scripts/run-ios-e2e.mjs",
     "smooth:claim": "node scripts/smooth/claim.js",
     "smooth:measure": "node scripts/smooth/measure.js",
-    "smooth:run": "node scripts/run-tests-with-emulators.mjs --label seed pnpm seed:e2e --label smooth node scripts/smooth/measure.js run",
+    "smooth:run": "node scripts/run-tests-with-emulators.mjs --label seed pnpm seed:e2e --label heavy node scripts/seed/smooth.mjs --label smooth node scripts/smooth/measure.js run",
     "app:android:e2e-apk": "node scripts/build-android-e2e-apk.mjs",
     "app:ios:e2e-app": "node scripts/build-ios-e2e-app.mjs",
     "check": "pnpm check:no-raw-firestore-refs && pnpm check:no-test-login-leak && pnpm typecheck && pnpm lint && pnpm test && pnpm build",
