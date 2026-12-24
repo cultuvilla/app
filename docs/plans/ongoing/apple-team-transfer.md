@@ -3,7 +3,7 @@
 **Priority:** high — it blocks every iOS release, and Jaime's Apple membership expires around 2026-12-26
 **Landed:** dev
 **Gate:** blocked:Apple Developer Support — the transfer (reference 29229847) can be neither accepted nor rejected
-**Next:** Jaime's Paid Apps Agreement is unsigned (§ Checks on Jaime's account): decide whether he signs it, then Álvaro presses Approve again. If it is still stuck, Jaime renews by 2026-12-26. Apple has yet to answer the 2026-12-11 reply on case 103024001253. The request expires on 2027-01-13; after that Jaime can start a new transfer. Once the app is on `8HWS4483VD`: § On the day, then build 36 and re-run *Production release* 45145495667
+**Next:** Decided 2026-12-24 (Álvaro): Jaime renews his membership by 2026-12-26 (auto-renew is off); the Paid Apps Agreement is left alone, since Órdago moved without it. From 2027-01-14, when the stuck request expires, Jaime starts a new transfer and Álvaro accepts it at once. Apple has yet to answer the 2026-12-11 reply on case 103024001253. The request expires on 2027-01-13; after that Jaime can start a new transfer. Once the app is on `8HWS4483VD`: § On the day, then build 36 and re-run *Production release* 45145495667
 
 Decided 2026-10-03 (Álvaro, with Jaime's agreement): Cultuvilla's iOS app leaves
 Jaime's Individual team for Álvaro's, in the same window as Órdago's, and later
