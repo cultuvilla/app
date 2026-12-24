@@ -40,7 +40,9 @@
  *      every process in it, the Claude session included. In its own capped
  *      scope the build fails alone and the session sees a failed command.
  *      `E2E_GRADLE_MEMORY_MAX` overrides the cap; CI runners have no user
- *      systemd, so they build as before.
+ *      systemd, so they build as before. A first build on 16 cores went past
+ *      8G twice (2026-12-24): `E2E_GRADLE_MEMORY_MAX=10G taskset -c 0-3`
+ *      passed, and `--skip-prebuild` carries on from a failed one.
  *
  *   5. The emulator-armed env and the re-pointed google-services.json are
  *      shared with the iOS build — see scripts/lib/e2e-build-env.mjs for why
@@ -99,12 +101,12 @@ if (!process.argv.includes('--skip-prebuild')) {
 const gradleProps = path.join(ANDROID, 'gradle.properties');
 const JVM_ARGS = '-Xmx4096m -XX:MaxMetaspaceSize=2048m';
 const props = readFileSync(gradleProps, 'utf8');
-const patched = props.replace(/^org\.gradle\.jvmargs=.*$/m, `org.gradle.jvmargs=${JVM_ARGS}`);
-if (patched === props) {
+const JVM_ARGS_LINE = /^org\.gradle\.jvmargs=.*$/m;
+if (!JVM_ARGS_LINE.test(props)) {
   console.error(`[android-e2e-apk] no org.gradle.jvmargs line in ${gradleProps} to patch`);
   process.exit(1);
 }
-writeFileSync(gradleProps, patched);
+writeFileSync(gradleProps, props.replace(JVM_ARGS_LINE, `org.gradle.jvmargs=${JVM_ARGS}`));
 console.log(`[android-e2e-apk] gradle jvmargs: ${JVM_ARGS}`);
 
 // See requirement 2 above. `tools:replace` is required because the merged
