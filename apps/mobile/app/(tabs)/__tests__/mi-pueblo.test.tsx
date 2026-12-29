@@ -493,3 +493,22 @@ describe('VillageTabScreen', () => {
     });
   });
 });
+
+jest.mock('../../../lib/observability/screenWait', () => ({ useScreenWait: jest.fn(), noteScreenTap: jest.fn() }));
+const screenWaitCalls = () =>
+  jest.requireMock<{ useScreenWait: jest.Mock }>('../../../lib/observability/screenWait').useScreenWait.mock.calls;
+
+describe('VillageTabScreen wait report', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockParams = {};
+  });
+
+  it('reports Mi pueblo as waiting until the village is on screen', async () => {
+    (getMunicipality as jest.Mock).mockResolvedValue(activeMuni);
+    const { findByText } = render(<VillageTabScreen />);
+    expect(screenWaitCalls()[0]).toEqual(['mi_pueblo', false]);
+    await findByText('Sotos de Mayorga', undefined, { timeout: 5000 });
+    expect(screenWaitCalls().at(-1)).toEqual(['mi_pueblo', true]);
+  });
+});

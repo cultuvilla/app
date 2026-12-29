@@ -7,6 +7,8 @@
     "server": "pnpm smooth:turn measure -- pnpm smooth:server"
   },
   "pages": "docs/ops/smoothness",
+  "ready": { "match": "\"event\":\"screen.ready\"" },
+  "where": { "command": "node scripts/screen-waits.mjs" },
   "login": {
     "flow": "apps/mobile/e2e/native/subflows/login.yaml",
     "env": { "PASSWORD": "e2e-cultuvilla-pw" }

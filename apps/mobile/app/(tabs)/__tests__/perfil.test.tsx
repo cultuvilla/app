@@ -1,7 +1,7 @@
 import { Alert } from 'react-native';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import ProfileScreen from '../perfil';
-import { resetWatchers, setWatched, watchersOf } from '../../../test/watchers';
+import { emitWatched, resetWatchers, setWatched, watchersOf } from '../../../test/watchers';
 
 // Regression: changing the profile photo failed with FirebaseError
 // storage/unauthorized on `persons/<id>/photos/<id>.jpeg`. The screen uploaded
@@ -415,5 +415,25 @@ describe('ProfileScreen — change photo fails', () => {
     await waitFor(() => expect(alert).toHaveBeenCalledWith('No puedes hacer eso', expect.any(String), expect.any(Array), expect.anything()));
     expect(personService.updatePerson).not.toHaveBeenCalled();
     alert.mockRestore();
+  });
+});
+
+jest.mock('../../../lib/observability/screenWait', () => ({ useScreenWait: jest.fn(), noteScreenTap: jest.fn() }));
+const screenWaitCalls = () =>
+  jest.requireMock<{ useScreenWait: jest.Mock }>('../../../lib/observability/screenWait').useScreenWait.mock.calls;
+
+describe('ProfileScreen wait report', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    resetWatchers();
+  });
+
+  it('reports Perfil as waiting until the person and their personas are read', () => {
+    render(<ProfileScreen />);
+    expect(screenWaitCalls().at(-1)).toEqual(['perfil', false]);
+    emitWatched('person', null);
+    expect(screenWaitCalls().at(-1)).toEqual(['perfil', false]);
+    emitWatched('personas', []);
+    expect(screenWaitCalls().at(-1)).toEqual(['perfil', true]);
   });
 });

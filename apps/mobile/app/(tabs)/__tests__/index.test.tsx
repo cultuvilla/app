@@ -377,3 +377,25 @@ describe('FeedScreen empty states', () => {
     expect(queryByText('Verbena')).toBeNull();
   });
 });
+
+// What `pnpm smooth:where` reads: the screen says its content is there when the
+// events are, not while it shows its spinner.
+jest.mock('../../../lib/observability/screenWait', () => ({ useScreenWait: jest.fn(), noteScreenTap: jest.fn() }));
+const screenWaitCalls = () =>
+  jest.requireMock<{ useScreenWait: jest.Mock }>('../../../lib/observability/screenWait').useScreenWait.mock.calls;
+
+describe('FeedScreen wait report', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRibbonFor.mockReturnValue(null);
+    (getUpcomingFeed as jest.Mock).mockResolvedValue({ events: [event] });
+    (getAllVillagesFeed as jest.Mock).mockResolvedValue([post]);
+  });
+
+  it('reports Explora as waiting until the events are on screen', async () => {
+    const { findByText } = render(<FeedScreen />);
+    expect(screenWaitCalls()[0]).toEqual(['explora', false]);
+    await findByText('Verbena', undefined, { timeout: 5000 });
+    expect(screenWaitCalls().at(-1)).toEqual(['explora', true]);
+  });
+});

@@ -2,12 +2,22 @@ import { render } from '@testing-library/react-native';
 import TabsLayout from '../_layout';
 
 const mockScreens: Record<string, { href?: unknown }> = {};
+const mockListeners: Record<string, { tabPress?: (e: { preventDefault: () => void }) => void } | undefined> = {};
 let mockGroupCount = 0;
 
 jest.mock('expo-router', () => {
   const Tabs = ({ children }: { children: unknown }) => children;
-  Tabs.Screen = ({ name, options }: { name: string; options?: { href?: unknown } }) => {
+  Tabs.Screen = ({
+    name,
+    options,
+    listeners,
+  }: {
+    name: string;
+    options?: { href?: unknown };
+    listeners?: { tabPress?: (e: { preventDefault: () => void }) => void };
+  }) => {
     mockScreens[name] = options ?? {};
+    mockListeners[name] = listeners;
     return null;
   };
   return { Tabs };
@@ -31,5 +41,19 @@ describe('Grupos tab visibility', () => {
     mockGroupCount = 1;
     render(<TabsLayout />);
     expect(mockScreens.grupos?.href).toBeUndefined();
+  });
+});
+
+jest.mock('../../../lib/observability/screenWait', () => ({ noteScreenTap: jest.fn() }));
+
+describe('a tap on a tab starts the wait it opens', () => {
+  it('notes the tap for Mi pueblo, Grupos and Perfil', () => {
+    const { noteScreenTap } = jest.requireMock<{ noteScreenTap: jest.Mock }>('../../../lib/observability/screenWait');
+    mockGroupCount = 1;
+    render(<TabsLayout />);
+    for (const name of ['mi-pueblo', 'grupos', 'perfil']) {
+      mockListeners[name]?.tabPress?.({ preventDefault: jest.fn() });
+    }
+    expect(noteScreenTap.mock.calls.map(([screen]) => screen)).toEqual(['mi_pueblo', 'grupos', 'perfil']);
   });
 });

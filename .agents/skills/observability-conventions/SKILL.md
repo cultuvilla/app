@@ -31,7 +31,7 @@ Every event name is `<domain>.<action>.<outcome>` — e.g.
   `org.create.success`, `org.create.error`, `content.detail.viewed`,
   `search.query.submitted`, `search.result.selected`, `org.invite.shared`,
   `org.join.success`, `org.join.error`, `app.exception.thrown`,
-  `app.link.opened`.
+  `app.link.opened`, `screen.content.shown`.
 - Reuse `<domain>` and `<action>` segments that already exist before minting
   new ones (`village`, `event`, `org`, `onboarding` are the current domains).
   If a new domain or action is genuinely needed, that's fine — just don't
@@ -62,6 +62,15 @@ Engagement analytics also allow `entityKind`, `entityId`, `surface`,
 `resultCount`, and `viaInvite`. These are limited to doc ids, enums, counts,
 and booleans. Search events must log only shape and selection context, never raw
 query text, names, or any free-text/user content.
+
+`screen.content.shown` says how long a screen made the person wait: `surface` is
+the screen (`explora`, `mi_pueblo`, `grupos`, `perfil`), `content_ms` the
+milliseconds from the screen mounting until its content was there, and `tap_ms`
+the same from the tab's tap, when a tap opened it. A screen sends it with
+`useScreenWait(screen, hasContent)` (`apps/mobile/lib/observability/screenWait.ts`),
+never by hand; `pnpm smooth:where` reads it from production's export
+(`scripts/screen-waits.mjs`). A new screen that loads something adds itself to
+`WaitScreen` and calls the hook, or it is missing from that table.
 
 **Never hash or scrub a value yourself before logging it.** On the server,
 `functions/src/shared/observability.ts` is the *one* chokepoint:

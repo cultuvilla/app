@@ -19,6 +19,7 @@ export const OBSERVABILITY_EVENTS = {
   ORG_JOIN_ERROR: 'org.join.error',
   APP_EXCEPTION: 'app.exception.thrown',
   APP_LINK_OPENED: 'app.link.opened',
+  SCREEN_CONTENT_SHOWN: 'screen.content.shown',
 } as const;
 
 export type ObservabilityEventName =

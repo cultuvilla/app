@@ -86,6 +86,18 @@ describe('observability port', () => {
     });
   });
 
+  // What `pnpm smooth:where` reads: without these two keys a screen's wait
+  // arrives as an event with no number in it.
+  it('carries a screen wait through the allowlist, and drops it without consent', () => {
+    observability.trackEvent(OBSERVABILITY_EVENTS.SCREEN_CONTENT_SHOWN, { surface: 'explora', content_ms: 420, tap_ms: 500 });
+    const [name, params] = adapter.calls.trackEvent[0];
+    expect(name).toBe('screen.content.shown');
+    expect(params).toEqual({ surface: 'explora', content_ms: 420, tap_ms: 500 });
+    observability.setConsent({ analytics: false });
+    observability.trackEvent(OBSERVABILITY_EVENTS.SCREEN_CONTENT_SHOWN, { surface: 'explora', content_ms: 1 });
+    expect(adapter.calls.trackEvent.length).toBe(1);
+  });
+
   // withFirestoreErrorLog reports the call site under `operation`; if the key
   // ever falls out of the allowlist the label is silently dropped and a
   // Firestore denial becomes unattributable again.

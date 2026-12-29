@@ -389,3 +389,17 @@ describe('Grupos tab', () => {
     mockParams = {};
   });
 });
+
+jest.mock('../../../lib/observability/screenWait', () => ({ useScreenWait: jest.fn(), noteScreenTap: jest.fn() }));
+const screenWaitCalls = () =>
+  jest.requireMock<{ useScreenWait: jest.Mock }>('../../../lib/observability/screenWait').useScreenWait.mock.calls;
+
+describe('Grupos tab wait report', () => {
+  it('reports Grupos as waiting until the last-used group is known', async () => {
+    mockGroups = [group('Anduela')];
+    const { findByTestId } = render(<GroupsTabScreen />);
+    expect(screenWaitCalls()[0]).toEqual(['grupos', false]);
+    await findByTestId('group-home');
+    expect(screenWaitCalls().at(-1)).toEqual(['grupos', true]);
+  });
+});

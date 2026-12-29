@@ -14,6 +14,7 @@ import {
   getFirebaseStorage,
 } from '@cultuvilla/shared/firebase';
 import { initMobileAppCheck } from './appCheck';
+import { writeScreenReadyLines } from './observability/screenWait';
 
 declare const __DEV__: boolean;
 
@@ -93,5 +94,7 @@ export function bootstrapFirebase(): void {
   // once the SDK has been used against production hosts.
   const emulators = connectEmulatorsIfEnabled();
   initMobileAppCheck({ emulators });
+  // The build `pnpm smooth:measure` plays says in the device's log when a screen has its content.
+  if (emulators) writeScreenReadyLines();
   installUnhandledFirestoreDenyHook();
 }

@@ -42,6 +42,7 @@ import {
   type FeedTab,
 } from '../../lib/feed/feedFilters';
 import { observability, OBSERVABILITY_EVENTS } from '@cultuvilla/shared';
+import { useScreenWait } from '../../lib/observability/screenWait';
 import {
   watchPrivateUpcomingFeed,
   watchUpcomingFeed,
@@ -445,6 +446,8 @@ export default function FeedScreen() {
       )}
     </ScrollView>
   );
+
+  useScreenWait('explora', events !== null);
 
   const eventsPage =
     events === null && !error ? (

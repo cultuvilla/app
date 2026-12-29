@@ -7,11 +7,12 @@ const connectFunctionsEmulator = jest.fn();
 const connectCallableGatewayEmulator = jest.fn();
 const connectStorageEmulator = jest.fn();
 const initMobileAppCheck = jest.fn();
+const writeScreenReadyLines = jest.fn();
 const handles = { auth: { auth: true }, db: { db: true }, functions: { fn: true }, storage: { st: true } };
 
 function load(extra: Record<string, unknown>): () => void {
   jest.resetModules();
-  for (const fn of [initFirebase, initMobileAppCheck, connectAuthEmulator, connectFirestoreEmulator, connectFunctionsEmulator, connectCallableGatewayEmulator, connectStorageEmulator]) {
+  for (const fn of [initFirebase, initMobileAppCheck, writeScreenReadyLines, connectAuthEmulator, connectFirestoreEmulator, connectFunctionsEmulator, connectCallableGatewayEmulator, connectStorageEmulator]) {
     fn.mockClear();
   }
   jest.doMock('@cultuvilla/shared/firebase/sdk/auth', () => ({ connectAuthEmulator }));
@@ -19,6 +20,7 @@ function load(extra: Record<string, unknown>): () => void {
   jest.doMock('@cultuvilla/shared/firebase/sdk/functions', () => ({ connectFunctionsEmulator }));
   jest.doMock('@cultuvilla/shared/firebase/sdk/storage', () => ({ connectStorageEmulator }));
   jest.doMock('../appCheck', () => ({ initMobileAppCheck }));
+  jest.doMock('../observability/screenWait', () => ({ writeScreenReadyLines }));
   jest.doMock('@cultuvilla/shared/firebase', () => ({
     initFirebase,
     connectCallableGatewayEmulator,
@@ -60,5 +62,12 @@ describe('bootstrapFirebase', () => {
     load({ useEmulator: 'true' })();
     expect(connectFirestoreEmulator).not.toHaveBeenCalled();
     expect(initMobileAppCheck).toHaveBeenCalledWith({ emulators: false });
+  });
+
+  it('writes screen waits to the device log only in a build that talks to the emulators', () => {
+    load({})();
+    expect(writeScreenReadyLines).not.toHaveBeenCalled();
+    load({ useEmulator: true })();
+    expect(writeScreenReadyLines).toHaveBeenCalledTimes(1);
   });
 });
