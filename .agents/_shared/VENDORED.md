@@ -1,7 +1,7 @@
 # Vendored: do not edit
 
-A copy of [agent-skills](https://github.com/ghostaff-ai/agent-skills/tree/dea7a1bd8245d0638c4f5119a3108dfa80900b6b),
-commit `dea7a1bd8245d0638c4f5119a3108dfa80900b6b`.
+A copy of [agent-skills](https://github.com/ghostaff-ai/agent-skills/tree/95101f99b21fddc74f733744000ca78d858069f3),
+commit `95101f99b21fddc74f733744000ca78d858069f3`.
 
 Refresh it with the workspace's `vendor-agent-skills.py`, never by hand: a local edit is
 overwritten by the next refresh. A change belongs in agent-skills; a value only this repo

@@ -1,10 +1,10 @@
 {
-  "_doc": "What `pnpm smooth:measure` plays. Format: .agents/_shared/README.md, «Smoothness passes».",
+  "_doc": "What `pnpm smooth:measure` plays. Format: .agents/_shared/README.md, «Smoothness passes». `commands.server` goes in front of `pnpm smooth:measure run|noise|film …`: it waits for the computer's turn, starts the Firebase emulators, seeds the busy village and then runs what it was handed.",
   "package": "com.cultuvilla.app.dev",
   "commands": {
     "device": "bash scripts/smooth-device.sh",
     "build": "pnpm app:android:e2e-apk",
-    "measure": "pnpm smooth:run"
+    "server": "pnpm smooth:turn measure -- pnpm smooth:server"
   },
   "pages": "docs/ops/smoothness",
   "login": {
