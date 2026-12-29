@@ -28,6 +28,7 @@ import { SocioConsentCard } from '../../components/feature/groups/SocioConsentCa
 import { useCosatecaRequests } from '../../components/feature/groups/cosateca/useCosatecaRequests';
 import { useAuth } from '../../lib/auth/useAuth';
 import { useT } from '../../lib/i18n';
+import { useScreenWait } from '../../lib/observability/screenWait';
 import { groupAvisoHref, groupEventHref, groupSectionHref, groupTaskHref } from '../../lib/navigation/routes';
 import { useWatch } from '../../lib/hooks/useWatch';
 import { useMyCuota } from '../../lib/orgs/useMyCuota';
@@ -53,6 +54,7 @@ export default function GroupsTabScreen() {
   const uid = user?.uid ?? null;
   const { groups, status } = useMyGroups(uid);
   const [remembered, setRemembered] = useState<string | null | undefined>(undefined);
+  useScreenWait('grupos', uid !== null && status === 'ready' && remembered !== undefined);
   const [switching, setSwitching] = useState(false);
   // `/grupos?grupo=<orgId>` opens the tab on that group (a WhatsApp link, a switch from a group screen).
   // With `&aviso=<id>`, the aviso's own link: the group, then the aviso on top of it.

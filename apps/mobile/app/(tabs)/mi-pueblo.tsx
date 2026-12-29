@@ -8,6 +8,7 @@ import { useVillageHome } from '../../lib/useVillageHome';
 import { useAuth } from '../../lib/auth/useAuth';
 import { useActiveVillageId } from '../../lib/village/useActiveVillageId';
 import { useT } from '../../lib/i18n';
+import { useScreenWait } from '../../lib/observability/screenWait';
 
 // The middle tab swaps between a village home and discovery. It normally shows
 // the active village — a signed-in user's activeMunicipalityId, or the village
@@ -24,6 +25,7 @@ export default function VillageTabScreen() {
   const activeMunicipalityId = useActiveVillageId();
   const displayVillageId = (villageId as string) || activeMunicipalityId;
   const home = useVillageHome(displayVillageId);
+  useScreenWait('mi_pueblo', Boolean(displayVillageId) && !home.coreLoading && home.village !== null);
 
   // AuthGate already waits for `profileChecked`, but guard once more for safety.
   if (!profileChecked) {

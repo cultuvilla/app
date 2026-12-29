@@ -25,6 +25,7 @@ import { useProfileData } from '../../../lib/profile/useProfileData';
 import { useAmbassadorVillages } from '../../../lib/hooks/useAmbassadorVillages';
 import { useCallableErrorHandler } from '../../../lib/callableError';
 import { isPendingWrite } from '@cultuvilla/shared/services/watch';
+import { useScreenWait, type WaitScreen } from '../../../lib/observability/screenWait';
 
 export interface ProfileViewProps {
   uid: string;
@@ -33,6 +34,8 @@ export interface ProfileViewProps {
   fallbackName: string;
   /** Self-only: village switching needs refreshProfile + router.replace, which are screen concerns. */
   onSelectVillage?: (municipalityId: string) => void;
+  /** The screen whose wait this view's loading is; left out where the view is not a tab. */
+  waitScreen?: WaitScreen;
 }
 
 export function ProfileView({
@@ -41,6 +44,7 @@ export function ProfileView({
   variant,
   fallbackName,
   onSelectVillage,
+  waitScreen,
 }: ProfileViewProps) {
   const { t } = useT();
   const showCallableError = useCallableErrorHandler();
@@ -61,6 +65,7 @@ export function ProfileView({
     villages,
     loading,
   } = useProfileData(uid, activeMunicipalityId, variant);
+  useScreenWait(waitScreen ?? null, !loading);
 
   async function onChangePhoto() {
     if (!selfPerson) return;

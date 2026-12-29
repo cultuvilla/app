@@ -8,6 +8,7 @@ import { useResumePendingLogin } from '../../lib/auth/pendingOtp';
 import { useRegisterGate } from '../../lib/auth/RegisterGateContext';
 import { useGuestActiveVillage } from '../../lib/village/GuestActiveVillageContext';
 import { useMyGroups } from '../../lib/orgs/useMyGroups';
+import { noteScreenTap } from '../../lib/observability/screenWait';
 
 export default function TabsLayout() {
   const { user, loading } = useAuth();
@@ -57,7 +58,9 @@ export default function TabsLayout() {
             if (!user && !guestVillageId) {
               e.preventDefault();
               gate.requireAuth(routes.myVillage, t('guest.village'));
+              return;
             }
+            noteScreenTap('mi_pueblo');
           },
         }}
       />
@@ -70,6 +73,7 @@ export default function TabsLayout() {
             <Ionicons name={focused ? 'people' : 'people-outline'} size={size} color={color} />
           ),
         }}
+        listeners={{ tabPress: () => noteScreenTap('grupos') }}
       />
       <Tabs.Screen
         name="perfil"
@@ -81,7 +85,12 @@ export default function TabsLayout() {
         }}
         listeners={{
           tabPress: (e) => {
-            if (!user) { e.preventDefault(); gate.requireAuth(routes.profile, t('guest.profile')); }
+            if (!user) {
+              e.preventDefault();
+              gate.requireAuth(routes.profile, t('guest.profile'));
+              return;
+            }
+            noteScreenTap('perfil');
           },
         }}
       />

@@ -25,6 +25,7 @@ export default function ProfileScreen() {
         uid={user.uid}
         activeMunicipalityId={activeMunicipalityId}
         variant="self"
+        waitScreen="perfil"
         fallbackName={profile?.displayName ?? user.email ?? ''}
         onSelectVillage={selectVillage}
       />

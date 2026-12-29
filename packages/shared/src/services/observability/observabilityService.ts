@@ -42,6 +42,9 @@ export const ALLOWED_CONTEXT_KEYS = [
   'surface',
   'resultCount',
   'viaInvite',
+  // How long a screen made the person wait, in milliseconds (screen.content.shown).
+  'content_ms',
+  'tap_ms',
 ] as const;
 
 export function filterContext(input: Record<string, unknown>): Record<string, unknown> {
