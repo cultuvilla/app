@@ -55,6 +55,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { MOBILE, e2eBuildEnv, writeE2ENativeFirebaseConfig } from './lib/e2e-build-env.mjs';
+import { nativeMark } from './build-android-e2e-js.mjs';
 
 const ANDROID = path.join(MOBILE, 'android');
 const APK = path.join(ANDROID, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
@@ -135,5 +136,7 @@ const gradleArgs = ['assembleRelease', `-PreactNativeArchitectures=${abi}`, '--n
 const [gradleCmd, gradleCmdArgs] = ownScope('./gradlew', gradleArgs);
 run(gradleCmd, gradleCmdArgs, ANDROID);
 
+// What scripts/build-android-e2e-js.mjs checks before it puts other JavaScript in this APK.
+writeFileSync(`${APK}.native`, `${nativeMark()}\n`);
 console.log(`[android-e2e-apk] emulator host baked in: ${EMULATOR_HOST}`);
 console.log(APK);

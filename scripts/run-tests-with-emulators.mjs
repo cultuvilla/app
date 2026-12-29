@@ -38,6 +38,16 @@
  *                       proves it with scripts/check-emulator-cancelled-listen.mjs.
  *                       A launcher that cannot be built or a failed probe fails
  *                       the run. Used by ios-e2e.yml; same decision record.
+ *   EMULATOR_FUNCTIONS_ONE_WORKER
+ *                       "1" runs every function in one Node process, one call
+ *                       at a time (the emulator's `--inspect-functions` mode).
+ *                       By default it starts a process per function, and one
+ *                       more for each call that arrives while the last is busy,
+ *                       and keeps them: seeding 90 photos at once left 85
+ *                       processes holding 12.5 GB (2026-12-29). For a server
+ *                       that only has to be there, as under `pnpm smooth:server`;
+ *                       test suites keep the default, which is how production
+ *                       runs them. Two such servers at once share port 9229.
  *   VITEST_RETRY_COUNT  Defaulted to "1" in the child env if not set by caller.
  *                       Each vitest config reads it and passes to `test.retry`.
  */
@@ -216,10 +226,13 @@ const emulatorJavaOptions = [process.env.EMULATOR_JAVA_TOOL_OPTIONS, KEEPALIVE &
 const FIRESTORE_LOG = path.join(ROOT, 'firestore-debug.log');
 if (KEEPALIVE) rmSync(FIRESTORE_LOG, { force: true });
 
+// See EMULATOR_FUNCTIONS_ONE_WORKER in the header.
+const oneWorkerArgs = process.env.EMULATOR_FUNCTIONS_ONE_WORKER === '1' ? ['--inspect-functions'] : [];
+
 console.log(`[emulators] starting (project=${TEST_PROJECT_ID}, only=${ONLY})`);
 const emu = spawn(
   'firebase',
-  ['emulators:start', '--project', TEST_PROJECT_ID, '--only', ONLY, ...configArgs],
+  ['emulators:start', '--project', TEST_PROJECT_ID, '--only', ONLY, ...configArgs, ...oneWorkerArgs],
   {
     cwd: ROOT,
     env: {

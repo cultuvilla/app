@@ -38,7 +38,8 @@ pid=$!
 deadline=$((SECONDS + 300))
 until [[ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
   kill -0 "$pid" 2>/dev/null || { echo "the emulator exited before booting; see $log" >&2; exit 1; }
-  [[ $SECONDS -lt $deadline ]] || { echo "no boot after 300 s; see $log" >&2; exit 1; }
+  # One that never boots (no display to draw on, say) still holds its memory: it goes too.
+  [[ $SECONDS -lt $deadline ]] || { kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null; echo "no boot after 300 s; see $log" >&2; exit 1; }
   sleep 2
 done
 echo "$AVD up as $SERIAL"
