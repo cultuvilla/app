@@ -78,7 +78,7 @@
     "test:e2e:ios": "node scripts/run-tests-with-emulators.mjs --label seed pnpm seed:e2e --label ios node scripts/run-ios-e2e.mjs",
     "smooth:claim": "node scripts/smooth/claim.js",
     "smooth:measure": "node scripts/smooth/measure.js",
-    "smooth:server": "node scripts/run-tests-with-emulators.mjs --label seed pnpm seed:e2e --label heavy node scripts/seed/smooth.mjs --label smooth",
+    "smooth:server": "EMULATOR_FUNCTIONS_ONE_WORKER=1 node scripts/run-tests-with-emulators.mjs --label seed pnpm seed:e2e --label heavy node scripts/seed/smooth.mjs --label smooth",
     "smooth:turn": "node scripts/smooth/turn.js",
     "smooth:where": "node scripts/smooth/where.js",
     "app:android:e2e-apk": "node scripts/build-android-e2e-apk.mjs",

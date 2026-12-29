@@ -1,9 +1,10 @@
 {
-  "_doc": "What `pnpm smooth:measure` plays. Format: .agents/_shared/README.md, «Smoothness passes». `commands.server` goes in front of `pnpm smooth:measure run|noise|film …`: it waits for the computer's turn, starts the Firebase emulators, seeds the busy village and then runs what it was handed.",
+  "_doc": "What `pnpm smooth:measure` plays. Format: .agents/_shared/README.md, «Smoothness passes». `commands.server` goes in front of `pnpm smooth:measure run|noise|film …`: it waits for the computer's turn, starts the Firebase emulators (their functions in one process: about 1.5 GB, against 12.5 GB with one per call), seeds the busy village and then runs what it was handed. `commands.buildJs <out.apk> <base.apk>` puts this tree's JavaScript into an APK already built, in a minute, when no native input changed.",
   "package": "com.cultuvilla.app.dev",
   "commands": {
     "device": "bash scripts/smooth-device.sh",
     "build": "pnpm app:android:e2e-apk",
+    "buildJs": "node scripts/build-android-e2e-js.mjs",
     "server": "pnpm smooth:turn measure -- pnpm smooth:server"
   },
   "pages": "docs/ops/smoothness",
@@ -16,7 +17,7 @@
   "flows": {
     "tabs": {
       "what": "Abrir la app, bajar por Explora y pasar por Mi pueblo y Perfil",
-      "data": "scripts/seed/smooth.mjs: un pueblo con 60 actividades y 30 noticias, cada una con su foto de 1600 px. Explora pide 50 de una vez",
+      "data": "scripts/seed/smooth.mjs: un pueblo con 60 actividades y 30 noticias, cada una con su foto de 1600 px, que el servidor de pruebas sirve entera (en producción la app pide la copia de 1080 px). Explora pide 50 de una vez",
       "code": ["apps/mobile/app/(tabs)"],
       "as": { "EMAIL": "e2e-user@cultuvilla.test" },
       "open": [{ "waitFor": "filter-search" }],

@@ -399,3 +399,25 @@ describe('FeedScreen wait report', () => {
     expect(screenWaitCalls().at(-1)).toEqual(['explora', true]);
   });
 });
+
+// A card keeps its photo in memory while it is mounted. With the list's default
+// window (ten screens each way) a feed of 50 kept every photo: 528 MB after
+// scrolling Explora, against 423 MB with two screens each way
+// (docs/ops/smoothness/tabs.md). The numbers do not run in CI; this does.
+describe('FeedScreen keeps only nearby cards mounted', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRibbonFor.mockReturnValue(null);
+    (getUpcomingFeed as jest.Mock).mockResolvedValue({ events: [event] });
+    (getAllVillagesFeed as jest.Mock).mockResolvedValue([post]);
+  });
+
+  it('gives both feeds a window of two screens each way', async () => {
+    const { FlatList } = jest.requireActual<typeof import('react-native')>('react-native');
+    const { findByText, UNSAFE_getAllByType } = render(<FeedScreen />);
+    await findByText('Verbena', undefined, { timeout: 5000 });
+    const windows = UNSAFE_getAllByType(FlatList).map((list) => list.props.windowSize);
+    expect(windows.length).toBeGreaterThanOrEqual(1);
+    expect(windows.every((size) => size === 5)).toBe(true);
+  });
+});

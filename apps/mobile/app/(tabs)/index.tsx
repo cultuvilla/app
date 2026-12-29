@@ -87,6 +87,14 @@ const TAB_LABEL_KEY: Record<FeedTab, string> = {
   noticias: 'feed.tab.news',
 };
 
+/**
+ * How many screens of cards a feed keeps mounted: the one on screen and two
+ * each way. A card holds its photo for as long as it is mounted, and the
+ * list's own default (ten screens each way) kept every photo of the feed.
+ * docs/ops/smoothness/tabs.md has the numbers.
+ */
+const FEED_WINDOW = 5;
+
 export default function FeedScreen() {
   const { t } = useT();
   const { profile } = useAuth();
@@ -466,6 +474,7 @@ export default function FeedScreen() {
         contentContainerClassName={
           visibleEvents.length === 0 ? 'flex-1 items-center justify-center px-8' : 'px-4 pb-4 gap-4'
         }
+        windowSize={FEED_WINDOW}
         data={visibleEvents}
         keyExtractor={(e) => e.id}
         ListEmptyComponent={emptyState(
@@ -518,6 +527,7 @@ export default function FeedScreen() {
         contentContainerClassName={
           visibleNews.length === 0 ? 'flex-1 items-center justify-center px-8' : 'px-4 pb-4 gap-4'
         }
+        windowSize={FEED_WINDOW}
         data={visibleNews}
         keyExtractor={(n) => n.id}
         ListEmptyComponent={emptyState(
