@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot the emulator `pnpm smooth:run` measures on: no window, drawn by the
+# Boot the emulator `pnpm smooth:measure` plays on: no window, drawn by the
 # computer's graphics card. Software drawing, which CI uses, makes every frame
 # late. Linux only; the smooth-app skill says what to do on a Mac.
 #

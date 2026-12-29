@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Makes the E2E village a busy one, for `pnpm smooth:run` only: a long Explora
+ * Makes the E2E village a busy one, for `pnpm smooth:server` only: a long Explora
  * feed and news list, every one with a photo of the size the app uploads. The
  * E2E set stays small on purpose, so this runs after `seed:e2e`, never inside it.
  *
