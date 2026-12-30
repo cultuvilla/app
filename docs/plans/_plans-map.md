@@ -8,11 +8,13 @@ Current cycle **v1.13.0** (cut 2026-11-22)
 
 Read this top-down: **Actionable now** is what a batch can pick up today; the release sections empty themselves when that version is cut; **Waiting on you** is the escalation list. ⚠️ marks a plan not advanced in 2+ release cycles — the ones easiest to forget. `\*` in **Advanced** means a sweep commit was walked past to reach that date — see [how `Advanced` is derived](#how-advanced-is-derived).
 
-> **Not advanced in 2+ cycles:** sign-in-account-loss · group-chat · product-analytics-behavioral-dashboard · comision-de-festejos-type · group-integrantes-by-approval · web-studio
+> **Not advanced in 2+ cycles:** sign-in-account-loss · group-chat · comision-de-festejos-type · group-integrantes-by-approval · web-studio
 
 ## Actionable now
 
-_None._
+| Plan | Pri | Landed | Advanced | Next |
+|---|---|---|---|---|
+| [product-analytics-behavioral-dashboard](ongoing/product-analytics-behavioral-dashboard.md) | high | prod | this cycle | the Android and iOS streams were ticked on prod's GA4 → BigQuery link on 2026-12-30 (3 of 3 streams, Daily + Streaming); from 2026-12-31, verify step 1: rows with `platform IN ('ANDROID','IOS')` in `cultuvilla-prod.analytics_546204987` (a link exports nothing from before the tick); then `pnpm smooth:where` has data. Retune `THRESHOLDS` in `scripts/lib/monitoring.mjs` if prod alerts are noisy |
 
 ## Waiting on release 1.14.0
 
@@ -74,7 +76,6 @@ _None._
 |---|---|---|---|---|---|
 | [sign-in-account-loss](ongoing/sign-in-account-loss.md) ⚠️ | high | beta | 3 cycles ago \* | 1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish` | once 1.13.0 is live on both stores, re-run the audit below on prod and beta, record it, and retire |
 | [group-chat](ongoing/group-chat.md) ⚠️ | high | beta | 2 cycles ago \* | 1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish` | promote it with the next release (checked on an Android emulator against dev on 2026-11-01: both chats, badge, opt-in, report, block, delete from Denuncias) |
-| [product-analytics-behavioral-dashboard](ongoing/product-analytics-behavioral-dashboard.md) ⚠️ | high | prod | 2 cycles ago \* | Álvaro ticks the Android and iOS streams in GA4 Admin → BigQuery links on prod — a console step | in GA4 Admin → BigQuery links on prod, tick the Android and iOS streams (still no native rows on 2026-11-07, a month after 1.7.1 shipped); then verify step 1. Phase 3 is live on prod (2026-11-08): watch prod alerts until 2026-11-15 and retune `THRESHOLDS` in `scripts/lib/monitoring.mjs` if they are noisy |
 | [comision-de-festejos-type](ongoing/comision-de-festejos-type.md) ⚠️ | medium | beta | 2 cycles ago \* | 1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish` | after that release is live in prod, retire this plan |
 | [group-integrantes-by-approval](ongoing/group-integrantes-by-approval.md) ⚠️ | medium | beta | 2 cycles ago \* | 1.13.0 is held — a breaking release, its backend and both store builds wait on the iOS app transfer (apple-team-transfer), then `pnpm release:publish` | check on prod that `org-join-by-approval` ran and that a group's switch works, then retire this plan |
 | [web-studio](ongoing/web-studio.md) ⚠️ | medium | dev | 2 cycles ago \* | a human pairs a real phone with a dev build at villa-events.web.app/estudio and runs the write/edit/delete check | pair a real phone with a dev build at villa-events.web.app/estudio (live there since the 2026-10-24 merge) and write, edit and delete an article, then edit it in the app and back |
