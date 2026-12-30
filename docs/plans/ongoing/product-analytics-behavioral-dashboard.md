@@ -2,8 +2,8 @@
 
 **Priority:** high
 **Landed:** prod
-**Gate:** none — the Android and iOS streams were ticked on prod's GA4 → BigQuery link on 2026-12-30 (3 of 3 streams, Daily + Streaming)
-**Next:** from 2026-12-31, verify step 1: rows with `platform IN ('ANDROID','IOS')` in `cultuvilla-prod.analytics_546204987` (a link exports nothing from before the tick); then `pnpm smooth:where` has data. Retune `THRESHOLDS` in `scripts/lib/monitoring.mjs` if prod alerts are noisy
+**Gate:** none
+**Next:** the Android and iOS streams were ticked on prod's GA4 → BigQuery link on 2026-12-30 (3 of 3 streams, Daily + Streaming); from 2026-12-31, verify step 1: rows with `platform IN ('ANDROID','IOS')` in `cultuvilla-prod.analytics_546204987` (a link exports nothing from before the tick); then `pnpm smooth:where` has data. Retune `THRESHOLDS` in `scripts/lib/monitoring.mjs` if prod alerts are noisy
 
 Decided 2026-10-06 (user): Phase 2 (Firestore→BigQuery extension + Looker Studio) and Phase 3 (Cloud Monitoring dashboard + alert policies) are approved, including their running cost. BigQuery export stays **prod-only** (no beta).
 
